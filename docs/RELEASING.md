@@ -33,7 +33,7 @@ bash sign-build/sign.sh /path/to/developer.key   # 或 root: bash sign-build/sig
 3. `fetch-upstream-source.sh` + `build-ui.sh` 构建官方 UI；
 4. `build-fpk.sh` 构建 unsigned 包并跑一致性/产物门禁；
 5. 若仓库配置了签名 secrets，则调用 `sign-build/sign.sh` 生成签名包；否则发布 unsigned 包（仅测试用）；
-6. 创建/更新 GitHub Release，上传 FPK 与 `release-SHA256SUMS.txt`，并自动生成 Release Notes。
+6. 创建/更新 GitHub Release，上传 FPK 与 `SHA256SUMS.txt`，并自动生成 Release Notes。
 
 ### 需要配置的仓库 Secrets
 
