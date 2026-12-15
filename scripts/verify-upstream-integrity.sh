@@ -34,7 +34,8 @@ if d.get("uiIndexSha256"):
     assert actual==d["uiIndexSha256"], "UI index.html hash does not match BUILD-INFO (upstream UI modified?)"
 PY
 
-PATCHES="$(find "$ROOT" -path "$ROOT/.git" -prune -o -type f \( -name '*.patch' -o -name '*.diff' \) -print)"
+# 忽略上游源码缓存（其自身可能带 patches/）与构建缓存；仓库自身不应有 patch/diff
+PATCHES="$(find "$ROOT" \( -path "$ROOT/.git" -o -path "$ROOT/.cache" -o -path "$ROOT/node_modules" -o -path "$ROOT/sign-build/apps" \) -prune -o -type f \( -name '*.patch' -o -name '*.diff' \) -print)"
 [ -z "$PATCHES" ] || fail "patch files found: $PATCHES"
 EXTRA_PKGS="$(find "$ROOT/packages" -mindepth 1 -maxdepth 1 -type d ! -name 'opencode-gateway' -print 2>/dev/null || true)"
 [ -z "$EXTRA_PKGS" ] || fail "unexpected upstream source copy: $EXTRA_PKGS"
