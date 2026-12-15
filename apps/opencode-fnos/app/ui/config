@@ -1,0 +1,25 @@
+{
+  ".url": {
+    "opencode-fnos.Application": {
+      "title": "${entry.title}",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/opencode-fnos",
+      "gatewaySocket": "app.sock",
+      "url": "/app/opencode-fnos",
+      "allUsers": false,
+      "control": {
+        "accessPerm": "readonly"
+      },
+      "feature": {
+        "app": {
+          "desktopMode": "true",
+          "pageOrientation": "auto",
+          "backgroundColor": "111111",
+          "hideCopyLink": true
+        }
+      }
+    }
+  }
+}

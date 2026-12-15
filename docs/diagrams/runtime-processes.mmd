@@ -1,0 +1,12 @@
+flowchart TD
+  M["cmd/main start"] --> CHK["环境检查<br/>nodejs_v24 / 密码 / 端口"]
+  CHK --> STALE["清理残留 opencode 子进程<br/>upstream.pid + /proc 扫描"]
+  STALE --> PORT["端口占用检测<br/>被占则自动切换并持久化"]
+  PORT --> GW["启动 gateway-proxy.mjs<br/>监听 target/app.sock"]
+  GW --> SUP["UpstreamSupervisor<br/>spawn opencode serve"]
+  SUP --> READY["就绪检查 /api/info"]
+  READY -->|200| OK["cmd/main 返回 0"]
+  READY -->|失败| REC["恢复页 / 日志 / 非 0 退出"]
+
+  GW -.->|"status"| ST["检查 gateway.pid + /api/info"]
+  GW -.->|"stop"| SP["SIGTERM → 等待 → SIGKILL<br/>清理 socket/pid/upstream.pid"]

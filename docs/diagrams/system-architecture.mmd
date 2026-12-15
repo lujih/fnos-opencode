@@ -1,0 +1,31 @@
+flowchart LR
+  subgraph Client["用户侧"]
+    B["fnOS 桌面 / 浏览器<br/>https://NAS:5666"]
+  end
+
+  subgraph FNOS["飞牛 fnOS"]
+    NG["fnOS 统一网关<br/>/app/opencode-fnos"]
+    AC["应用中心 / 生命周期<br/>cmd/*"]
+  end
+
+  subgraph APP["opencode-fnos 应用（run-as: package）"]
+    GW["gateway-proxy.mjs<br/>Node 24 · Unix Socket app.sock"]
+    UI["静态 UI<br/>server/ui（--base 构建）"]
+    OC["opencode serve<br/>Bun 2.5.1 · 127.0.0.1:PORT"]
+    WS["私有工作区<br/>TRIM_PKGVAR/workspace"]
+    DB[("SQLite / XDG 数据<br/>TRIM_PKGVAR")]
+  end
+
+  AD["/vol1 授权目录<br/>（fnOS ACL）"]
+  MP["用户配置的模型服务商<br/>（OpenAI/Anthropic/...）"]
+
+  B -->|HTTPS| NG
+  NG -->|"Unix Socket + X-Trim-*"| GW
+  AC -->|start/stop/status| GW
+  GW -->|静态资源| UI
+  GW -->|"HTTP/WS 反代 + Basic"| OC
+  OC --> DB
+  OC --> WS
+  OC -->|"原生权限确认后"| AD
+  OC -->|模型 API 请求| MP
+  AC -->|spawn/守护/清理| OC

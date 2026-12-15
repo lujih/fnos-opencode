@@ -1,0 +1,70 @@
+#!/bin/bash
+# 安装后初始化：目录、密码、默认工作区、默认配置
+set -uo pipefail
+# 本机运行时优先（不声明强依赖）：若用户安装了 git / python314 应用则优先使用，否则回退系统命令
+RUNTIME_PATHS=""
+for d in /var/apps/git/target/bin /var/apps/python314/target/bin /var/apps/python312/target/bin; do
+  [ -d "$d" ] && RUNTIME_PATHS="${RUNTIME_PATHS:+$RUNTIME_PATHS:}$d"
+done
+export PATH="${RUNTIME_PATHS:+$RUNTIME_PATHS:}${PATH}"
+LOG_DIR="${TRIM_PKGVAR}/logs"; mkdir -p "$LOG_DIR"
+log(){ echo "$(date '+%F %T') [install] $*" >> "${LOG_DIR}/install.log"; }
+fail(){ local m="$1"; echo "$m" > "${TRIM_TEMP_LOGFILE:-/dev/null}" 2>/dev/null || true; echo "$m" >&2; log "ERROR: $m"; exit 1; }
+
+mkdir -p "${TRIM_PKGETC}" "${TRIM_PKGVAR}"/{config,data,state,cache,workspace,backups,logs} "${TRIM_PKGTMP}" 2>/dev/null || fail "初始化应用目录失败，请检查存储空间权限与可用空间。"
+chmod 700 "${TRIM_PKGETC}" 2>/dev/null || true
+
+# 服务密码：只在不存在时生成（覆盖安装/升级保留）
+PASS_FILE="${TRIM_PKGETC}/opencode.password"
+if [ ! -s "$PASS_FILE" ]; then
+  if command -v openssl >/dev/null 2>&1; then
+    openssl rand -base64 32 | tr -d '\n' > "$PASS_FILE"
+  else
+    head -c 32 /dev/urandom | base64 | tr -d '\n' > "$PASS_FILE"
+  fi
+  chmod 600 "$PASS_FILE" || fail "无法设置服务密码文件权限。"
+  log "service password generated"
+fi
+
+# 持久化运行设置（仅端口；保留已有值，重装/升级不重置）
+PV=""
+if [ -r "${TRIM_PKGETC}/settings.env" ]; then
+  # shellcheck disable=SC1090
+  . "${TRIM_PKGETC}/settings.env"
+  PV="${UPSTREAM_PORT:-}"
+fi
+PORT_VAL="${PV:-4096}"
+printf 'UPSTREAM_PORT=%s\n' "$PORT_VAL" > "${TRIM_PKGETC}/settings.env" || fail "写入应用设置失败。"
+chmod 600 "${TRIM_PKGETC}/settings.env" 2>/dev/null || true
+log "upstream port=${PORT_VAL}"
+
+# 私有工作区：容器目录（不在根上 git init，避免把子目录吞进同一个项目）
+WS="${TRIM_PKGVAR}/workspace"
+mkdir -p "$WS"
+# 默认项目单独 git init，作为服务默认 cwd
+DEFAULT_PROJECT="$WS/default-project"
+mkdir -p "$DEFAULT_PROJECT"
+if [ ! -d "$DEFAULT_PROJECT/.git" ] && command -v git >/dev/null 2>&1; then
+  ( cd "$DEFAULT_PROJECT" && git init -q && git config user.email "fncode@localhost" && git config user.name "Fncode" && git commit -q --allow-empty -m "init" ) >/dev/null 2>&1 || true
+fi
+
+cat > "$WS/README.md" <<'MD'
+# OpenCode 私有工作区
+
+这是 Fncode for OpenCode 的私有工作区（仅应用可见，不与其他用户共享）。
+- 默认项目：`default-project/`（已 git init，作为服务默认目录）；
+- 新建独立项目：在本目录下建子目录并在其中 `git init`（OpenCode 以最近的 Git 仓库根为项目根）；
+- 把项目克隆/复制到本目录即可开始；
+- 应用默认读不到 NAS 文件：请到「应用中心 → 本应用 → 应用设置 → 授权目录」添加要交给 AI 的目录
+  （选择 /vol1/ 下的具体子目录，如 /vol1/1000/projects），保存后重启应用；
+- 也可在 Web UI「打开项目」中输入完整路径（如 /vol1/1000/docker）；不能从 /vol1 根浏览（根目录不可读）；
+- 工作区 `PROJECT-PATHS.md` 会列出已授权目录的完整路径，可直接复制；
+- 授权目录的内容会被 AI 读取，并可能随对话发送给你配置的模型服务商。
+MD
+
+# 可执行位自检（fnpack 不校验）
+chmod +x "${TRIM_APPDEST}/server/opencode" 2>/dev/null || true
+CMD_DIR="$(cd "$(dirname "$0")" && pwd)"; chmod +x "${CMD_DIR}/"* 2>/dev/null || true
+
+log "install_callback done"
+exit 0

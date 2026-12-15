@@ -1,0 +1,21 @@
+#!/bin/bash
+# 应用设置保存后：写入新的凭据，并重启服务使配置生效
+# 解析应用目录（cmd 脚本位于 /var/apps/<app>/cmd，TRIM_APPDEST 指向 target，不能拼 cmd）
+CMD_DIR="$(cd "$(dirname "$0")" && pwd)"
+APP_MAIN="${CMD_DIR}/main"
+set -uo pipefail
+LOG_DIR="${TRIM_PKGVAR}/logs"; mkdir -p "$LOG_DIR" 2>/dev/null || true
+log_msg(){ echo "$(date '+%F %T') [config] $*" >> "${LOG_DIR}/install.log"; }
+# 端口由应用自动管理：保存设置时只保留已有值，不被向导默认值覆盖
+PV=""
+if [ -r "${TRIM_PKGETC}/settings.env" ]; then
+  # shellcheck disable=SC1090
+  . "${TRIM_PKGETC}/settings.env"
+  PV="${UPSTREAM_PORT:-}"
+fi
+printf 'UPSTREAM_PORT=%s\n' "${PV:-4096}" > "${TRIM_PKGETC}/settings.env"
+chmod 600 "${TRIM_PKGETC}/settings.env" 2>/dev/null || true
+# 说明：fnOS 在保存“运行设置”后会自行重启应用（AppSettings 保存流程会调用 app.restart），
+# 这里不要再 stop/start，否则会与系统的重启竞争，导致设置保存回滚/页面显示默认值。
+log_msg "configuration saved; fnOS will restart the app to apply changes"
+exit 0

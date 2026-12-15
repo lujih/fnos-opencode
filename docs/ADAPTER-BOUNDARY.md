@@ -1,0 +1,40 @@
+# 适配边界：只做 fnOS 侧适配，不改上游
+
+> **绝对守则**：OpenCode 与上游 <https://github.com/anomalyco/opencode> 完全一致，不改任何代码/二进制/DB。
+> 校验方式与证据见 [`docs/UPSTREAM-INTEGRITY.md`](UPSTREAM-INTEGRITY.md) 与 `scripts/verify-upstream-integrity.sh`。
+
+## 原则
+
+**不改 opencode 上游代码/二进制/数据库/UI**。所有改动限定在 FPK 应用骨架与适配层：
+
+| 允许（fnOS 侧） | 不允许（上游） |
+| --- | --- |
+| `manifest` / `config/resource` / `config/privilege` | 修改 opencode 源码（`packages/**`） |
+| `wizard/*`、`i18n/*` | patch/重编译上游二进制（除上游自己支持的构建参数） |
+| `cmd/*` 生命周期脚本 | 修改 opencode DB 表/行（预注册项目、改会话等） |
+| `app/ui/config`（入口/网关配置） | fork/改写上游 Web UI 代码 |
+| `packages/opencode-gateway/gateway-proxy.mjs`（独立适配层，含设置同步桥） | 修改上游默认配置语义 |
+| 文档、打包/签名/校验脚本 | 拦截/篡改上游 API 语义 |
+| 设置同步：网关响应注入适配脚本 + NAS 快照（例外 3） | 修改上游源码/UI 文件/二进制/数据库 |
+
+## 上游支持的扩展点（我们只使用这些）
+
+- 环境变量：`OPENCODE_PASSWORD`、`OPENCODE_CONFIG_CONTENT`、`OPENCODE_DISABLE_AUTOUPDATE`、XDG 目录、`TMPDIR` 等；
+- 配置注入：`OPENCODE_CONFIG_CONTENT` 仅含 `{"update":"disable"}`（打包必需；权限/模型一律用应用内原生配置）；
+- 启动参数：`opencode serve --hostname --port`；
+- 反向代理其 HTTP/WS/SSE：网关适配层；
+- 设置同步桥（例外 3）：上游源码/二进制/UI 文件不改，仅网关响应注入同源脚本并按用户保存 UI 偏好快照。
+
+## 由此确定的方案
+
+- 项目快捷方式：**不写 DB**；使用上游原生“打开一次即成为项目”的行为 + 工作区 `PROJECT-PATHS.md`（真实文本，UI 可见）引导用户复制完整路径；
+- 授权目录：fnOS 骨架与网关配置层实现；不声明 data-share、不创建软链；权限使用 OpenCode 原生模型，不注入自定义权限规则；
+- 已知限制：OpenCode 文件浏览器过滤软链（上游行为），因此不依赖软链做 UI 快捷入口。
+
+## 变更检查清单（每次发版前）
+
+- [ ] `git diff` 仅涉及允许清单内文件；
+- [ ] 未修改 `packages/` 下的上游代码（`packages/opencode-gateway` 除外）；
+- [ ] 未对 opencode 二进制/DB 做补丁；
+- [ ] 上游版本升级只通过官方构建参数（`bun build`/`--base`）与依赖版本；
+- [ ] `dev-check.sh`、`verify-upstream-integrity.sh`、`verify-fpk.sh` 全部通过（含 UI index 哈希/无注入标记）。

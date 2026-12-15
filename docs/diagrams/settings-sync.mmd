@@ -1,0 +1,22 @@
+flowchart LR
+  subgraph Browser["浏览器（任意访问地址 / 任意设备）"]
+    HTML["index.html（网关响应）<br/>注入适配脚本"]
+    SYNC["ui-settings-bootstrap.js<br/>恢复快照 → 轮询 localStorage → 保存"]
+    LS["localStorage<br/>settings.v* / opencode.global.dat:*"]
+    UI["OpenCode Web UI<br/>上游文件未修改"]
+    HTML --> SYNC
+    SYNC <--> LS
+    UI <--> LS
+  end
+
+  subgraph GW["gateway-proxy.mjs（fnOS 适配层）"]
+    BOOT["GET /__gateway/ui-settings-bootstrap.js<br/>管理员校验；响应含当前用户快照"]
+    PUT["PUT /__gateway/ui-settings<br/>管理员 + 同源校验 + 合并写入"]
+    SNAP["PKGVAR/settings/ui-uid.json<br/>按 X-Trim-Userid 隔离 · 0600"]
+    BOOT --> SNAP
+    PUT --> SNAP
+  end
+
+  SYNC -->|"启动时取快照"| BOOT
+  SYNC -->|"变化防抖 / pagehide"| PUT
+  GW -->|"HTML 响应注入 script 标签"| HTML

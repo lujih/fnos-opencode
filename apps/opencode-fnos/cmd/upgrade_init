@@ -1,0 +1,24 @@
+#!/bin/bash
+# 升级前：停止服务并做一致性备份（DB + etc 配置），保留最近 2 份
+# 解析应用目录（cmd 脚本位于 /var/apps/<app>/cmd，TRIM_APPDEST 指向 target，不能拼 cmd）
+CMD_DIR="$(cd "$(dirname "$0")" && pwd)"
+APP_MAIN="${CMD_DIR}/main"
+set -uo pipefail
+"${APP_MAIN}" stop >/dev/null 2>&1 || true
+BK="${TRIM_PKGVAR}/backups/${TRIM_OLD_APPVER:-old}-$(date +%Y%m%d%H%M%S)"
+mkdir -p "$BK"
+DB="${TRIM_PKGVAR}/data/opencode/opencode.db"
+if [ -f "$DB" ]; then
+  if command -v sqlite3 >/dev/null 2>&1; then
+    sqlite3 "$DB" ".backup '$BK/opencode.db'" 2>/dev/null || cp -a "$DB" "$BK/" 2>/dev/null || true
+  else
+    cp -a "$DB" "$BK/" 2>/dev/null || true
+    [ -f "${DB}-wal" ] && cp -a "${DB}-wal" "$BK/" 2>/dev/null || true
+    [ -f "${DB}-shm" ] && cp -a "${DB}-shm" "$BK/" 2>/dev/null || true
+  fi
+fi
+cp -a "${TRIM_PKGETC}/." "$BK/etc/" 2>/dev/null || { mkdir -p "$BK/etc"; cp -a "${TRIM_PKGETC}/." "$BK/etc/" 2>/dev/null || true; }
+chmod -R go-rwx "$BK" 2>/dev/null || true
+# 只保留最近 2 份
+ls -1dt "${TRIM_PKGVAR}/backups"/* 2>/dev/null | tail -n +3 | xargs -r rm -rf
+exit 0

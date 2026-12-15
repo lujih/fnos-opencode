@@ -1,0 +1,33 @@
+[
+  {
+    "stepTitle": "${uninstall.stepTitle}",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "${uninstall.dataHelpText}"
+      },
+      {
+        "type": "radio",
+        "field": "wizard_keep_data",
+        "label": "${uninstall.dataLabel}",
+        "initValue": "keep",
+        "options": [
+          {
+            "label": "${uninstall.keepDataLabel}",
+            "value": "keep"
+          },
+          {
+            "label": "${uninstall.removeDataLabel}",
+            "value": "remove"
+          }
+        ],
+        "rules": [
+          {
+            "required": true,
+            "message": "${uninstall.dataRequiredMessage}"
+          }
+        ]
+      }
+    ]
+  }
+]

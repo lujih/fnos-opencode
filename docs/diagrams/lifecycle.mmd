@@ -1,0 +1,16 @@
+flowchart LR
+  subgraph Install["安装"]
+    I1["install_init<br/>磁盘空间检查"] --> I2["install_callback<br/>目录/密码/workspace/default-project"]
+  end
+  subgraph Upgrade["升级"]
+    U1["upgrade_init<br/>停止 + 备份 SQLite"] --> U2["upgrade_callback<br/>默认项目/端口"]
+  end
+  subgraph Config["配置变更"]
+    C1["config_callback<br/>写端口"] --> C2["fnOS 自动重启应用"]
+  end
+  subgraph Uninstall["卸载"]
+    D1["uninstall_init<br/>停止服务"] --> D2["uninstall_callback<br/>keep/remove 数据"]
+  end
+  I2 --> S["main start"]
+  U2 --> S
+  C2 --> S

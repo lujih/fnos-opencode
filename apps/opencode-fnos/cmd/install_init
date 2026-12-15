@@ -1,0 +1,11 @@
+#!/bin/bash
+# 安装前预检：磁盘空间（FPK ~176MB + target 解压 ~438MB + DB/日志余量 => 预留 900MB）
+set -uo pipefail
+TARGET_DIR="${TRIM_APPDEST}"
+[ -d "$TARGET_DIR" ] || TARGET_DIR="${TRIM_APPDEST_VOL:-/tmp}"
+AVAIL_KB=$(df -Pk "$TARGET_DIR" 2>/dev/null | awk 'NR==2 {print $4}')
+if [ -n "${AVAIL_KB:-}" ] && [ "$AVAIL_KB" -lt 921600 ] 2>/dev/null; then
+  echo "安装失败：存储空间不足（至少需要 900 MB 可用空间，当前约 $((AVAIL_KB/1024)) MB）。" > "${TRIM_TEMP_LOGFILE:-/dev/null}"
+  exit 1
+fi
+exit 0

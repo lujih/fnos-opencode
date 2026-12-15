@@ -1,0 +1,17 @@
+{
+  "name": "@fnos-opencode/opencode-gateway",
+  "version": "0.9.0",
+  "private": true,
+  "type": "module",
+  "description": "fnOS unified-gateway adapter for the Fncode for OpenCode native app",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node24 --outfile=../../apps/opencode-fnos/app/server/gateway-proxy.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0",
+    "@types/node": "^24.0.0"
+  }
+}

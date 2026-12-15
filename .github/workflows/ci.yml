@@ -1,0 +1,24 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Static checks (shell / JSON / manifest / i18n placeholders / docs links)
+        run: ./scripts/dev-check.sh
+      - name: Gateway syntax
+        run: node --check packages/opencode-gateway/gateway-proxy.mjs
+      - name: Verify upstream baseline file
+        run: |
+          python3 - <<'PY'
+          import json
+          d=json.load(open('docs/upstream-baseline.json'))
+          assert d['upstream']=='2.5.1'
+          assert len(d['binarySha256'])==64
+          print('baseline ok:', d['upstream'], d['binarySha256'][:12])
+          PY

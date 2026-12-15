@@ -1,0 +1,18 @@
+sequenceDiagram
+  autonumber
+  participant U as 浏览器（fnOS 桌面）
+  participant N as fnOS 统一网关
+  participant G as gateway-proxy.mjs
+  participant O as opencode serve
+
+  U->>N: GET /app/opencode-fnos/...
+  N->>N: 校验 NAS 会话
+  N->>G: 转发（X-Trim-Userid / Isadmin / Username）
+  G->>G: 校验 X-Trim-Isadmin=true（否则 403）
+  alt 静态资源
+    G-->>U: index.html / assets / sw.js
+  else /api、/auth、/openapi.json
+    G->>O: HTTP/WS + Basic（opencode:password）
+    O-->>G: JSON / SSE / WebSocket 帧
+    G-->>U: 透传响应（SSE 加 keepalive / no-buffering）
+  end

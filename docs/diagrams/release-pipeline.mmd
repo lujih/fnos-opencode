@@ -1,0 +1,11 @@
+flowchart LR
+  UP["上游 opencode 2.5.1<br/>Bun 单文件二进制"] --> ASM
+  UISRC["上游 Web UI 源码"] -->|"bun install + bun run build --base=/app/opencode-fnos/"| UIB["server/ui"]
+  GW["packages/opencode-gateway/gateway-proxy.mjs"] --> ASM
+  SKEL["apps/opencode-fnos 骨架"] --> ASM
+  UIB --> ASM["组装 app/server"]
+  ASM --> BUILD["fnpack build --nosign"]
+  BUILD --> UNSIGNED["dist/*-unsigned.fpk"]
+  UNSIGNED --> SIGN["sign-build/sign.sh<br/>fnpack cert import + fnpack build"]
+  SIGN --> SIGNED["*-signed.fpk"]
+  SIGNED --> UPLOAD["开发者中心上传 → 解析 → 审核 → 发布上线"]

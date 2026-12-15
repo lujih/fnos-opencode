@@ -1,0 +1,16 @@
+# build outputs
+dist/
+*.fpk
+apps/opencode-fnos/app/server/opencode
+apps/opencode-fnos/app/server/ui/
+apps/opencode-fnos/app/server/gateway-proxy.mjs
+apps/opencode-fnos/app/server/BUILD-INFO.json
+sign-build/apps/
+sign-build/*.fpk
+sign-build/.opencode-fnos.fpk-*
+certs/
+node_modules/
+*.log
+*.sock
+.DS_Store
+.cache/

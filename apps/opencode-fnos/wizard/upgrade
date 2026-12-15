@@ -1,0 +1,15 @@
+[
+  {
+    "stepTitle": "${upgrade.stepTitle}",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "${upgrade.helpText}"
+      },
+      {
+        "type": "tips",
+        "helpText": "${upgrade.portAutoTip}"
+      }
+    ]
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "stepTitle": "${config.stepTitle}",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "${config.helpText}"
+      },
+      {
+        "type": "tips",
+        "helpText": "${install.modelConfigTip}"
+      },
+      {
+        "type": "tips",
+        "helpText": "${config.authorizedDirTip}"
+      },
+      {
+        "type": "tips",
+        "helpText": "${install.portAutoTip}"
+      }
+    ]
+  }
+]

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 使用文档与 FAQ
+    url: https://github.com/lujih/fnos-opencode#文档索引
+    about: 安装、授权目录、设置同步、模型配置、构建与发布说明
+  - name: 安全漏洞私下报告
+    url: https://github.com/lujih/fnos-opencode/security/advisories/new
+    about: 请勿在公开 Issue 中披露安全漏洞；请使用 Security Advisories 私下报告
+  - name: 使用交流与问答（Discussions）
+    url: https://github.com/lujih/fnos-opencode/discussions
+    about: 安装配置咨询、使用技巧交流（如仓库未开启 Discussions，请使用 Issues）

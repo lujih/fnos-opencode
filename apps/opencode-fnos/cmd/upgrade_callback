@@ -1,0 +1,30 @@
+#!/bin/bash
+
+# 升级时确保默认项目就绪
+WS="${TRIM_PKGVAR}/workspace"
+mkdir -p "$WS"
+DEFAULT_PROJECT="$WS/default-project"
+mkdir -p "$DEFAULT_PROJECT"
+if [ ! -d "$DEFAULT_PROJECT/.git" ] && command -v git >/dev/null 2>&1; then
+  ( cd "$DEFAULT_PROJECT" && git init -q && git config user.email "fncode@localhost" && git config user.name "Fncode" && git commit -q --allow-empty -m "init" ) >/dev/null 2>&1 || true
+fi
+set -uo pipefail
+# 本机运行时优先（不声明强依赖）：若用户安装了 git / python314 应用则优先使用，否则回退系统命令
+RUNTIME_PATHS=""
+for d in /var/apps/git/target/bin /var/apps/python314/target/bin /var/apps/python312/target/bin; do
+  [ -d "$d" ] && RUNTIME_PATHS="${RUNTIME_PATHS:+$RUNTIME_PATHS:}$d"
+done
+export PATH="${RUNTIME_PATHS:+$RUNTIME_PATHS:}${PATH}"
+chmod +x "${TRIM_APPDEST}/server/opencode" 2>/dev/null || true
+CMD_DIR="$(cd "$(dirname "$0")" && pwd)"; chmod +x "${CMD_DIR}/"* 2>/dev/null || true
+# 升级时保留已有端口（端口由应用自动管理，不再由向导覆盖）
+PV=""
+if [ -r "${TRIM_PKGETC}/settings.env" ]; then
+  # shellcheck disable=SC1090
+  . "${TRIM_PKGETC}/settings.env"
+  PV="${UPSTREAM_PORT:-}"
+fi
+printf 'UPSTREAM_PORT=%s\n' "${PV:-4096}" > "${TRIM_PKGETC}/settings.env"
+chmod 600 "${TRIM_PKGETC}/settings.env" 2>/dev/null || true
+rm -f "${TRIM_APPDEST}/app.sock" 2>/dev/null || true
+exit 0

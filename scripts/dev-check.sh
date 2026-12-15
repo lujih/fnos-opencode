@@ -1,0 +1,75 @@
+#!/bin/bash
+# 本地静态检查（CI 与本地同口径）
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+APP="$ROOT/apps/opencode-fnos"
+FAIL=0
+chk(){ if "$@" >/dev/null 2>&1; then echo "OK   $*"; else echo "FAIL $*"; FAIL=1; fi }
+
+echo '== shell syntax =='
+for f in "$APP"/cmd/* "$ROOT"/scripts/*.sh; do
+  if bash -n "$f" 2>/dev/null; then echo "OK   $(basename "$f")"; else echo "FAIL $f"; FAIL=1; fi
+done
+echo '== JSON =='
+python3 - "$APP" <<'PY' || FAIL=1
+import json,sys,glob,os
+app=sys.argv[1]
+files=[os.path.join(app,'config','privilege'), os.path.join(app,'config','resource'), os.path.join(app,'app','ui','config')]
+files+=glob.glob(os.path.join(app,'wizard','*'))
+for f in files:
+    json.load(open(f,encoding='utf-8'))
+print('OK   json files:',len(files))
+PY
+echo '== manifest =='
+grep -q '^appname *= *opencode-fnos$' "$APP/manifest" && echo 'OK   appname' || { echo 'FAIL appname'; FAIL=1; }
+grep -qE '^version *= *[0-9]+\.[0-9]+\.[0-9]+$' "$APP/manifest" && echo 'OK   version' || { echo 'FAIL version'; FAIL=1; }
+grep -q '^platform *= *x86$' "$APP/manifest" && echo 'OK   platform' || { echo 'FAIL platform'; FAIL=1; }
+echo '== i18n =='
+[ -f "$APP/i18n/en-US" ] && echo 'OK   en-US' || { echo 'FAIL en-US'; FAIL=1; }
+[ -f "$APP/i18n/zh-CN" ] && echo 'OK   zh-CN' || { echo 'FAIL zh-CN'; FAIL=1; }
+echo '== i18n placeholders =='
+python3 - "$APP" <<'PY' || FAIL=1
+import json,sys,glob,os,re
+app=sys.argv[1]
+def parse_i18n(p):
+    d={}; cur=None
+    for line in open(p,encoding='utf-8'):
+        line=line.strip()
+        if not line or line.startswith('#'): continue
+        m=re.match(r'^\[(.+)\]$',line)
+        if m: cur=m.group(1); d.setdefault(cur,{}); continue
+        m=re.match(r'^([A-Za-z0-9_]+)="(.*)"$',line)
+        if m and cur: d[cur][m.group(1)]=m.group(2)
+    return d
+missing=[]
+for loc in ('zh-CN','en-US'):
+    d=parse_i18n(os.path.join(app,'i18n',loc))
+    files=[os.path.join(app,'manifest')]+glob.glob(os.path.join(app,'wizard','*'))
+    for f in files:
+        text=open(f,encoding='utf-8').read()
+        for sec,key in re.findall(r'\$\{([A-Za-z0-9_]+)\.([A-Za-z0-9_]+)\}',text):
+            if key not in d.get(sec,{}):
+                missing.append(f'{loc}:{os.path.basename(f)}: ${{{sec}.{key}}}')
+if missing:
+    print('FAIL missing i18n placeholders:'); [print('  ',m) for m in missing]; sys.exit(1)
+print('OK   all wizard/manifest i18n placeholders resolve (zh-CN/en-US)')
+PY
+echo '== docs links =='
+python3 - "$ROOT" <<'PY' || FAIL=1
+import re,sys,os,glob
+root=sys.argv[1]
+bad=[]
+for f in glob.glob(os.path.join(root,'docs','*.md'))+[os.path.join(root,'README.md')]:
+    text=open(f,encoding='utf-8').read()
+    for link in re.findall(r'\]\(([^)#]+?)(?:#[^)]*)?\)',text):
+        if link.startswith(('http','mailto:','#')): continue
+        target=os.path.normpath(os.path.join(os.path.dirname(f),link))
+        if not os.path.exists(target): bad.append(f'{os.path.relpath(f,root)} -> {link}')
+if bad:
+    print('FAIL missing doc links:'); [print('  ',b) for b in bad]; sys.exit(1)
+print('OK   docs links resolve')
+PY
+echo '== entry id =='  
+grep -q 'opencode-fnos.Application' "$APP/app/ui/config" && echo 'OK   entry id' || { echo 'FAIL entry id'; FAIL=1; }
+grep -q 'opencode-fnos.Application' "$APP/manifest" && echo 'OK   desktop_applaunchname' || { echo 'FAIL desktop_applaunchname'; FAIL=1; }
+exit $FAIL

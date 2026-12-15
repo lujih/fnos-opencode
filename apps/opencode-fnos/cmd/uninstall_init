@@ -1,0 +1,6 @@
+#!/bin/bash
+# 解析应用目录（cmd 脚本位于 /var/apps/<app>/cmd，TRIM_APPDEST 指向 target，不能拼 cmd）
+CMD_DIR="$(cd "$(dirname "$0")" && pwd)"
+APP_MAIN="${CMD_DIR}/main"
+"${APP_MAIN}" stop >/dev/null 2>&1 || true
+exit 0

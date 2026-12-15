@@ -1,0 +1,125 @@
+name: Bug 报告
+description: 应用安装/启动/升级/设置同步/权限/终端等功能异常时提交问题
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！请先确认：
+
+        - 这是 **Fncode for OpenCode（fnOS 打包/适配层）** 的问题；OpenCode 上游功能/模型/Provider 问题请先对照上游文档，必要时向 [anomalyco/opencode](https://github.com/anomalyco/opencode) 反馈。
+        - 请先搜索 [已有 issue](https://github.com/lujih/fnos-opencode/issues?q=is%3Aissue) 并阅读 [USER-GUIDE](https://github.com/lujih/fnos-opencode/blob/main/docs/USER-GUIDE.md)。
+        - **不要粘贴 API Key、密码、私钥、个人目录内容、完整设置备份或含隐私的截图**；日志/诊断请先脱敏。
+
+  - type: input
+    id: title
+    attributes:
+      label: 问题标题
+      description: 一句话说明"什么功能 + 什么异常"
+      placeholder: 例：升级后打开应用提示 502
+    validations:
+      required: true
+
+  - type: dropdown
+    id: app-version
+    attributes:
+      label: FPK 版本
+      description: 应用中心 → 已安装 → 本应用，或 Release 名称
+      options:
+        - 1.0.20（当前）
+        - 1.0.19
+        - 1.0.18
+        - 1.0.17 或更早
+        - 源码/本地构建
+    validations:
+      required: true
+
+  - type: input
+    id: upstream-version
+    attributes:
+      label: 上游 OpenCode 版本
+      description: 1.0.20 基线为 2.5.1；管理员访问 /__gateway/about 可看 upstreamVersion
+      placeholder: 例：2.5.1
+
+  - type: input
+    id: fnos-version
+    attributes:
+      label: fnOS 版本 / 平台
+      description: 系统设置/关于中的版本与架构
+      placeholder: 例：fnOS 1.2.1202（x86_64）
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install-source
+    attributes:
+      label: 安装来源
+      options:
+        - fnOS 应用中心（signed）
+        - GitHub Releases（signed）
+        - GitHub Releases（unsigned，本地测试）
+        - 源码构建
+        - 其他
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 问题类型
+      options:
+        - 安装 / 升级 / 卸载
+        - 启动失败 / 应用中心状态
+        - 统一网关访问 / 登录
+        - 设置持久化 / 自动同步
+        - 授权目录 / 文件读取 / 中文文件名
+        - 终端 / PTY / 模型对话
+        - 安全 / 权限 / 隐私
+        - 构建 / 签名 / 发布
+        - 文档 / 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 实际发生了什么？期望是什么？在什么操作后出现？
+      placeholder: |
+        操作步骤：
+        1. …
+        2. …
+        实际结果：…
+        期望结果：…
+        发生频率：必现 / 偶现 / 仅某网络或设备
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏日志 / 诊断信息
+      description: |
+        管理员可访问：
+        - `http(s)://<NAS>:5666/app/opencode-fnos/__gateway/diagnostics`
+        - 日志：`/vol1/@appdata/opencode-fnos/logs/gateway.log`
+        请删除个人路径、API Key、密码、会话内容后再粘贴。
+      render: text
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 其他信息
+      description: 浏览器/设备/网络（如 LAN IP vs FN Connect 域名）、是否已授权目录、是否配置模型 Key 等
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已搜索过已有 Issue，并阅读相关文档
+          required: true
+        - label: 我已移除日志/截图中的 API Key、密码、个人路径等敏感信息
+          required: true
+        - label: 该问题不是上游 OpenCode 自身或 fnOS 平台的问题（或已说明）
+          required: false

@@ -1,0 +1,13 @@
+{
+  "upstream": "2.5.1",
+  "release": "https://github.com/anomalyco/opencode/releases/tag/v2.5.1",
+  "asset": "opencode-linux-x64-baseline.tar.gz",
+  "archiveSha256": "44fb9fb3de611c98ea42a1f5b5fc016952044f69afafd392b86f867b64291def",
+  "binarySha256": "68a16c6e3c1ee6d1872bfdc8d5f42aeedfed863cfff3fc4a69e895678d9e025b",
+  "binaryVersion": "opencode v2.5.1",
+  "uiBuild": {
+    "source": "upstream tag v2.5.1 packages/app",
+    "command": "VITE_OPENCODE_VERSION=2.5.1 bun run build --base=/app/opencode-fnos/",
+    "sourceModified": false
+  }
+}

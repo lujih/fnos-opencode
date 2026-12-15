@@ -1,0 +1,120 @@
+name: release
+
+# 推送 v* tag（或手动指定 tag）后：
+# 1) 下载上游 OpenCode 二进制 + 源码，用官方 --base 构建 UI；
+# 2) 构建 unsigned FPK；若配置了 FNPACK_DEVELOPER_KEY / FNPACK_DEVELOPER_CERT secrets，则再签名；
+# 3) 将产物（signed 或 unsigned）+ SHA256SUMS 上传到 GitHub Release。
+#
+# Secrets（仅仓库维护者配置；绝不入库）：
+#   FNPACK_DEVELOPER_KEY  —— fnOS 开发者私钥（PEM）
+#   FNPACK_DEVELOPER_CERT —— 对应开发者证书（PEM）
+# 未配置 secrets 时自动回退为发布 unsigned 包（仅用于开发/测试；上架应用中心需 signed 包）。
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build and publish (e.g. v1.0.20)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  FNPACK_VERSION: "1.3.3"
+  UPSTREAM_VERSION: "2.5.1"
+  BUN_VERSION: "1.4.4"
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Restore fnpack
+        id: fnpack-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fnpack-bin/fnpack
+          key: fnpack-${{ runner.os }}-amd64-${{ env.FNPACK_VERSION }}
+
+      - name: Download fnpack
+        if: steps.fnpack-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.cache/fnpack-bin
+          curl -fsSL "https://static2.fnnas.com/fnpack/fnpack-${FNPACK_VERSION}-linux-amd64" \
+            -o ~/.cache/fnpack-bin/fnpack
+          chmod +x ~/.cache/fnpack-bin/fnpack
+
+      - name: Expose fnpack
+        run: |
+          chmod +x ~/.cache/fnpack-bin/fnpack
+          sudo ln -sf ~/.cache/fnpack-bin/fnpack /usr/local/bin/fnpack
+          fnpack --help >/dev/null
+
+      - name: Fetch upstream binary (checksum verified)
+        run: ./scripts/fetch-upstream.sh "${UPSTREAM_VERSION}" x64-baseline
+
+      - name: Fetch upstream source and build official Web UI
+        env:
+          NPM_REGISTRY: https://registry.npmjs.org
+        run: |
+          ./scripts/fetch-upstream-source.sh "${UPSTREAM_VERSION}"
+          ./scripts/build-ui.sh "${UPSTREAM_VERSION}" "${PWD}/.cache/upstream-src/opencode-${UPSTREAM_VERSION}"
+
+      - name: Build unsigned FPK
+        run: ./scripts/build-fpk.sh
+
+      - name: Sign FPK when signing secrets are configured
+        id: sign
+        env:
+          FNPACK_DEVELOPER_KEY: ${{ secrets.FNPACK_DEVELOPER_KEY }}
+          FNPACK_DEVELOPER_CERT: ${{ secrets.FNPACK_DEVELOPER_CERT }}
+        run: |
+          set -euo pipefail
+          if [ -n "${FNPACK_DEVELOPER_KEY:-}" ] && [ -n "${FNPACK_DEVELOPER_CERT:-}" ]; then
+            printf '%s' "$FNPACK_DEVELOPER_KEY" > "$RUNNER_TEMP/developer.key"
+            printf '%s' "$FNPACK_DEVELOPER_CERT" > "$RUNNER_TEMP/developer.crt"
+            chmod 600 "$RUNNER_TEMP/developer.key"
+            cp "$RUNNER_TEMP/developer.crt" sign-build/developer.crt
+            bash sign-build/sign.sh "$RUNNER_TEMP/developer.key"
+            rm -f "$RUNNER_TEMP/developer.key" "$RUNNER_TEMP/developer.crt"
+            ASSET="$(ls sign-build/opencode-fnos-x86-*-signed.fpk | head -1)"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No signing secrets configured — publishing unsigned package only."
+            ASSET="$(ls dist/opencode-fnos-x86-*-unsigned.fpk | head -1)"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
+          echo "ASSET=$ASSET"
+          ls -la "$ASSET"
+          sha256sum "$ASSET" > release-SHA256SUMS.txt
+          cat release-SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          ASSET="${{ steps.sign.outputs.asset }}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag
+          fi
+          gh release upload "$TAG" "$ASSET" release-SHA256SUMS.txt --clobber
+          gh release view "$TAG" --json url,assets --jq '{url, assets: [.assets[].name]}'
