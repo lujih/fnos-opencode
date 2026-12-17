@@ -1,58 +1,94 @@
-# 验证记录（v1.0.20 当前）
+# 验证记录（v2.0.0 / OpenCode 2.6.1，2026-12-17）
 
-> 环境：fnOS 1.2.1202 x86 真机；Node 24（`nodejs_v24`）；OpenCode 2.5.1；本地联调使用临时 PKGVAR 与上游 `opencode serve`。旧版逐次记录已归档为 git 历史，本文件只保留当前有效证据。
+> 环境：fnOS 1.2.1202 x86；Node 24（`/var/apps/nodejs_v24/target/bin/node`）；OpenCode 官方 2.6.1 二进制；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。旧版逐次记录已归档为 git 历史，本文件只保留当前版本有效证据。
+> 浏览器：Chromium 1259（Chrome for Testing 160，支持 Wasm JSPI），headless；经网关 `/app/opencode-fnos/` 访问。
 
-## 1. 静态与发布门禁
+## 1. 上游基线与官方校验（2.6.1）
 
 | 项 | 结果 |
 | --- | --- |
-| `scripts/dev-check.sh` | shell 语法、JSON、manifest、i18n 占位符全部 OK |
-| `scripts/verify-upstream-integrity.sh` | 二进制 SHA256 与 `docs/upstream-baseline.json` 一致；UI index 哈希与 BUILD-INFO 一致；磁盘 index 无注入标记；无 patch/上游源码副本 |
-| `scripts/verify-fpk.sh`（v1.0.20） | 成员/体积/`UPSTREAM-INFO.json`/UI index 哈希/无注入标记/签名状态通过 |
-| 签名包（v1.0.20） | `META-INF/{checksums.json,signature.json,developer.crt}` 存在；manifest 1.0.20 / x86 |
+| 官方 Release | `v2.6.1`（2026-12-17T12:59:06Z；资产 25 个） |
+| 官方归档 | `opencode-linux-x64-baseline.tar.gz`，128,270,828 B |
+| 官方 `SHA256SUMS` | 归档 SHA256 `90802c57ae6c1aab322744314812c9ca4c9aee5ea994d3f79d55d48036e5ea02`；下载后 `sha256sum` 一致 |
+| 解包二进制 | `opencode` 269,441,200 B；SHA256 `25c545e46011ddbed9db0bd66c6fd5da406548572e51c74e4b918ed1f02761e6`；`--version` = `opencode v2.6.1` |
+| npm 对照 | `@opencode/cli-linux-x64@2.6.1` 与 `@opencode/cli-linux-x64-baseline@2.6.1` 包内二进制哈希与官方归档解包二进制**完全一致** |
+| 上游结构变化 | 2.6.1 无 `packages/app` 静态 UI 构建；Rune Web UI 由 `packages/desktop` 构建并内置于二进制；由 `opencode serve` 自带提供 |
 
-## 2. 上游一致性
+> 参考：2.5.1 时 npm 二进制同样与官方归档二进制一致（历史方法验证）；2.6.1 继续以官方归档为准。
 
-- 官方 Release 资产 `opencode-linux-x64-baseline.tar.gz`（archive SHA256 `44fb9fb3…`）；解包二进制 SHA256 `68a16c6e…`；`opencode --version` = v2.5.1；
-- 二进制/已安装/包内一致；仓库仅 `packages/opencode-gateway`（无上游源码副本）；无 `.patch`/`.diff`；
-- UI 由上游 tag v2.5.1 官方 `--base=/app/opencode-fnos/` 构建；磁盘 `index.html` 哈希与 `BUILD-INFO.json` 一致，设置同步脚本仅在网关响应注入。
+## 2. 构建/打包门禁（v2.0.0）
 
-## 3. 设置同步（v1.0.19，CDP 自动测试）
+| 项 | 结果 |
+| --- | --- |
+| `scripts/dev-check.sh` | shell 语法、JSON、manifest、i18n 占位符、文档链接全部 OK |
+| `scripts/verify-upstream-integrity.sh` | `[integrity] OK: opencode 2.6.1 sha256=25c545e4… (upstream 2.6.1, archive 90802c57…, UI upstream-bundled via gateway proxy)` |
+| `scripts/build-fpk.sh` | 成功（`fnpack build --nosign`；不再有 UI 构建步骤）；产物 **130,530,480 B**（~124.5 MiB，低于 150 MiB 告警阈值） |
+| `scripts/verify-fpk.sh`（v2.0.0 unsigned） | 成员/体积/不含 `server/ui`/包内二进制 SHA256/`UPSTREAM-INFO.json`/网关特性全部通过 |
+| FPK 内容 | `apps/opencode-fnos/app/server/{opencode,gateway-proxy.mjs,UPSTREAM-INFO.json,BASELINE}`；无 `server/ui` |
+| unsigned 包 | `dist/opencode-fnos-x86-v2.0.0-oc-2.6.1-unsigned.fpk`，SHA256 `c8ac4a97364aa9a1f9e9e1ddbfb8e336bc14cc35f2f9063bfc196f94ecef115c` |
+| 签名包 | 待维护者 Root 执行 `sign-build/sign.sh` 生成（预期 `sign-build/opencode-fnos-x86-v2.0.0-oc-2.6.1-signed.fpk`） |
+
+## 3. 网关反代 2.6.1 内置 UI（Chromium 160 / headless）
 
 | 场景 | 结果 |
 | --- | --- |
-| 在 `127.0.0.1:8112` 修改设置（字号 14→18） | 约 1–2s 内上传；服务端快照含 `settings.v3`，排除 `server` |
-| 换 `http://localhost:8112` 打开 | `window.__FNOS_UI_SYNC__.applied=true`；字号 18 恢复；Provider 相关键不参与 |
-| 清空 localStorage 后重载 | NAS 快照未被清空；重载自动恢复字号 18 |
-| 排除键 `opencode.global.dat:server`、workspace | 未进入快照 |
-| 仅提交部分键 | 服务端合并，保留旧键 |
-| 无管理员头访问页面/引导脚本 | 403；管理员 200 |
-| 跨站 Origin 写设置 | 403 |
-| CSP / 浏览器运行时报错 | 0 |
+| 无管理员头访问 `/app/opencode-fnos/` | 403（仅管理员） |
+| 管理员访问 `/app/opencode-fnos`（无尾斜杠） | **308** → `/app/opencode-fnos/` |
+| `GET /app/opencode-fnos/` | 200；HTML 中已注入 `<script src="/app/opencode-fnos/__gateway/ui-settings-bootstrap.js"></script>`（位于 `<html lang="en">` 后、`boot.js` 前）；上游 CSP 原样保留；`content-length` 重算（14,554 vs 原 14,475 B 左右）；无 ETag |
+| `GET /app/opencode-fnos/boot.js` | 200；`text/javascript`；69,403 B；带 `Accept-Encoding: gzip` 时压缩透传（14,842 B） |
+| `GET /app/opencode-fnos/sw.js` | 200，32,399 B（上游真实 Service Worker，非旧 no-op） |
+| `GET /app/opencode-fnos/api/info` | 200 JSON，版本 2.6.1 |
+| `GET /app/opencode-fnos/openapi.json` | 200；175 条 API 路径（2.6.1 新增 `/api/pty` 等；见 §3.1） |
+| 浏览器加载完整 UI（经网关） | 标题 OpenCode、会话界面正常渲染；Rune Wasm 启动（`window.__runeWasm`）；**无 console error / 无 CSP 错误 / 无失败资源请求**（仅有 headless 无 WebGPU 的正常 CPU 回退 warning） |
+| 静态资源 | `boot.js`、`app.js`、`app_bg.wasm`（27.6MB）、`snippets/*`、字体、图标、manifest 均经网关成功加载 |
+| 页面 URL | 保持 `http://127.0.0.1:8117/app/opencode-fnos/`（无尾斜杠页面资源解析正确） |
 
-> 说明：`settings.v3` 中的权限偏好（含自动批准）按用户确认纳入同步；Provider API Key、会话、项目不参与。
 
-## 4. 适配层加固（v1.0.17，本地联调）
+## 3.1 API / SSE / PTY WebSocket（经网关，2.6.1）
 
-- `/__gateway/health` 无管理员头 = 200；`about` = 403；`restart` 恶意 Origin = 403、同源 = 202；
-- 中文路径读取 `/api/fs/read/%E6%80%BB%E7%BA%B2.md` = 200 且内容正确；
-- 上游子进程环境无 `TRIM_API_TOKEN`/`wizard_*`；
-- 6MB `gateway.log` 启动后轮转为 `gateway.log.1`；
-- 网关 5MB 轮转、优雅关闭、诊断 `attempts/lastError` 已生效。
+| 场景 | 结果 |
+| --- | --- |
+| `GET` 上游 `/openapi.json` 经网关 | 200；593,822 B；175 条路径（含 `/api/pty`、`/api/event` 等新 2.6 API） |
+| `GET /api/event`（SSE） | 200；首帧 `data: {"id":"evt_…","type":"server.connected",...}`；3s 后客户端主动超时（连接保持，符合 SSE） |
+| `POST /api/pty` 创建 PTY | 200；`pty_284aabb9…`，cwd 为私有 workspace/default-project，pid 正常 |
+| `POST /api/pty/<id>/connect-token` | 200；返回一次性 ticket（60s） |
+| WebSocket `/api/pty/<id>/connect?ticket=…` 经网关 | **WS OPEN**；收到 PTY 输出；发送 `echo PTY_OK_261\r` 后输出含 `PTY_OK_261`；网关正确转发升级与双向帧 |
+| 中文文件 `/api/fs/read/%E6%80%BB%E7%BA%B2.md` | 200；内容 `第一章 总纲` |
 
-## 5. 生命周期与端口（v1.0.18）
+> 注：以上测试使用隔离临时目录 + 显式 `GATEWAY_SOCKET`；PTY/WS 测试仅作用于临时上游实例。
 
-- 全新安装 → `UPSTREAM_PORT=4096`；
-- 改为 4229 后：`upgrade_callback`（带旧 `wizard_port=4096`）、`config_callback`、`install_callback` 均保留 4229；`main start` 实际监听 127.0.0.1:4229；
-- 端口占用自动切换并持久化（历史验证）。
+## 4. 设置同步（2.6.1 新键）
 
-## 6. 升级向导 i18n（v1.0.20）
+| 场景 | 结果 |
+| --- | --- |
+| 在 `http://127.0.0.1:8117/app/opencode-fnos/` 页面写入 `opencode.global.dat:theme="dark"` | 约 2s 内上传 NAS（`ui-1000.json` 含 theme；`savedAt` 更新） |
+| 换 `http://localhost:8117/app/opencode-fnos/` 打开（新 origin，localStorage 为空） | 引导脚本恢复快照：`window.__FNOS_UI_SYNC__.applied=true`；`data-scheme="dark"`（首帧即暗色）；localStorage 含 `opencode.global.dat:theme="dark"` |
+| 在 localhost 清空 `localStorage` 后重载 | `applied=true`；theme 恢复；NAS 快照未被空值覆盖（空状态防护有效） |
+| 引导脚本 | `window.__FNOS_UI_SYNC__` 存在，`meta` 含 `dirty/lastServerSavedAt`，`collect()` 只含白名单键 |
+| 与上游 `boot.js` 兼容 | 注入脚本先于 module boot 执行；首帧主题由 `boot.js` 读取已恢复键应用；`needsSlash` 不触发（已重定向带斜杠） |
 
-- 包内 `wizard/upgrade` 引用的 `${upgrade.portAutoTip}` 在中英文 `i18n` 均存在；
-- `dev-check` 扫描全部 wizard/manifest 占位符通过；`build-fpk`/`sign.sh` 强制该检查。
+## 5. 2.5.1 旧设置迁移（`settings.v3`）
 
-## 7. 待真机确认（v1.0.20 上传后）
+| 场景 | 结果 |
+| --- | --- |
+| NAS 快照仅含裸 `settings.v3`（`{"appearance":{"tabLayout":"vertical"}}`），UID 3000，新 origin `http://localhost:8117` | 加载后浏览器出现：裸 `settings.v3`、`opencode.global.dat:settings.v3`（上游迁移生成，内容相同）、`opencode.global.dat:layout` 等 |
+| 同步回写 | NAS 快照合并为 3 键：`settings.v3`、`opencode.global.dat:settings.v3`、`opencode.global.dat:layout` |
+| 页面运行 | 无 JS 错误；上游成功启动；`window.__FNOS_UI_SYNC__.applied=true` |
 
-- 升级向导提示、商店升级包安装；
-- 换网络/地址、清缓存后的自动恢复（真实 fnOS 浏览器/桌面环境）；
-- 应用设置仅授权目录/说明；终端、中文文件、模型原生配置。
+## 6. 同步范围/安全校验
+
+| 项 | 结果 |
+| --- | --- |
+| PUT 含排除键（`server`、`prompt-history.v1`、`rune.launch.list`、`home.servers`、`opencode.settings:windowIds`、`opencode.window.browser.*:tabs`） | 这些键被网关丢弃，服务端快照只保留允许的 `settings.v3`、`opencode.global.dat:theme`、`opencode.global.dat:settings.v3` 3 键 |
+| 跨站 Origin PUT | 403（同源校验） |
+| 管理员头 | 页面/UI 资源/`__gateway/about` 无管理员头 = 403；`__gateway/health` 公开 200 仅返回状态 |
+| 网关路径 | 拒绝 `..`/反斜杠/NUL；转发前按段 percent-encode；保留前缀约束 |
+| 子进程环境 | `TRIM_*`/`wizard_*` 不传入 opencode（历史 v1.0.17 验证，2.6.1 代码沿用） |
+| UI 注入边界 | 注入仅在 HTTP 响应中；磁盘/包内无 `server/ui`、无注入标记；`verify-fpk.sh` 验证无 `server/ui` |
+
+## 7. 待真机确认（下一步）
+
+- 用维护者 Root 私钥签名，并安装/升级到真机 fnOS；
+- **重要**：在用户实际浏览器/手机浏览器验证 JSPI 兼容性；若不支持，需升级浏览器或改用支持的 PC 浏览器（上游要求 Chrome/Edge 137+、Firefox 153+、Safari 27+、iOS 27+）；
+- 验证终端 PTY/WS、模型配置、会话、项目/授权目录、中文文件名（2.6.1 API 兼容）；
+- 开发者中心上传签名包 → 解析 → 审核。

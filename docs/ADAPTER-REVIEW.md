@@ -1,4 +1,6 @@
-# 飞牛适配层审查与优化（v1.0.17）
+# 飞牛适配层审查与优化
+
+> 最新：**v2.0.0 / OpenCode 2.6.1** 审查见 §7；§1–§6 为 v1.0.17–v1.0.20 历史审查记录。
 
 > 范围：`gateway-proxy.mjs`、`cmd/*`、打包/签名脚本、manifest/wizard/i18n；**不涉及上游 OpenCode 代码/二进制**（见 `UPSTREAM-INTEGRITY.md`）。
 
@@ -60,3 +62,37 @@
 - 现象：升级向导显示 `${upgrade.portAutoTip}` 字面量（`[upgrade]` 缺对应键）。
 - 修复：补齐中英文 `upgrade.portAutoTip`；`dev-check.sh` 新增 wizard/manifest 全部 `${section.key}` 占位符校验；`build-fpk.sh` 与 `sign.sh` 强制执行 dev-check。
 - 验证：包内 upgrade wizard + i18n 校验通过；`dev-check` 输出全部 OK。
+
+
+## 7. v2.0.0：OpenCode 2.6.1 同步适配审查（当前）
+
+### 范围与上游一致性
+
+- 只改飞牛适配层：`packages/opencode-gateway/gateway-proxy.mjs`、`apps/opencode-fnos/cmd/main`、构建/校验/签名脚本、文档；**上游 OpenCode 2.6.1 源码/二进制/内置 UI 文件均未修改**；
+- 上游基线：官方归档 `opencode-linux-x64-baseline.tar.gz`（SHA256 `90802c57…`）；解包二进制 SHA256 `25c545e4…` 与 npm 包内二进制一致；版本 `v2.6.1`；
+- 例外从三个减少为两个：**禁用自更新**、**网关 HTML 响应注入设置同步脚本**；旧 `--base` 静态 UI 构建例外随 2.6.1 内置 Rune UI 移除。
+
+### 适配层变更
+
+| # | 项 | 修改 |
+| --- | --- | --- |
+| 1 | 上游 UI 反代 | 2.6.1 的 Rune UI 内置于二进制并由 `opencode serve` 提供；网关对所有非本地路径反代（UI 资源、`sw.js`、API、WS/SSE），移除静态 UI 托管与 `OPENCODE_UI_DIR` 依赖 |
+| 2 | 无尾斜杠挂载 | `GET /app/opencode-fnos` → 308 `/app/opencode-fnos/`（相对 URL 正确解析，符合上游 boot 约定） |
+| 3 | HTML 注入 | 上游 2.6.1 HTML 无显式 `<head>`；注入兼容 `<head>` 或 `<html>` 后插入，保持先于 `boot.js` 执行；重算 `content-length`、移除 ETag；不改磁盘/二进制 |
+| 4 | 编码/压缩 | 静态资源透传浏览器 `Accept-Encoding`（上游 gzip/br 透传）；API/HTML 强制 `identity`；保留原路径 percent-encode 修复、管理员/同源校验 |
+| 5 | 设置同步范围 | 更新为 2.6.x 键：`opencode.global.dat:*`、`opencode-color-scheme`、旧裸 `settings.v*`（供迁移）；排除 `server`、`home.servers`、`prompt-history.v1`、`tips.queue`、`plugin.*`、`command.catalog.*`、`rune.launch.*`、`opencode.settings:*`、`opencode.window.*`、`opencode.tabs.live.*` |
+| 6 | 构建/发布 | 移除 Bun/UI 构建脚本与 `server/ui`；`verify-fpk.sh` 拒绝含 `server/ui` 的包；校验包内二进制 SHA256 与 `UPSTREAM-INFO.json`；归档与二进制基线写入 `docs/upstream-baseline.json` |
+| 7 | 数据安全 | 设置快照仍按 UID 隔离 0600、合并写入、空状态防误清；2.5.1 裸 `settings.v3` 经上游迁移到 `opencode.global.dat:settings.v3` 后被同步 |
+
+### 验证摘要
+
+- 包 130,530,480 B（无静态 UI；原 ~177 MiB 降至 ~124.5 MiB）；
+- `dev-check.sh`、`verify-upstream-integrity.sh`、`verify-fpk.sh` 通过；`build-fpk.sh` 成功；
+- Chromium 160（headless）经网关 `/app/opencode-fnos/` 加载 Rune UI：无 console/CSP/网络错误；`boot.js`/`app_bg.wasm`/snippets/`sw.js` 正常；无管理员 403；
+- 设置同步：`opencode.global.dat:theme=dark` 在 127.0.0.1 写入 → localhost 自动恢复 `data-scheme=dark`；清空 localStorage 重载恢复；空状态不覆盖 NAS；旧 `settings.v3` 迁移并同步回写；
+- 排除键 PUT 验证不进入快照；跨站 PUT 403；`health` 公开，`about`/UI 需管理员；
+- **浏览器要求**：上游 2.6.1 Rune UI 需 JSPI（Chrome/Edge 137+、Firefox 153+、Safari 27+、iOS 27+）；未满足时上游自身显示升级浏览器页；旧手机浏览器可能不兼容，需在真机确认。
+
+### 结论
+
+适配层审查通过；上游一致、无 patch/无静态 UI；可签名提交。上线前需完成真实 fnOS 与用户浏览器兼容性验收。

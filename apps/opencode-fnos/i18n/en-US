@@ -1,7 +1,7 @@
 [common]
 displayName="Fncode for OpenCode"
 desc="Free app. It does not include model access: bring your own model API key and pay your model provider directly; this app does not charge or resell model usage.<br /><br />A community-maintained native fnOS build of OpenCode: run an AI coding agent on your NAS and use its web UI through the fnOS unified gateway.<br /><br /><strong>Notes</strong><br />1. Unofficial package, not affiliated with or endorsed by Anomaly. OpenCode is a trademark of Anomaly.<br />2. The AI runs commands and reads/writes files within your authorized paths, and may send related content to the model provider you configure. Use only within the scope you intend.<br />3. Internet access is required for model providers. Listens on loopback only and is exposed through the fnOS gateway; permissions follow the native OpenCode model (sensitive actions are confirmed by OpenCode)."
-changelog="1.0.20: fix unresolved upgrade wizard tip variable (literal ${upgrade.portAutoTip}); build/sign now validate i18n placeholders; includes 1.0.19 automatic settings sync."
+changelog="2.0.0: adapt to upstream OpenCode 2.6.1 and its new bundled Rune Web UI — the UI is served by the upstream binary and proxied by the gateway (no static UI bundle, smaller package); automatic settings sync continues to migrate 2.5.1 settings."
 [entry]
 title="Fncode for OpenCode"
 desc="AI coding agent on your NAS"

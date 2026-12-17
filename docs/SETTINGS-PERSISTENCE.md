@@ -1,4 +1,4 @@
-# 设置持久化说明（v1.0.19：自动同步）
+# 设置持久化与自动同步（v2.0.0 / OpenCode 2.6.1）
 
 ## 1. 结论
 
@@ -7,47 +7,75 @@ OpenCode 的设置分两层，现在都已持久化：
 | 层 | 存什么 | 存储位置 | 换网络/地址 | 清浏览器数据 | 升级/重启 |
 | --- | --- | --- | --- | --- | --- |
 | **服务端** | Provider/API Key、会话、项目/工作区、工具输出 | `TRIM_PKGVAR/data/opencode/`（SQLite/文件） | 保留 | 保留 | 保留 |
-| **界面设置** | 主题、布局、语言、模型选择/收藏、权限偏好、标签等 | 浏览器 `localStorage` + NAS 快照 `PKGVAR/settings/ui-<uid>.json` | **自动恢复** | **自动恢复** | 保留 |
+| **界面设置** | 主题、布局、语言、模型选择/收藏、权限偏好等 | 浏览器 `localStorage`（`opencode.global.dat:*` 等）+ NAS 快照 `PKGVAR/settings/ui-<uid>.json` | **自动恢复** | **自动恢复** | 保留 |
+| 窗口/标签页状态 | 打开的标签、侧栏、最近路由等 | `opencode.window.browser.<hash>.dat` / `tabs.live`（按服务器 origin 哈希） | 不迁移（上游按 origin/窗口隔离） | 重置 | 上游自身行为 |
+| 草稿/预览 | 输入草稿、预览缓存等文档 | 浏览器 IndexedDB（`opencode-rune-storage`） | 不迁移 | 重置 | 上游自身行为 |
 | fnOS 系统 | 授权目录 | 系统 ACL/应用设置 | 保留 | 保留 | 系统管理 |
 
-> v1.0.19 起不需要手动导出/导入：打开应用时会自动从 NAS 恢复界面设置，改动会自动保存回 NAS。
+> v2.0.0（OpenCode 2.6.1）继续自动同步**全局界面偏好**；Provider 密钥/会话/工作区在服务端，始终保留。
 
-## 2. 自动同步怎么工作
+## 2. 2.6.1 的界面存储与自动同步
 
-1. 你从任意网络/地址打开应用 → fnOS 网关返回 OpenCode 页面时，在 `<head>` 中加一个**同源适配脚本**（先于 OpenCode 自身脚本执行）；
-2. 脚本把 NAS 上当前用户（按 `X-Trim-Userid` 隔离）的界面设置快照写入浏览器 `localStorage`；OpenCode 启动时直接读到你的设置 → 无闪烁、无感；
-3. 运行中：适配脚本每秒检查 `localStorage` 变化，并在页面隐藏/关闭时补写；变化自动保存回 NAS（合并写入，不会因浏览器清空/配额驱逐而抹掉 NAS 快照）；
+OpenCode 2.6.1 的 Web UI 改为 Rune（内置在二进制中）。它仍使用 `localStorage` 保存界面状态，但命名与内容相对 2.5.1 有变化：
+
+- `opencode.global.dat:*`：全局 UI 偏好，如 `settings.v3`、`rune.settings`、`layout`、`theme`、`language`、`navigation.groups`、`sidebar.*`、`model`、`session.preferences` 等；
+- `opencode.settings:*`：应用/窗口管理、引导完成、迁移标记等；
+- `opencode.window.browser.<fnv1a64>.dat:*`、`opencode.tabs.live.<hash>`：按**服务器 URL（含 origin）哈希**隔离的窗口标签页/侧栏/最近路由；`<hash>` 例如 `eb6c76825188fe99`、`79520d26dd52b3c1`；
+- IndexedDB `opencode-rune-storage`：文档/草稿/预览等（不参与 localStorage 同步）。
+
+**同步工作方式（网关适配层，不改上游文件）**：
+
+1. 浏览器打开 `/app/opencode-fnos/...` → 网关反代上游 `opencode serve`；上游返回 HTML 后，网关在响应中插入
+   `<script src="/app/opencode-fnos/__gateway/ui-settings-bootstrap.js"></script>`（先于 `boot.js` 执行；上游 HTML 无显式 `<head>` 时插在 `<html …>` 之后）；
+2. 引导脚本把 NAS 上当前用户（按 `X-Trim-Userid` 隔离）的快照写入 `localStorage`，随后 `boot.js` 直接读到用户设置（首帧即暗色/布局生效，无闪烁）；
+3. 运行中每秒检查 `localStorage` 变化，并在 `pagehide`/页面隐藏时补写；变化通过 `PUT /__gateway/ui-settings` 自动保存到 NAS；
 4. 换网络/地址、清浏览器站点数据、换设备：下次打开自动恢复；
-5. 离线修改：本地标记 `dirty`，下次联网打开时优先保留并上传本地修改；
-6. 冲突：单管理员场景按“最后修改为准”；多个标签页同源实时共享 localStorage。
+5. 冲突/保护：服务端**合并写入**；本地存储为空或只被清空时，不用空值覆盖 NAS 非空快照；离线本地修改标 `dirty` 后下次打开优先保留并上传；
+6. 2.5.1 → 2.6.x 迁移：NAS 旧快照里可能只有裸 `settings.v3`。引导脚本先恢复它；上游 2.6.x 在打开时检测到裸 `settings.v3` 且缺少 `opencode.global.dat:settings.v3`，会将其迁移到新键；同步桥随后把新键合并回 NAS（已实测）。旧裸键保留用于兼容/回滚。
 
-## 3. 同步范围
+## 3. 同步范围（2.6.1 更新）
 
 **同步**：
-- `settings.v3`（及未来 `settings.v*`）：主题、布局、语言、模型/Agent 选择、权限自动批准等；
-- `opencode.global.dat:*` 中的 UI 偏好（模型选择/收藏、布局、语言、导航、项目图标等），自动包含未来新增的全局 UI 键。
+- 裸 `settings.v*`（2.5.1 旧键，兼容迁移）；
+- `opencode-color-scheme`（旧主题键，`boot.js` 仍读取）；
+- `opencode.global.dat:*` 下的 UI 偏好（未在排除列表中的全部键），包括 `settings.v3`、`rune.settings`、`layout`、`theme`、`language`、`navigation.groups`、`sidebar.*`、`model` 等。
 
-**不同步**：
-- `opencode.global.dat:server`（可能含服务器连接凭据，且与访问地址绑定）；
-- `opencode.workspace.*`、`opencode.draft.*`（体积大、与具体工作区/草稿绑定）；
-- `tips.queue`、`plugin.updater.seen`、`command.catalog.*` 等非设置缓存。
+**不同步（明确排除）**：
+- `opencode.global.dat:server`（服务器连接信息/凭据风险）、`home.servers`、`prompt-history.v1`（提示历史）、`tips.queue`、`plugin.*`、`command.catalog.*`、`rune.launch.*`（启动/最近路径）；
+- 所有 `opencode.settings:*`（窗口列表、上次窗口、引导/迁移标记）；
+- 所有 `opencode.window.*`、`opencode.tabs.live.*`（窗口/标签/侧栏/路由状态，按 origin 哈希隔离，且可能含会话 ID）；
+- IndexedDB 文档/草稿/预览（草稿内容可能含敏感输入）；
+- `opencode-rune.signin`、`opencode-rune.session-token` 等登录凭据键（引导脚本不采集这些键）。
 
-大小上限：单用户快照 1MB；服务端只接受管理员请求，写入采用合并 + 原子替换，文件权限 600。
+大小上限：单用户快照 1MB；仅管理员可读写；服务端文件权限 0600、合并写入、原子替换；日志不打印设置值。
 
 ## 4. 边界与限制
 
-- **不改上游一行代码**：上游源码、二进制、OpenCode UI 文件（`index.html`/`_assets`）在磁盘上保持原样；注入只发生在网关返回 HTML 响应时（`UPSTREAM-INTEGRITY.md` 的例外 3）。`verify-upstream-integrity.sh` / `verify-fpk.sh` 会校验 UI 文件哈希、磁盘上的 `index.html` 不含注入标记。
-- 已打开的其他地址页面不会实时热更新（本地存储按 origin 隔离）；重新打开/刷新即恢复。两个设备同时改设置时，后保存者覆盖。
-- Provider/API Key、会话等本来就在服务端，不参与此同步；换地址不需要重新填 Key。
-- 如要清空自动同步快照：停止应用后删除 `PKGVAR/settings/ui-<uid>.json`（或管理员在备份页导出后按需处理）。
-- 备份/迁移页仍保留：`.../__gateway/settings-backup`（手动导出/导入，排障用）。
+- **不改上游一行代码/二进制/UI 文件**：上游 UI 由二进制内置提供；注入只发生在网关返回的 HTML 响应时（例外见 [UPSTREAM-INTEGRITY.md](UPSTREAM-INTEGRITY.md)）；
+- **不跨 origin 同步窗口/标签页/路由**：2.6.1 的 `opencode.window.browser.<hash>.dat` 哈希基于服务器地址，换 origin 后上游自身就使用新的命名空间；这是上游行为，本项目仅保留其默认语义；
+- 已打开的其他地址页面不会实时热更新；重新打开/刷新即恢复；
+- 多个设备同时改全局设置时，后保存者覆盖；
+- 同步不会删除 NAS 快照中的键（合并写入），除非管理员手动删除快照文件；
+- Provider/API Key、会话、项目等本来就在服务端，不参与此同步；
+- fnOS 仍建议固定使用一个访问地址；手动备份/迁移页保留：`.../app/opencode-fnos/__gateway/settings-backup`（管理员）。
 
-## 5. 诊断
+## 5. 排障
 
 管理员访问 `.../__gateway/diagnostics`，`settingsSync` 字段显示当前用户快照的 `savedAt/keys/bytes`；页面内可查看 `window.__FNOS_UI_SYNC__`（applied、uid、collect、meta）。
 
-## 6. 关于“换网络恢复默认”的旧原因
+| 现象 | 排查 |
+| --- | --- |
+| 换地址后主题/布局未恢复 | 先在原地址确认有修改且等待 >1.5s；查看 diagnostics 快照是否含 `opencode.global.dat:theme` 等键；确认两个地址都通过同一网关用户（`X-Trim-Userid`）访问 |
+| 浏览器显示「Update your browser」/空白 | 上游 Rune Web UI 需要 JSPI：升级 Chrome/Edge 137+、Firefox 153+、Safari 27+（iOS 27+）；与应用设置同步无关 |
+| 只有标签页/侧栏未恢复 | 预期：`opencode.window.*` 不参与同步（见上） |
+| 快照含旧 `settings.v3` 且新键缺失 | 打开应用后等待上游迁移与自动保存；或查看 diagnostics 的键数量变化 |
+| 清浏览器数据后仍恢复 | 正常（NAS 快照生效）；若要彻底重置，停止应用并删除 `PKGVAR/settings/ui-<uid>.json` |
 
-- 上游 Web UI 的界面设置存在浏览器 localStorage，按 origin（协议+主机+端口）隔离；换地址会读到另一份存储。v1.0.19 自动同步解决。
-- 旧版（≤1.0.17）升级时 `wizard_port` 默认值可能覆盖自定义端口（v1.0.18 已移除端口设置并保留端口）。
-- 时间性丢失的旧原因还包括浏览器/WebView 清站点数据、localStorage 配额驱逐；自动同步后可从 NAS 快照恢复。
+## 6. 手动备份/迁移页
+
+`.../app/opencode-fnos/__gateway/settings-backup`（管理员）：显示当前 origin，导出/导入 `opencode.*` 与 `settings.v3`。v2.0.0 起自动同步已覆盖大多数场景；本页保留用于排障或跨设备手动迁移。备份可能含服务器连接信息，请勿公开分享。
+
+## 7. 旧版（2.5.1 / v1.0.20 及更早）说明
+
+- 旧版 Web UI 为官方 Vite 静态构建（`--base=/app/opencode-fnos/`），本项目网关曾在 HTML 中注入同样的同步脚本；2.6.1 改为上游内置 Rune UI 后，同步桥保留并以响应注入方式适配；
+- 旧版快照中的 `settings.v3`（裸键）和 `opencode.global.dat:*` 继续被读取/恢复；上游迁移逻辑负责 2.5.1 → 2.6.x 的窗口标签迁移（`opencode.window.browser.dat` → 哈希命名空间，仅在同 origin 内由上游执行）。

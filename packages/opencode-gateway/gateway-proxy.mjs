@@ -5,10 +5,13 @@
  * Zero-dependency ESM (Node >= 24 built-ins only), distributed as a single file in the FPK.
  *
  * Responsibilities:
- *  - Serve the prebuilt Web UI (built with `--base=/app/opencode-fnos/`) from OPENCODE_UI_DIR
- *  - Reverse proxy /api, /auth, /openapi.json (HTTP + WebSocket) to the loopback `opencode serve`
+ *  - Reverse proxy the upstream Web UI and API (HTTP + WebSocket) under /app/opencode-fnos
+ *    to the loopback `opencode serve` (as of OpenCode 2.6.1 the Rune Web UI is embedded in
+ *    and served by the upstream binary itself; the gateway no longer hosts static UI files)
  *  - Inject Basic auth; enforce admin-only access via X-Trim-Isadmin
- *  - Local routes: /__gateway/{about,health,restart}
+ *  - Restore/sync browser UI settings from a per-user NAS snapshot before the UI boots
+ *    (adapter-only script injected into the proxied HTML response; upstream files untouched)
+ *  - Local routes: /__gateway/{about,health,restart,diagnostics,ui-settings,...}
  *  - Supervise the upstream process (exponential backoff, recovery page)
  *  - Listen on a Unix socket (production) and/or a loopback TCP port (development)
  *
@@ -19,7 +22,7 @@ import fs from "node:fs"
 import fsp from "node:fs/promises"
 import path from "node:path"
 import net from "node:net"
-import crypto from "node:crypto"
+import zlib from "node:zlib"
 import { spawn } from "node:child_process"
 
 // ---------------------------------------------------------------------------
@@ -34,7 +37,6 @@ const UPSTREAM = parseUpstream(env.OPENCODE_UPSTREAM || "127.0.0.1:4096")
 const UPSTREAM_HOST = UPSTREAM.host
 const UPSTREAM_PORT = UPSTREAM.port
 const PASSWORD_FILE = env.OPENCODE_PASSWORD_FILE || ""
-const UI_DIR = path.resolve(env.OPENCODE_UI_DIR || "")
 const OPENCODE_BIN = env.OPENCODE_BIN || ""
 const PKGVAR = env.TRIM_PKGVAR || "/tmp/opencode-fnos"
 const LOG_DIR = path.join(PKGVAR, "logs")
@@ -54,10 +56,6 @@ if (!SOCKET_PATH && !DEBUG_TCP) {
 }
 if (!PASSWORD_FILE || !fs.existsSync(PASSWORD_FILE)) {
   console.error(`[gateway] missing password file: ${PASSWORD_FILE}`)
-  process.exit(1)
-}
-if (!UI_DIR || !fs.existsSync(path.join(UI_DIR, "index.html"))) {
-  console.error(`[gateway] missing Web UI (index.html) in: ${UI_DIR}`)
   process.exit(1)
 }
 
@@ -104,60 +102,6 @@ function parseUpstream(value) {
   return { host: m[1], port: Number(m[2]) }
 }
 
-const MIME = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".mjs": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".map": "application/json; charset=utf-8",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".gif": "image/gif",
-  ".svg": "image/svg+xml",
-  ".ico": "image/vnd.microsoft.icon",
-  ".webp": "image/webp",
-  ".avif": "image/avif",
-  ".woff": "font/woff",
-  ".woff2": "font/woff2",
-  ".ttf": "font/ttf",
-  ".otf": "font/otf",
-  ".wasm": "application/wasm",
-  ".webmanifest": "application/manifest+json",
-  ".txt": "text/plain; charset=utf-8",
-  ".pdf": "application/pdf",
-}
-
-function mimeOf(file) {
-  return MIME[path.extname(file).toLowerCase()] || "application/octet-stream"
-}
-
-/** Compute the CSP for our built index.html (same policy as upstream, with inline-script hashes). */
-function buildCsp(indexHtml) {
-  const hashes = []
-  const re = /<script\b(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi
-  let m
-  while ((m = re.exec(indexHtml)) !== null) {
-    const body = m[1]
-    if (!body.trim()) continue
-    hashes.push(`'sha256-${crypto.createHash("sha256").update(body).digest("base64")}'`)
-  }
-  return [
-    "default-src 'self'",
-    `script-src 'self' 'wasm-unsafe-eval'${hashes.length ? " " + hashes.join(" ") : ""}`,
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: https: blob:",
-    "font-src 'self' data:",
-    "media-src 'self' data: blob:",
-    "connect-src * data: blob:",
-    "worker-src 'self' blob:",
-    "frame-src 'self' blob:",
-    "object-src 'self' blob:",
-    "base-uri 'self'",
-  ].join("; ")
-}
-
 function authorizedDirectoryAccess() {
   const checkedAt = new Date().toISOString()
   return AUTHORIZED_PATHS.map((dir) => {
@@ -190,21 +134,19 @@ function authorizedDirectoryAccess() {
   })
 }
 
-const INDEX_FILE = path.join(UI_DIR, "index.html")
-const INDEX_HTML = fs.readFileSync(INDEX_FILE, "utf8")
-const CSP = buildCsp(INDEX_HTML)
 const SETTINGS_BOOTSTRAP_URL = `${PREFIX}/__gateway/ui-settings-bootstrap.js`
 
-// Adapter-only injection: upstream index.html/assets are never modified on disk. The gateway
-// adds one same-origin script before the app starts so UI preferences can be restored from the
-// NAS before OpenCode initialises its localStorage stores.
+// Adapter-only injection: the upstream Web UI files are never modified. The gateway adds one
+// same-origin script into the proxied HTML so UI preferences can be restored from the NAS
+// before the Rune Web UI starts. Since OpenCode 2.6.1 the upstream HTML has no explicit <head>
+// tag (the browser creates an implicit head), so fall back to the <html> opening tag.
 function injectSettingsSync(html) {
   const tag = `<script src="${SETTINGS_BOOTSTRAP_URL}"></script>`
-  if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, (m) => `${m}\n    ${tag}`)
-  log("ERROR", "index.html has no <head>; settings sync script not injected")
+  if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, (m) => `${m}\n${tag}`)
+  if (/<html\b[^>]*>/i.test(html)) return html.replace(/<html\b[^>]*>/i, (m) => `${m}\n${tag}`)
+  log("ERROR", "upstream HTML has no <head>/<html>; settings sync script not injected")
   return html
 }
-const SERVED_INDEX_BUF = Buffer.from(injectSettingsSync(INDEX_HTML))
 
 /** Request path → normalized prefix-relative path, or null when outside the prefix / unsafe. */
 /** Encode a decoded relative path segment-by-segment for the upstream HTTP request line. */
@@ -244,75 +186,10 @@ function isApiPath(rel) {
   return rel === "/api" || rel.startsWith("/api/") || rel === "/auth" || rel.startsWith("/auth/") || rel === "/openapi.json"
 }
 
-function hasPrefixPath(rel) {
-  return rel === "/" || rel.startsWith("/_assets/") || rel.startsWith("/assets/") || rel.startsWith("/icons/") || /^\/[A-Za-z0-9._-]+$/.test(rel)
-}
-
-// ---------------------------------------------------------------------------
-// static file serving
-// ---------------------------------------------------------------------------
-function sendIndex(req, res, status = 200, extraHeaders = {}) {
-  const headers = {
-    "content-type": "text/html; charset=utf-8",
-    "content-length": String(SERVED_INDEX_BUF.length),
-    "cache-control": "no-cache",
-    "content-security-policy": CSP,
-    "x-content-type-options": "nosniff",
-    "referrer-policy": "no-referrer",
-    ...extraHeaders,
-  }
-  res.writeHead(status, headers)
-  if (req.method === "HEAD") return res.end()
-  res.end(SERVED_INDEX_BUF)
-}
-
-function sendFile(req, res, file, { immutable = false } = {}) {
-  fs.stat(file, (err, stat) => {
-    if (err || !stat.isFile()) {
-      res.writeHead(404, { "content-type": "text/plain; charset=utf-8" })
-      return res.end("not found")
-    }
-    const headers = {
-      "content-type": mimeOf(file),
-      "content-length": String(stat.size),
-      "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache",
-      "x-content-type-options": "nosniff",
-    }
-    if (path.extname(file).toLowerCase() === ".html") {
-      headers["content-security-policy"] = CSP
-      headers["cache-control"] = "no-cache"
-    }
-    res.writeHead(200, headers)
-    if (req.method === "HEAD") return res.end()
-    fs.createReadStream(file).on("error", () => res.end()).pipe(res)
-  })
-}
-
 function sendText(res, status, message, contentType = "text/plain; charset=utf-8") {
   const body = Buffer.from(message)
   res.writeHead(status, { "content-type": contentType, "content-length": String(body.length) })
   res.end(body)
-}
-
-function sendNoopServiceWorker(res) {
-  const body = Buffer.from("self.addEventListener('install',()=>{});self.addEventListener('activate',()=>{});\n")
-  res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "content-length": String(body.length), "cache-control": "no-cache" })
-  res.end(body)
-}
-
-function serveStatic(req, res, rel) {
-  if (rel === "/sw.js" || rel === "/registerSW.js") return sendNoopServiceWorker(res)
-  if (rel === "/" || rel === "/index.html") return sendIndex(req, res)
-  const candidate = path.resolve(UI_DIR, "." + rel)
-  if (!candidate.startsWith(UI_DIR + path.sep)) return sendIndex(req, res, 404)
-  fs.stat(candidate, (err, stat) => {
-    if (!err && stat.isFile()) {
-      const immutable = rel.startsWith("/_assets/") || rel.startsWith("/assets/") || rel.startsWith("/icons/")
-      return sendFile(req, res, candidate, { immutable })
-    }
-    if (req.method === "GET" || req.method === "HEAD") return sendIndex(req, res, 200)
-    sendText(res, 404, "not found")
-  })
 }
 
 // ---------------------------------------------------------------------------
@@ -330,7 +207,7 @@ const HOP_BY_HOP = new Set([
   "proxy-connection",
 ])
 
-function proxyRequestHeaders(req) {
+function proxyRequestHeaders(req, { identityEncoding = true, stripConditional = false } = {}) {
   const headers = {}
   for (const [k, v] of Object.entries(req.headers)) {
     if (HOP_BY_HOP.has(k.toLowerCase())) continue
@@ -342,10 +219,24 @@ function proxyRequestHeaders(req) {
   headers.host = `${UPSTREAM_HOST}:${UPSTREAM_PORT}`
   headers["x-forwarded-host"] = String(req.headers.host || headers.host)
   headers.authorization = BASIC_AUTH
-  headers["accept-encoding"] = "identity"
+  if (identityEncoding) headers["accept-encoding"] = "identity"
   headers["x-forwarded-proto"] = String(req.headers["x-forwarded-proto"] || "http")
   if (req.headers.origin) headers.origin = `http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`
+  if (stripConditional) {
+    delete headers["if-none-match"]
+    delete headers["if-modified-since"]
+  }
   return headers
+}
+
+function decodeBody(buffer, encoding) {
+  const enc = String(encoding || "").toLowerCase().trim()
+  if (!enc || enc === "identity") return buffer
+  if (enc === "gzip" || enc === "x-gzip") return zlib.gunzipSync(buffer)
+  if (enc === "deflate") return zlib.inflateSync(buffer)
+  if (enc === "br") return zlib.brotliDecompressSync(buffer)
+  if (enc === "zstd" && typeof zlib.zstdDecompressSync === "function") return zlib.zstdDecompressSync(buffer)
+  throw new Error(`unsupported content-encoding: ${enc}`)
 }
 
 function proxyResponseHeaders(upstreamHeaders, { stream = false } = {}) {
@@ -364,7 +255,7 @@ function isHtmlRequest(req) {
   return accept.includes("text/html")
 }
 
-function proxyHttp(req, res, upstreamPath) {
+function proxyHttp(req, res, upstreamPath, { identityEncoding = true, injectHtml = false } = {}) {
   let settled = false
   const upstreamReq = http.request(
     {
@@ -372,11 +263,50 @@ function proxyHttp(req, res, upstreamPath) {
       port: UPSTREAM_PORT,
       path: upstreamPath,
       method: req.method,
-      headers: proxyRequestHeaders(req),
+      headers: proxyRequestHeaders(req, { identityEncoding, stripConditional: injectHtml }),
     },
     (upstreamRes) => {
       const contentType = String(upstreamRes.headers["content-type"] || "").toLowerCase()
       const isSse = contentType.includes("text/event-stream")
+      const isHtml = injectHtml && contentType.includes("text/html")
+      if (isHtml && req.method !== "HEAD") {
+        // Buffer HTML only (small) so the settings-sync adapter script can be injected.
+        const chunks = []
+        upstreamRes.on("data", (chunk) => chunks.push(chunk))
+        upstreamRes.on("error", (err) => {
+          log("ERROR", "upstream html stream error", { error: String(err.message || err) })
+          if (!res.headersSent) sendText(res, 502, "bad gateway")
+          else res.end()
+        })
+        upstreamRes.on("end", () => {
+          if (res.writableEnded) return
+          let raw = Buffer.concat(chunks)
+          let injected = true
+          try {
+            raw = decodeBody(raw, upstreamRes.headers["content-encoding"])
+          } catch (err) {
+            injected = false
+            log("ERROR", "html decompress failed; pass-through without sync injection", { error: String(err.message || err) })
+          }
+          let out = raw
+          if (injected) {
+            try {
+              out = Buffer.from(injectSettingsSync(raw.toString("utf8")), "utf8")
+            } catch (err) {
+              log("ERROR", "html inject failed", { error: String(err.message || err) })
+              out = raw
+            }
+          }
+          const headers = proxyResponseHeaders(upstreamRes.headers)
+          delete headers["content-encoding"]
+          delete headers["content-length"]
+          delete headers["etag"]
+          headers["content-length"] = String(out.length)
+          res.writeHead(upstreamRes.statusCode || 200, headers)
+          res.end(out)
+        })
+        return
+      }
       const headers = proxyResponseHeaders(upstreamRes.headers, { stream: isSse })
       if (isSse) {
         headers["cache-control"] = "no-cache, no-transform"
@@ -420,7 +350,7 @@ function handleUpgrade(req, socket, head) {
     socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n")
     return socket.destroy()
   }
-  if (!isApiPath(parsed.rel)) {
+  if (parsed.rel.startsWith("/__gateway/")) {
     socket.write("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n")
     return socket.destroy()
   }
@@ -517,7 +447,7 @@ p{color:#666;margin:0 0 10px}button{border:0;border-radius:18px;background:#111;
 <script>
 document.getElementById('restart').onclick = async () => {
   const msg = document.getElementById('msg'); msg.textContent = '正在重启…';
-  try { const r = await fetch(location.pathname.replace(/\\/[^/]*$/, '') + '/__gateway/restart', { method: 'POST' });
+  try { const r = await fetch('${PREFIX}/__gateway/restart', { method: 'POST' });
     const v = await r.json(); msg.textContent = r.ok ? '已触发重启，请稍候刷新。' : (v.message || '重启失败');
   } catch (e) { msg.textContent = '重启失败：' + e.message }
 }
@@ -532,13 +462,23 @@ document.getElementById('restart').onclick = async () => {
 // ---------------------------------------------------------------------------
 function isSyncSettingKey(key) {
   if (typeof key !== "string") return false
+  // Legacy v2.5.1 settings key (bare) is still accepted so the upstream 2.6.x migration can
+  // seed opencode.global.dat:settings.v3 on first load of a new access origin.
   if (/^settings\.v\d+$/.test(key)) return true
+  if (key === "opencode-color-scheme") return true
   const prefix = "opencode.global.dat:"
   if (!key.startsWith(prefix)) return false
   const name = key.slice(prefix.length)
   if (!name) return false
-  if (name === "server" || name === "tips.queue" || name === "plugin.updater.seen" || name === "command.catalog.v1") return false
-  if (name.startsWith("plugin.") || name.startsWith("command.catalog.")) return false
+  if (
+    name === "server" ||
+    name === "tips.queue" ||
+    name === "plugin.updater.seen" ||
+    name === "command.catalog.v1" ||
+    name === "prompt-history.v1" ||
+    name === "home.servers"
+  ) return false
+  if (name.startsWith("plugin.") || name.startsWith("command.catalog.") || name.startsWith("rune.launch.")) return false
   return true
 }
 
@@ -640,12 +580,13 @@ function buildSettingsBootstrapScript(uid) {
   function isSyncKey(key) {
     if (typeof key !== "string") return false;
     if (/^settings\\.v\\d+$/.test(key)) return true;
+    if (key === "opencode-color-scheme") return true;
     var prefix = "opencode.global.dat:";
     if (key.indexOf(prefix) !== 0) return false;
     var name = key.slice(prefix.length);
     if (!name) return false;
-    if (name === "server" || name === "tips.queue" || name === "plugin.updater.seen" || name === "command.catalog.v1") return false;
-    if (name.indexOf("plugin.") === 0 || name.indexOf("command.catalog.") === 0) return false;
+    if (name === "server" || name === "tips.queue" || name === "plugin.updater.seen" || name === "command.catalog.v1" || name === "prompt-history.v1" || name === "home.servers") return false;
+    if (name.indexOf("plugin.") === 0 || name.indexOf("command.catalog.") === 0 || name.indexOf("rune.launch.") === 0) return false;
     return true;
   }
 
@@ -878,10 +819,6 @@ function handleLocalRoute(req, res, rel) {
   }
   if (rel === "/__gateway/settings-backup" && req.method === "GET") return sendSettingsBackupPage(res)
   if (rel === "/__gateway/about" && req.method === "GET") {
-    let uiHash = ""
-    try {
-      uiHash = crypto.createHash("sha256").update(fs.readFileSync(INDEX_FILE)).digest("hex").slice(0, 16)
-    } catch {}
     return sendJson(res, 200, {
       name: "Fncode for OpenCode",
       gatewayVersion: VERSION,
@@ -891,7 +828,7 @@ function handleLocalRoute(req, res, rel) {
       unofficial: true,
       notice: "Unofficial community build; OpenCode is a trademark of Anomaly.",
       license: "MIT (this package) + third-party NOTICE bundled in the FPK",
-      uiIndexSha256: uiHash,
+      uiSource: "upstream-bundled",
       settingsSync: true,
       upstream: { host: UPSTREAM_HOST, port: UPSTREAM_PORT, state: supervisor.state },
     })
@@ -1261,6 +1198,14 @@ function handleRequest(req, res) {
     })
   }
   try {
+    const rawPath = String(req.url || "").split("?")[0]
+    const rawSearch = String(req.url || "").includes("?") ? String(req.url).slice(String(req.url).indexOf("?")) : ""
+    // The upstream Web UI uses relative asset URLs; a bare mount path would resolve them
+    // against the parent directory. Redirect to the trailing-slash mount before proxying.
+    if ((req.method === "GET" || req.method === "HEAD") && PREFIX && rawPath === PREFIX) {
+      res.writeHead(308, { location: `${PREFIX}/${rawSearch}`, "cache-control": "no-store", "content-length": "0" })
+      return res.end()
+    }
     const parsed = resolvePath(req.url)
     if (!parsed) return sendText(res, 404, "not found")
 
@@ -1274,16 +1219,21 @@ function handleRequest(req, res) {
     if (rel === "/__gateway/health" && req.method === "GET") return handleLocalRoute(req, res, rel)
     if (!isAdminRequest(req)) return sendAdminOnly(res)
     if (rel.startsWith("/__gateway/")) return handleLocalRoute(req, res, rel)
-    if (isApiPath(rel)) {
-      const search = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : ""
-      return proxyHttp(req, res, parsed.encodedRel + search)
-    }
 
-    const assetLike = rel.startsWith("/_assets/") || rel.startsWith("/assets/") || rel.startsWith("/icons/")
-    if (!assetLike && req.method === "GET" && isHtmlRequest(req) && supervisor.state !== "running") {
+    const search = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : ""
+    const api = isApiPath(rel)
+    const htmlLike = req.method === "GET" && (isHtmlRequest(req) || rel === "/" || rel.endsWith(".html"))
+    // When the upstream is not ready, HTML navigations get the recovery page; assets/API get 502.
+    if (!api && req.method === "GET" && isHtmlRequest(req) && supervisor.state !== "running") {
       return sendRecovery(req, res)
     }
-    return serveStatic(req, res, rel)
+    // The upstream Web UI and API are both reverse-proxied. API/HTML requests ask for an
+    // identity encoding (SSE/HTML injection); static assets keep the browser's encoding so
+    // compressed Wasm/JS streams pass through unchanged.
+    return proxyHttp(req, res, parsed.encodedRel + search, {
+      identityEncoding: api || htmlLike,
+      injectHtml: htmlLike,
+    })
   } catch (err) {
     log("ERROR", "request handler crashed", { error: String(err.stack || err) })
     try {
@@ -1369,7 +1319,7 @@ log("INFO", "gateway starting", {
   upstream: `${UPSTREAM_HOST}:${UPSTREAM_PORT}`,
   socket: SOCKET_PATH,
   debugTcp: DEBUG_TCP || null,
-  uiDir: UI_DIR,
+  uiSource: "upstream-bundled",
   devBypassAdmin: DEV_BYPASS_ADMIN,
 })
 supervisor.start()

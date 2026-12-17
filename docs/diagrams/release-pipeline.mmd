@@ -1,11 +1,11 @@
 flowchart LR
-  UP["上游 opencode 2.5.1<br/>Bun 单文件二进制"] --> ASM
-  UISRC["上游 Web UI 源码"] -->|"bun install + bun run build --base=/app/opencode-fnos/"| UIB["server/ui"]
+  FETCH["fetch-upstream.sh 2.6.1<br/>官方归档 + SHA256SUMS 校验"] --> BIN["server/opencode<br/>SHA256 25c545e4…<br/>（内置 Rune Web UI）"]
   GW["packages/opencode-gateway/gateway-proxy.mjs"] --> ASM
   SKEL["apps/opencode-fnos 骨架"] --> ASM
-  UIB --> ASM["组装 app/server"]
-  ASM --> BUILD["fnpack build --nosign"]
+  BIN --> ASM["组装 app/server<br/>（无静态 UI）"]
+  ASM --> CHECK["dev-check + verify-upstream-integrity<br/>+ UPSTREAM-INFO.json"]
+  CHECK --> BUILD["fnpack build --nosign"]
   BUILD --> UNSIGNED["dist/*-unsigned.fpk"]
-  UNSIGNED --> SIGN["sign-build/sign.sh<br/>fnpack cert import + fnpack build"]
-  SIGN --> SIGNED["*-signed.fpk"]
+  UNSIGNED --> SIGN["sign-build/sign.sh<br/>SHA256/i18n/能力校验 → 证书导入 + build"]
+  SIGN --> SIGNED["sign-build/*-signed.fpk"]
   SIGNED --> UPLOAD["开发者中心上传 → 解析 → 审核 → 发布上线"]

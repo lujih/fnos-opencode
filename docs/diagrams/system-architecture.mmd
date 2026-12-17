@@ -1,6 +1,6 @@
 flowchart LR
-  subgraph Client["用户侧"]
-    B["fnOS 桌面 / 浏览器<br/>https://NAS:5666"]
+  subgraph Client["用户侧（需支持 Wasm JSPI 的现代浏览器）"]
+    B["fnOS 桌面 / 浏览器<br/>任意网络/访问地址"]
   end
 
   subgraph FNOS["飞牛 fnOS"]
@@ -9,23 +9,25 @@ flowchart LR
   end
 
   subgraph APP["opencode-fnos 应用（run-as: package）"]
-    GW["gateway-proxy.mjs<br/>Node 24 · Unix Socket app.sock"]
-    UI["静态 UI<br/>server/ui（--base 构建）"]
-    OC["opencode serve<br/>Bun 2.5.1 · 127.0.0.1:PORT"]
-    WS["私有工作区<br/>TRIM_PKGVAR/workspace"]
-    DB[("SQLite / XDG 数据<br/>TRIM_PKGVAR")]
+    GW["gateway-proxy.mjs<br/>Node 24 · app.sock<br/>UI/API 反代 + 设置同步桥"]
+    SNAP[("UI 设置快照<br/>PKGVAR/settings/ui-uid.json")]
+    OC["opencode serve 2.6.1<br/>Bun 单文件 · 127.0.0.1:PORT"]
+    UI["内置 Rune Web UI<br/>boot.js · app_bg.wasm · snippets · sw.js"]
+    DB[("SQLite / XDG<br/>TRIM_PKGVAR")]
+    WS["私有 workspace<br/>TRIM_PKGVAR/workspace"]
   end
 
   AD["/vol1 授权目录<br/>（fnOS ACL）"]
-  MP["用户配置的模型服务商<br/>（OpenAI/Anthropic/...）"]
+  MP["用户配置的模型服务商"]
 
   B -->|HTTPS| NG
   NG -->|"Unix Socket + X-Trim-*"| GW
   AC -->|start/stop/status| GW
-  GW -->|静态资源| UI
-  GW -->|"HTTP/WS 反代 + Basic"| OC
+  GW <-->|"UI/API + Basic；HTML 响应注入脚本"| OC
+  GW <-->|按用户快照恢复/保存| SNAP
+  OC --- UI
   OC --> DB
   OC --> WS
   OC -->|"原生权限确认后"| AD
   OC -->|模型 API 请求| MP
-  AC -->|spawn/守护/清理| OC
+  AC -->|"spawn / 守护 / 清理"| OC

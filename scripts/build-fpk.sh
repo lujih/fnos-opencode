@@ -1,32 +1,34 @@
 #!/bin/bash
 # 组装并打包 FPK（本地/CI 内测：--nosign；上架需先导入开发者证书）
-# 用法: VERSION=0.9.0 ./scripts/build-fpk.sh [--sign]
+# OpenCode 2.6.1 起 Web UI（Rune）内置于上游二进制并由 opencode serve 提供，网关按前缀反代；
+# 包内不再构建/包含静态 UI。
+# 用法: ./scripts/build-fpk.sh [--sign]
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/apps/opencode-fnos"
 VERSION="$(awk -F'=' '/^version/{gsub(/ /,"",$2);print $2}' "$APP/manifest")"
 mkdir -p "$ROOT/dist"
 cd "$ROOT"
-# 上游基线（可选：UPSTREAM=2.5.1 时写入）
+# 上游基线（可选：UPSTREAM=2.6.1 时写入）
 if [ -n "${UPSTREAM:-}" ]; then
   printf '%s\n' "$UPSTREAM" > "$APP/app/server/BASELINE"
 fi
-UPSTREAM_VER="$(cat "$APP/app/server/BASELINE" 2>/dev/null || echo 2.5.1)"
+UPSTREAM_VER="$(cat "$APP/app/server/BASELINE" 2>/dev/null || echo 2.6.1)"
 
-# 构建产物按需从 sign-build 引导（仓库不再保留 438MB 重复二进制/UI；sign-build/apps 为签名输入缓存）
+# 构建产物按需从 sign-build 引导（仓库不保留 269MB 重复二进制；sign-build/apps 为签名输入缓存）
 ART="$ROOT/sign-build/apps/opencode-fnos/app/server"
-if [ ! -f "$APP/app/server/opencode" ] || [ ! -d "$APP/app/server/ui" ]; then
-  if [ -f "$ART/opencode" ] && [ -d "$ART/ui" ]; then
+if [ ! -f "$APP/app/server/opencode" ]; then
+  if [ -f "$ART/opencode" ]; then
     mkdir -p "$APP/app/server"
-    [ -f "$APP/app/server/opencode" ] || { cp -f "$ART/opencode" "$APP/app/server/opencode"; chmod +x "$APP/app/server/opencode"; }
-    [ -d "$APP/app/server/ui" ] || cp -a "$ART/ui" "$APP/app/server/ui"
-    echo "[build] artifacts bootstrapped from sign-build/apps"
+    cp -f "$ART/opencode" "$APP/app/server/opencode"
+    chmod +x "$APP/app/server/opencode"
+    echo "[build] binary bootstrapped from sign-build/apps"
   else
-    echo "[build] missing app/server/opencode or ui (run scripts/fetch-upstream.sh + scripts/build-ui.sh, or keep sign-build/apps available)"; exit 1
+    echo "[build] missing app/server/opencode (run scripts/fetch-upstream.sh $UPSTREAM_VER x64-baseline, or keep sign-build/apps available)"; exit 1
   fi
 fi
-# 生成 UI/BUILD-INFO.json（含上游 UI index 哈希，供一致性校验）
-"$ROOT/scripts/write-build-info.sh" "$UPSTREAM_VER" >/dev/null
+# 2.6.1 起不再打包静态 UI；清理旧版本残留
+rm -rf "$APP/app/server/ui" "$APP/app/server/BUILD-INFO.json"
 
 # 网关适配层（零依赖单文件 ESM，直接复制）
 GW_SRC="$ROOT/packages/opencode-gateway/gateway-proxy.mjs"

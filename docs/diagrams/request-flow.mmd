@@ -3,16 +3,27 @@ sequenceDiagram
   participant U as 浏览器（fnOS 桌面）
   participant N as fnOS 统一网关
   participant G as gateway-proxy.mjs
-  participant O as opencode serve
+  participant O as opencode serve 2.6.1
 
   U->>N: GET /app/opencode-fnos/...
-  N->>N: 校验 NAS 会话
+  N->>N: 校验 NAS 会话，注入 X-Trim-*
   N->>G: 转发（X-Trim-Userid / Isadmin / Username）
-  G->>G: 校验 X-Trim-Isadmin=true（否则 403）
-  alt 静态资源
-    G-->>U: index.html / assets / sw.js
-  else /api、/auth、/openapi.json
-    G->>O: HTTP/WS + Basic（opencode:password）
+  G->>G: 校验 X-Trim-Isadmin=true（health 除外）
+  alt 本地管理路由 /__gateway/*
+    G-->>U: health / about / diagnostics / restart / settings
+  else 无尾斜杠挂载路径
+    G-->>U: 308 → /app/opencode-fnos/（相对 URL 正确解析）
+  else 页面 HTML
+    G->>O: GET / + Basic（identity）
+    O-->>G: 上游内置 Rune index HTML
+    G->>G: 注入同源设置同步脚本，重算长度（不改磁盘/二进制）
+    G-->>U: 注入后的 HTML + 上游 CSP
+  else 静态资源（boot.js / wasm / snippets / sw.js）
+    G->>O: GET /path + Basic（透传 Accept-Encoding）
+    O-->>G: 压缩或未压缩资源
+    G-->>U: 透传 content-encoding / content-length
+  else API / WS / SSE
+    G->>O: HTTP/WS + Basic（identity；Origin 规范为 loopback）
     O-->>G: JSON / SSE / WebSocket 帧
-    G-->>U: 透传响应（SSE 加 keepalive / no-buffering）
+    G-->>U: 透传（SSE 加 keepalive / no-buffering）
   end

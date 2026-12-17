@@ -16,9 +16,11 @@ jobs:
       - name: Verify upstream baseline file
         run: |
           python3 - <<'PY'
-          import json
+          import json, re
           d=json.load(open('docs/upstream-baseline.json'))
-          assert d['upstream']=='2.5.1'
-          assert len(d['binarySha256'])==64
-          print('baseline ok:', d['upstream'], d['binarySha256'][:12])
+          assert d['upstream']=='2.6.1', d.get('upstream')
+          assert re.fullmatch(r'[0-9a-f]{64}', d['archiveSha256']), 'bad archiveSha256'
+          assert re.fullmatch(r'[0-9a-f]{64}', d['binarySha256']), 'bad binarySha256'
+          assert d.get('ui',{}).get('mode')=='upstream-bundled'
+          print('baseline ok:', d['upstream'], d['binarySha256'][:12], d['ui']['mode'])
           PY

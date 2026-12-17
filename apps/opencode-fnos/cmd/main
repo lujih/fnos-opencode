@@ -151,7 +151,6 @@ start_app() {
     OPENCODE_UPSTREAM="127.0.0.1:${PORT}" \
     OPENCODE_PASSWORD_FILE="$PASS_FILE" \
     OPENCODE_BIN="${TRIM_APPDEST}/server/opencode" \
-    OPENCODE_UI_DIR="${TRIM_APPDEST}/server/ui" \
     TRIM_APPDEST="$TRIM_APPDEST" TRIM_PKGVAR="$TRIM_PKGVAR" TRIM_PKGTMP="$TRIM_PKGTMP" \
     exec "${NODE_BIN}/node" "${TRIM_APPDEST}/server/gateway-proxy.mjs"
   ) >> "$LOG_FILE" 2>&1 &

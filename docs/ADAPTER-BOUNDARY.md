@@ -1,6 +1,6 @@
 # 适配边界：只做 fnOS 侧适配，不改上游
 
-> **绝对守则**：OpenCode 与上游 <https://github.com/anomalyco/opencode> 完全一致，不改任何代码/二进制/DB。
+> **绝对守则**：OpenCode 与上游 <https://github.com/anomalyco/opencode> 完全一致，不改任何代码/二进制/DB/UI 文件。
 > 校验方式与证据见 [`docs/UPSTREAM-INTEGRITY.md`](UPSTREAM-INTEGRITY.md) 与 `scripts/verify-upstream-integrity.sh`。
 
 ## 原则
@@ -13,17 +13,18 @@
 | `wizard/*`、`i18n/*` | patch/重编译上游二进制（除上游自己支持的构建参数） |
 | `cmd/*` 生命周期脚本 | 修改 opencode DB 表/行（预注册项目、改会话等） |
 | `app/ui/config`（入口/网关配置） | fork/改写上游 Web UI 代码 |
-| `packages/opencode-gateway/gateway-proxy.mjs`（独立适配层，含设置同步桥） | 修改上游默认配置语义 |
+| `packages/opencode-gateway/gateway-proxy.mjs`（独立适配层：UI/API 反代 + 设置同步桥） | 修改上游默认配置语义 |
 | 文档、打包/签名/校验脚本 | 拦截/篡改上游 API 语义 |
-| 设置同步：网关响应注入适配脚本 + NAS 快照（例外 3） | 修改上游源码/UI 文件/二进制/数据库 |
+| 设置同步：网关响应注入适配脚本 + NAS 快照（例外 2） | 修改上游源码/UI 文件/二进制/数据库 |
+| 通过网关按前缀反代上游内置 Web UI（2.6.1+） | 修改/重新打包上游 UI 资源 |
 
 ## 上游支持的扩展点（我们只使用这些）
 
 - 环境变量：`OPENCODE_PASSWORD`、`OPENCODE_CONFIG_CONTENT`、`OPENCODE_DISABLE_AUTOUPDATE`、XDG 目录、`TMPDIR` 等；
 - 配置注入：`OPENCODE_CONFIG_CONTENT` 仅含 `{"update":"disable"}`（打包必需；权限/模型一律用应用内原生配置）；
-- 启动参数：`opencode serve --hostname --port`；
-- 反向代理其 HTTP/WS/SSE：网关适配层；
-- 设置同步桥（例外 3）：上游源码/二进制/UI 文件不改，仅网关响应注入同源脚本并按用户保存 UI 偏好快照。
+- 启动参数：`opencode serve --hostname --port`；2.6.1 起其内置 Rune Web UI 由上游自己在 `/` 提供；
+- 反向代理其 UI/HTTP/WS/SSE：网关适配层（按 `/app/opencode-fnos` 前缀反代；无尾斜杠挂载 308 重定向）；
+- 设置同步桥（例外 2）：上游源码/二进制/内置 UI 文件不改，仅网关在代理 HTML 响应中注入同源脚本并按用户保存 UI 偏好快照。
 
 ## 由此确定的方案
 
@@ -36,5 +37,5 @@
 - [ ] `git diff` 仅涉及允许清单内文件；
 - [ ] 未修改 `packages/` 下的上游代码（`packages/opencode-gateway` 除外）；
 - [ ] 未对 opencode 二进制/DB 做补丁；
-- [ ] 上游版本升级只通过官方构建参数（`bun build`/`--base`）与依赖版本；
-- [ ] `dev-check.sh`、`verify-upstream-integrity.sh`、`verify-fpk.sh` 全部通过（含 UI index 哈希/无注入标记）。
+- [ ] 上游版本升级只使用官方发行物（不改上游代码、不重建/改写 UI；2.6.1 起内置于二进制）；
+- [ ] `dev-check.sh`、`verify-upstream-integrity.sh`、`verify-fpk.sh` 全部通过（二进制 SHA256/版本、无 `server/ui`、无 patch、元数据一致）。

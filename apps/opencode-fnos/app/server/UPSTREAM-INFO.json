@@ -1,15 +1,16 @@
 {
-  "upstream": "2.5.1",
-  "release": "https://github.com/anomalyco/opencode/releases/tag/v2.5.1",
+  "upstream": "2.6.1",
+  "release": "https://github.com/anomalyco/opencode/releases/tag/v2.6.1",
   "asset": "opencode-linux-x64-baseline.tar.gz",
-  "archiveSha256": "44fb9fb3de611c98ea42a1f5b5fc016952044f69afafd392b86f867b64291def",
-  "binarySha256": "68a16c6e3c1ee6d1872bfdc8d5f42aeedfed863cfff3fc4a69e895678d9e025b",
-  "binaryVersion": "opencode v2.5.1",
-  "uiBuild": {
-    "source": "upstream tag v2.5.1 packages/app",
-    "command": "VITE_OPENCODE_VERSION=2.5.1 bun run build --base=/app/opencode-fnos/",
-    "sourceModified": false
+  "archiveSize": 128270828,
+  "archiveSha256": "90802c57ae6c1aab322744314812c9ca4c9aee5ea994d3f79d55d48036e5ea02",
+  "binarySha256": "25c545e46011ddbed9db0bd66c6fd5da406548572e51c74e4b918ed1f02761e6",
+  "binaryVersion": "opencode v2.6.1",
+  "ui": {
+    "mode": "upstream-bundled",
+    "note": "OpenCode 2.6.1 Rune Web UI is embedded in the upstream binary and served by opencode serve; the gateway proxies it under /app/opencode-fnos/ using relative URLs. No local UI build is performed.",
+    "verified": "npm @opencode/cli-linux-x64-baseline@2.6.1 binary == official release archive binary (sha256 above); UI verified in Chromium via gateway"
   },
-  "fpkVersion": "1.0.20",
-  "builtAt": "2026-12-15T06:35:21Z"
+  "fpkVersion": "2.0.0",
+  "builtAt": "2026-12-17T15:25:04Z"
 }

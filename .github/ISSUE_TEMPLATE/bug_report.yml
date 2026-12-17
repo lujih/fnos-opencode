@@ -26,10 +26,9 @@ body:
       label: FPK 版本
       description: 应用中心 → 已安装 → 本应用，或 Release 名称
       options:
-        - 1.0.20（当前）
-        - 1.0.19
-        - 1.0.18
-        - 1.0.17 或更早
+        - 2.0.0（当前，OpenCode 2.6.1）
+        - 1.0.20
+        - 1.0.19 或更早
         - 源码/本地构建
     validations:
       required: true
@@ -38,8 +37,8 @@ body:
     id: upstream-version
     attributes:
       label: 上游 OpenCode 版本
-      description: 1.0.20 基线为 2.5.1；管理员访问 /__gateway/about 可看 upstreamVersion
-      placeholder: 例：2.5.1
+      description: 2.0.0 基线为 2.6.1；管理员访问 /__gateway/about 可看 upstreamVersion
+      placeholder: 例：2.6.1
 
   - type: input
     id: fnos-version
@@ -73,12 +72,22 @@ body:
         - 统一网关访问 / 登录
         - 设置持久化 / 自动同步
         - 授权目录 / 文件读取 / 中文文件名
+        - 页面无法打开 / 浏览器兼容（2.6.1 Rune UI 需 JSPI）
         - 终端 / PTY / 模型对话
         - 安全 / 权限 / 隐私
         - 构建 / 签名 / 发布
         - 文档 / 其他
     validations:
       required: true
+
+  - type: input
+    id: browser
+    attributes:
+      label: 浏览器及版本
+      description: 2.6.1 新 UI 需要 WebAssembly JSPI；请填写浏览器名称和版本（如 Chrome 140 / Edge 137 / Safari 27 / 手机内置浏览器版本）
+      placeholder: 例：Chrome 140（Windows）/ 华为浏览器 x.x（不兼容 JSPI 时请注明）
+    validations:
+      required: false
 
   - type: textarea
     id: description

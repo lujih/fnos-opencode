@@ -1,6 +1,6 @@
 #!/bin/bash
 # 下载并校验 opencode release，解压到 apps/opencode-fnos/app/server/opencode
-# 用法: ./scripts/fetch-upstream.sh <版本,如 2.5.1> [x64-baseline|arm64]
+# 用法: ./scripts/fetch-upstream.sh <版本,如 2.6.1> [x64-baseline|arm64]
 set -euo pipefail
 VER="${1:?usage: $0 <version> [x64-baseline|arm64]}"
 TARGET="${2:-x64-baseline}"

@@ -1,7 +1,30 @@
 # 更新日志（Changelog）
 
-本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.5.1**。
+本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.6.1**。
 完整技术细节见 `docs/` 与 git 历史；历史逐版本验证记录已合并到 [docs/VALIDATION.md](docs/VALIDATION.md)。
+
+## [2.0.0] - 2026-12-17
+
+### Changed — 上游同步（OpenCode 2.5.1 → 2.6.1）
+- 同步上游 OpenCode **2.6.1**：官方归档 SHA256 `90802c57…`、二进制 SHA256 `25c545e4…`（与 npm 包内二进制一致）；版本号按 major 升至 2.0.0。
+- 上游 2.6.1 将 Web UI 改为 **Rune（Rust/Wasm）** 并内置于上游二进制、由 `opencode serve` 直接提供。本项目不再构建/打包静态 UI（移除 `build-ui.sh`/`fetch-upstream-source.sh`/`write-build-info.sh`）；FPK 由 ~177 MiB 降至 **~124.5 MiB**。
+- 网关改为**统一反代上游 UI 与 API**：`/`、`boot.js`、`app.js`、`app_bg.wasm`、`snippets/*`、`sw.js`、`/api/*`、WS/SSE 均按 `/app/opencode-fnos` 前缀转发；无尾斜杠挂载 `GET /app/opencode-fnos` 返回 308 到 `/app/opencode-fnos/`（相对 URL 正确解析）。
+- 静态资源透传浏览器 `Accept-Encoding`（Wasm/JS 压缩传输）；HTML 与 API 强制 identity（HTML 可注入、SSE 稳定）；HTML 响应注入同步脚本并重算 `content-length`、移除 ETag；上游 `sw.js` 真实透传（不再 no-op）。
+
+### Changed — 设置同步适配 2.6.1
+- 引导脚本仍由网关注入，但注入点兼容上游新 HTML（无显式 `<head>` 时插入 `<html …>` 之后，先于 `boot.js` 执行）。
+- 同步范围更新：`opencode.global.dat:*` 全局 UI 偏好（`settings.v3`、`rune.settings`、`layout`、`theme`、`language` 等）+ `opencode-color-scheme` + 旧裸 `settings.v*`（2.5.1 迁移兼容）；排除 `server`、`home.servers`、`prompt-history.v1`、`tips.queue`、`plugin.*`、`command.catalog.*`、`rune.launch.*`，以及 `opencode.settings:*`、`opencode.window.*`、`opencode.tabs.live.*`、IndexedDB 草稿。
+- 验证：`opencode.global.dat:theme=dark` 在 `127.0.0.1` 写入 → `localhost` 首帧恢复并 `data-scheme=dark`；清空 localStorage 重载恢复；仅含裸 `settings.v3` 的 2.5.1 快照加载后上游生成 `opencode.global.dat:settings.v3` 并被同步回写。
+
+### Changed — 构建/发布/文档
+- 移除 Bun/UI 构建依赖；`fetch-upstream.sh` 仍按官方 `SHA256SUMS` 校验归档；`verify-upstream-integrity.sh` 增加归档哈希字段、`ui.mode=upstream-bundled`、无 `server/ui` 检查；`verify-fpk.sh` 校验包内二进制 SHA256、`UPSTREAM-INFO.json`、无 `server/ui`、网关注入特性。
+- CI/Release 工作流移除 UI 构建步骤；GitHub Release 只上传一个 `SHA256SUMS.txt`。
+- 更新 README/架构图/状态/安全/隐私/设置同步/开发/发布/上架材料；新增 JSPI 浏览器要求说明。
+
+### Breaking / Requirements
+- **浏览器要求**：上游 Rune Web UI 需要 WebAssembly JSPI：Chrome/Edge 137+、Firefox 153+、Safari 27+（iPhone/iPad 需 iOS 27+）。旧浏览器将显示上游升级提示页。
+- 窗口/标签页/侧栏/最近路由（`opencode.window.browser.<hash>.dat`、`tabs.live`）按服务器 origin 哈希隔离，不跨地址迁移（上游行为）；全局设置/主题/布局/模型/权限偏好会同步。
+- 2.6.1 起包内无 `server/ui`；旧 `--base` UI 构建例外移除，仅保留“禁用自更新”与“HTML 响应注入设置同步脚本”两个例外。
 
 ## [1.0.20] - 2026-12-15
 
@@ -73,6 +96,7 @@
 ### Added
 - 首个正式版本：fnOS FPK（x86、非 root、统一网关、仅管理员）、OpenCode 2.5.1 原生能力、授权目录/私有工作区、隐私/安全/审核材料；通过 fnOS 开发者中心审核。
 
+[2.0.0]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.0
 [1.0.20]: https://github.com/lujih/fnos-opencode/releases/tag/v1.0.20
 [1.0.19]: https://github.com/lujih/fnos-opencode/releases/tag/v1.0.19
 [1.0.18]: https://github.com/lujih/fnos-opencode/releases/tag/v1.0.18

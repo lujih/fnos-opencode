@@ -1,9 +1,9 @@
 name: release
 
 # 推送 v* tag（或手动指定 tag）后：
-# 1) 下载上游 OpenCode 二进制 + 源码，用官方 --base 构建 UI；
+# 1) 下载并校验上游 OpenCode 二进制（2.6.1 起 Web UI 内置于二进制，由 opencode serve 提供，无需构建静态 UI）；
 # 2) 构建 unsigned FPK；若配置了 FNPACK_DEVELOPER_KEY / FNPACK_DEVELOPER_CERT secrets，则再签名；
-# 3) 将产物（signed 或 unsigned）+ SHA256SUMS 上传到 GitHub Release。
+# 3) 将产物（signed 或 unsigned）+ SHA256SUMS.txt 上传到 GitHub Release。
 #
 # Secrets（仅仓库维护者配置；绝不入库）：
 #   FNPACK_DEVELOPER_KEY  —— fnOS 开发者私钥（PEM）
@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to build and publish (e.g. v1.0.20)"
+        description: "Existing tag to build and publish (e.g. v2.0.0)"
         required: true
         type: string
 
@@ -25,13 +25,12 @@ permissions:
 
 env:
   FNPACK_VERSION: "1.3.3"
-  UPSTREAM_VERSION: "2.5.1"
-  BUN_VERSION: "1.4.4"
+  UPSTREAM_VERSION: "2.6.1"
 
 jobs:
   build-release:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,10 +39,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: ${{ env.BUN_VERSION }}
 
       - name: Restore fnpack
         id: fnpack-cache
@@ -68,13 +63,6 @@ jobs:
 
       - name: Fetch upstream binary (checksum verified)
         run: ./scripts/fetch-upstream.sh "${UPSTREAM_VERSION}" x64-baseline
-
-      - name: Fetch upstream source and build official Web UI
-        env:
-          NPM_REGISTRY: https://registry.npmjs.org
-        run: |
-          ./scripts/fetch-upstream-source.sh "${UPSTREAM_VERSION}"
-          ./scripts/build-ui.sh "${UPSTREAM_VERSION}" "${PWD}/.cache/upstream-src/opencode-${UPSTREAM_VERSION}"
 
       - name: Build unsigned FPK
         run: ./scripts/build-fpk.sh

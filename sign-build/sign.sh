@@ -8,16 +8,15 @@ fail(){ echo "FAIL: $*" >&2; exit 1; }
 
 # --- 0) 用仓库源码刷新签名输入（避免 sign-build 陈旧）---
 [ -d "$SRC_APP" ] || fail "源应用目录不存在：$SRC_APP"
-# 干净 clone 中 sign-build/apps 不存在：先用构建产物（build-fpk.sh 会生成 repo app/server）初始化签名输入
 mkdir -p "$APP/app/server"
-if [ ! -f "$APP/app/server/opencode" ] && [ -f "$SRC_APP/app/server/opencode" ]; then
+# 干净 clone 中 sign-build/apps 不存在：先用构建产物（build-fpk.sh 会生成 repo app/server）初始化签名输入
+if [ -f "$SRC_APP/app/server/opencode" ]; then
   cp -f "$SRC_APP/app/server/opencode" "$APP/app/server/opencode"
   chmod +x "$APP/app/server/opencode"
 fi
-if [ ! -d "$APP/app/server/ui" ] && [ -d "$SRC_APP/app/server/ui" ]; then
-  cp -a "$SRC_APP/app/server/ui" "$APP/app/server/ui"
-fi
-[ -f "$APP/app/server/opencode" ] && [ -d "$APP/app/server/ui" ] || fail "签名输入缺少 server 产物（先运行 ./scripts/build-fpk.sh 或准备二进制/UI）"
+# OpenCode 2.6.1 起 UI 内置于二进制；移除旧版可能残留的静态 UI
+rm -rf "$APP/app/server/ui" "$APP/app/server/BUILD-INFO.json"
+[ -f "$APP/app/server/opencode" ] || fail "签名输入缺少 server/opencode（先运行 ./scripts/build-fpk.sh 或准备二进制）"
 for p in manifest cmd config wizard i18n ICON.PNG ICON_256.PNG LICENSE; do
   [ -e "$SRC_APP/$p" ] || fail "源应用缺少 $p"
   rm -rf "$APP/$p"; cp -a "$SRC_APP/$p" "$APP/$p"
@@ -26,14 +25,14 @@ rm -rf "$APP/app/ui"; cp -a "$SRC_APP/app/ui" "$APP/app/ui"
 [ -f "$SRC_APP/app/NOTICE" ] && cp -a "$SRC_APP/app/NOTICE" "$APP/app/NOTICE"
 cp -f "$REPO/packages/opencode-gateway/gateway-proxy.mjs" "$APP/app/server/gateway-proxy.mjs" || fail "网关源文件缺失"
 [ -f "$SRC_APP/app/server/BASELINE" ] && cp -f "$SRC_APP/app/server/BASELINE" "$APP/app/server/BASELINE"
-# 校验网关适配层与当前源码一致且包含关键能力（软链方案已回退，不再检查 syncAuthorizedLinks）
+# 校验网关适配层与当前源码一致且包含关键能力（2.6.1：上游 UI 反代 + 设置同步脚本注入）
 cmp -s "$REPO/packages/opencode-gateway/gateway-proxy.mjs" "$APP/app/server/gateway-proxy.mjs" || fail "网关适配层复制失败/不一致"
-for feature in 'upstream.pid' 'x-forwarded-host' 'PROJECT-PATHS' 'cleanupLegacyLinks' 'update: "disable"' 'ui-settings-bootstrap' 'ui-settings'; do
+for feature in 'upstream.pid' 'x-forwarded-host' 'PROJECT-PATHS' 'cleanupLegacyLinks' 'update: "disable"' 'ui-settings-bootstrap' 'ui-settings' 'injectSettingsSync' 'upstream-bundled'; do
   grep -q "$feature" "$APP/app/server/gateway-proxy.mjs" || fail "网关适配层缺少必要能力：$feature"
 done
 # 已回归上游原生：不应再出现自定义权限/模型配置注入
 grep -q 'GATEWAY_API_KEY\|providerConfig\|RESTRICTED_MODE' "$APP/app/server/gateway-proxy.mjs" && fail "网关仍包含已移除的自定义模式/模型注入" || true
-bash "$REPO/scripts/dev-check.sh" >/dev/null || fail "dev-check 失败（i18n 占位符/语法/JSON）"
+bash "$REPO/scripts/dev-check.sh" >/dev/null || fail "dev-check 失败（i18n 占位符/语法/JSON/文档链接）"
 echo "[sign] 已刷新签名输入（manifest $(awk -F'=' '/^version/{gsub(/ /,"",$2);print $2}' "$APP/manifest")）"
 
 # 上游一致性：二进制 SHA256 必须与 docs/upstream-baseline.json 一致，并写入包内审计元数据
@@ -71,7 +70,7 @@ rm -f opencode-fnos.fpk
 fnpack build -d "$HERE/apps/opencode-fnos"
 [ -f opencode-fnos.fpk ] || fail "fnpack 未生成产物（检查输出中的 Packing failed）"
 VER="$(awk -F'=' '/^version/{gsub(/ /,"",$2);print $2}' "$HERE/apps/opencode-fnos/manifest")"
-UPVER="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["upstream"])' "$REPO/docs/upstream-baseline.json" 2>/dev/null || echo 2.5.1)"
+UPVER="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["upstream"])' "$REPO/docs/upstream-baseline.json" 2>/dev/null || echo 2.6.1)"
 OUT="opencode-fnos-x86-v${VER}-oc-${UPVER}-signed.fpk"
 mv -f opencode-fnos.fpk "$OUT"
 chmod 644 "$OUT"
@@ -79,4 +78,5 @@ echo "== 产物 =="
 ls -la "$OUT"
 sha256sum "$OUT"
 tar -tzf "$OUT" | grep -E '^META-INF/' || echo "WARN: 包内未见 META-INF（可能未签名）"
+bash "$REPO/scripts/verify-fpk.sh" "$HERE/$OUT"
 echo "SIGNED_PACKAGE=$HERE/$OUT"

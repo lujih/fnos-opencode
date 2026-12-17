@@ -1,8 +1,10 @@
 # 开发与本地构建（Development）
 
+> 适用：OpenCode **2.6.1** / FPK **2.0.0**。2.6.1 起上游 Web UI（Rune/Wasm）内置于上游二进制，无需 Bun 或静态 UI 构建。
+
 ## 1. 原则与边界
 
-- **不改上游**：OpenCode 源码/二进制/数据库/UI 文件零修改；仅保留 [UPSTREAM-INTEGRITY.md](UPSTREAM-INTEGRITY.md) 记录的三个打包/适配例外；
+- **不改上游**：OpenCode 源码/二进制/数据库/UI 文件零修改；仅保留 [UPSTREAM-INTEGRITY.md](UPSTREAM-INTEGRITY.md) 记录的两个打包/适配例外（禁用自更新、网关 HTML 响应注入设置同步脚本）；
 - 改动范围：`apps/opencode-fnos/`（manifest/cmd/config/wizard/i18n/app）、`packages/opencode-gateway/`、`scripts/`、`docs/`；
 - 每次提交前跑 `./scripts/dev-check.sh`。
 
@@ -11,42 +13,37 @@
 | 工具 | 版本 | 用途 |
 | --- | --- | --- |
 | Linux x86_64 | fnOS 或 Debian 系 | 构建/运行 |
-| Node.js | 24+ | 网关、构建脚本 |
-| Bun | 1.4.4 | 构建上游 Web UI |
+| Node.js | 24+ | 网关、构建/校验脚本 |
 | fnpack | 1.3.3 | 打包 FPK |
 | bash / curl / tar / python3 / openssl | 系统自带 | 脚本与校验 |
 
-fnpack 下载地址（参考）：`https://static2.fnnas.com/fnpack/fnpack-1.3.3-linux-amd64`；放到 `PATH` 后 `fnpack --help` 可用。
+fnpack 下载地址：`https://static2.fnnas.com/fnpack/fnpack-1.3.3-linux-amd64`；放到 `PATH` 后 `fnpack --help` 可用。**不再需要 Bun**。
 
 ## 3. 从干净 clone 构建
 
 ```bash
-# 1) 上游二进制（官方 Release，脚本校验 SHA256SUMS）
-./scripts/fetch-upstream.sh 2.5.1 x64-baseline
+# 1) 获取上游二进制（下载官方 archive 并按 SHA256SUMS 校验；写入 app/server/BASELINE）
+./scripts/fetch-upstream.sh 2.6.1 x64-baseline
 
-# 2) 上游源码 tag 归档（用于构建 Web UI；不修改源码）
-./scripts/fetch-upstream-source.sh 2.5.1
-# 产物：.cache/upstream-src/opencode-2.5.1
-
-# 3) 官方构建参数构建 UI：--base=/app/opencode-fnos/（注意保留尾斜杠）
-./scripts/build-ui.sh 2.5.1
-# 产物：apps/opencode-fnos/app/server/ui/
-
-# 4) 静态检查 + 一致性门禁 + 打包
+# 2) 静态检查 + 组装 + 上游一致性门禁 + fnpack --nosign
 ./scripts/dev-check.sh
 ./scripts/build-fpk.sh
-# 产物：dist/opencode-fnos-x86-v1.0.20-oc-2.5.1-unsigned.fpk
+# 产物：dist/opencode-fnos-x86-v2.0.0-oc-2.6.1-unsigned.fpk
 
-# 5) 校验
-./scripts/verify-fpk.sh dist/opencode-fnos-x86-v1.0.20-oc-2.5.1-unsigned.fpk
+# 3) 校验
+./scripts/verify-fpk.sh dist/opencode-fnos-x86-v2.0.0-oc-2.6.1-unsigned.fpk
 ```
 
-维护者本地若有 `sign-build/apps/` 缓存（签名输入），`build-fpk.sh` 在缺少 `app/server/opencode`/`ui` 时会自动从该处引导，无需重复下载/构建上游；缓存不入 git。
+- 构建会生成 `apps/opencode-fnos/app/server/UPSTREAM-INFO.json`，校验二进制 SHA256 与 `docs/upstream-baseline.json` 一致；
+- 仓库不保留 269MB 重复二进制；`build-fpk.sh` 在缺少 `app/server/opencode` 时会尝试从 `sign-build/apps/` 引导；
+- 不产生/不打包 `server/ui`（旧静态 UI 路径已废弃）；`verify-fpk.sh` 会拒绝含 `server/ui` 的包。
 
-签名（需要 fnOS 开发者私钥，仅维护者）：
+**签名**（需要 fnOS 开发者私钥，仅维护者）：
 
 ```bash
+./scripts/build-fpk.sh          # 确保仓库内 app/server/opencode 为 2.6.1
 bash sign-build/sign.sh /path/to/developer.key
+# 产出 sign-build/opencode-fnos-x86-v2.0.0-oc-2.6.1-signed.fpk
 ```
 
 ## 4. 脚本一览
@@ -54,32 +51,61 @@ bash sign-build/sign.sh /path/to/developer.key
 | 脚本 | 作用 |
 | --- | --- |
 | `scripts/dev-check.sh` | shell/JSON/manifest/i18n 占位符/文档链接 静态检查 |
-| `scripts/fetch-upstream.sh` | 下载上游 release 二进制并校验 `SHA256SUMS` |
-| `scripts/fetch-upstream-source.sh` | 下载上游 tag 源码归档（UI 构建用） |
-| `scripts/build-ui.sh` | 用官方 `--base` 构建 UI（可设 `NPM_REGISTRY`） |
-| `scripts/write-build-info.sh` | 生成 `ui/BUILD-INFO.json`（哈希/版本/基址） |
-| `scripts/build-fpk.sh` | 组装、一致性校验、`fnpack build --nosign`、`verify-fpk` |
-| `scripts/verify-upstream-integrity.sh` | 校验二进制 SHA256、UI index 哈希、无注入/无 patch |
-| `scripts/verify-fpk.sh` | 校验 FPK 成员、体积、`UPSTREAM-INFO`、UI 哈希、签名状态 |
-| `scripts/clean.sh` | 清理旧包/临时文件；`--all` 移除仓库内重复构建产物 |
+| `scripts/fetch-upstream.sh` | 下载官方 archive 二进制并校验 `SHA256SUMS`，写入 `BASELINE` |
+| `scripts/build-fpk.sh` | 组装（无静态 UI）、生成元数据、一致性校验、`fnpack build --nosign`、`verify-fpk` |
+| `scripts/verify-upstream-integrity.sh` | 校验二进制 SHA256/版本、归档哈希字段、BASELINE、无 `server/ui`、无 patch/上游源码副本 |
+| `scripts/verify-fpk.sh` | 校验 FPK 成员、体积、无 `server/ui`、包内二进制哈希、`UPSTREAM-INFO.json`、网关特性、签名状态 |
+| `scripts/clean.sh` | 清理旧包/临时文件；`--all` 移除仓库内二进制（可从 sign-build 引导） |
+
+已移除：`build-ui.sh`、`fetch-upstream-source.sh`、`write-build-info.sh`（2.6.1 起上游不复存在 `packages/app` 静态 UI 构建）。
 
 ## 5. 本地联调（不安装到应用中心）
 
-可在临时目录模拟 fnOS 生命周期（避免影响真实应用数据）：
+> ⚠️ **极其重要**：本机（开发机）上可能同时运行着 DSH / fnOS 生命周期环境；继承的 `GATEWAY_SOCKET`、`TRIM_*` 等环境变量可能指向其他应用。
+> **务必用 `env -i` 启动测试网关并显式指定临时 `GATEWAY_SOCKET`**，否则可能 unlink/占用其他应用的 `app.sock`！
 
-- 用临时 `TRIM_PKGVAR`/`TRIM_PKGETC`/`TRIM_PKGTMP` 运行 `cmd/install_callback`、`cmd/main start/stop/status`；
-- 直接启动网关（开发模式）：设置 `GATEWAY_DEBUG_TCP` + `GATEWAY_DEV_BYPASS_ADMIN=1`，`OPENCODE_UPSTREAM` 指向本地 `opencode serve`；
-- 设置同步测试（v1.0.19+）：用浏览器/Playwright 在不同 origin（如 `127.0.0.1` 与 `localhost`）打开应用，修改设置，确认快照与恢复；空状态/排除键/跨站校验见 [VALIDATION.md](VALIDATION.md)；
-- 注意：测试请使用临时目录与明确的测试进程 PID，不要影响正在运行的 DSH/其他应用。
+```bash
+# 临时隔离目录 + 密码
+T=/tmp/gw-open; rm -rf $T; mkdir -p $T/{target,data,etc,tmp,home,.config,.local/share,.cache,.state}
+echo -n test123 > $T/etc/pwd; chmod 600 $T/etc/pwd
+# 拷贝已校验的二进制与网关（或从仓库 app/server 取）
+cp -f apps/opencode-fnos/app/server/opencode $T/target/opencode
+cp -f packages/opencode-gateway/gateway-proxy.mjs $T/target/gateway-proxy.mjs
+
+env -i PATH=/var/apps/nodejs_v24/target/bin:/usr/local/bin:/usr/bin:/bin \
+  HOME=$T/home TMPDIR=$T/tmp \
+  GATEWAY_SOCKET=$T/target/app.sock GATEWAY_PREFIX=/app/opencode-fnos GATEWAY_DEBUG_TCP=8117 \
+  OPENCODE_UPSTREAM=127.0.0.1:4332 OPENCODE_PASSWORD_FILE=$T/etc/pwd \
+  OPENCODE_BIN=$T/target/opencode OPENCODE_UPSTREAM_VERSION=2.6.1 GATEWAY_VERSION=2.0.0 \
+  TRIM_PKGVAR=$T/data TRIM_PKGTMP=$T/tmp \
+  XDG_CONFIG_HOME=$T/.config XDG_DATA_HOME=$T/.local/share XDG_STATE_HOME=$T/.state XDG_CACHE_HOME=$T/.cache \
+  nohup /var/apps/nodejs_v24/target/bin/node $T/target/gateway-proxy.mjs > $T/gw.out 2>&1 &
+```
+
+浏览器验证：使用支持 JSPI 的 Chromium（本机可用 Playwright Chromium 1259/Chrome 160）打开 `http://127.0.0.1:8117/app/opencode-fnos/`；请求需带 `X-Trim-Isadmin: true`（可用 CDP `Network.setExtraHTTPHeaders`/调试时 `GATEWAY_DEV_BYPASS_ADMIN=1`）与 `X-Trim-Userid`。
+
+```bash
+# 基本断言
+curl -s http://127.0.0.1:8117/app/opencode-fnos/__gateway/health
+curl -s -H 'X-Trim-Isadmin: true' http://127.0.0.1:8117/app/opencode-fnos/api/info
+curl -sI -H 'X-Trim-Isadmin: true' http://127.0.0.1:8117/app/opencode-fnos | grep -iE 'HTTP/|location'
+curl -s -H 'X-Trim-Isadmin: true' http://127.0.0.1:8117/app/opencode-fnos/ | grep -o 'ui-settings-bootstrap.js'
+```
+
+设置同步测试（v2.0.0 / 2.6.1）：
+- 在 `127.0.0.1` 页面设置 `localStorage['opencode.global.dat:theme'] = JSON.stringify('dark')`，等待 >2s 上传；换 `localhost` 打开应恢复且 `document.documentElement.dataset.scheme === 'dark'`；
+- 清空 `localStorage` 后重载应恢复（空状态防误清）；
+- 旧迁移：以只有裸 `settings.v3` 的快照（可用 `__gateway/ui-settings` PUT 写入，另起 UID）在新 origin 加载，应生成 `opencode.global.dat:settings.v3` 并被同步；
+- 记录见 [VALIDATION.md](VALIDATION.md)。
 
 ## 6. 代码地图
 
 ```text
-packages/opencode-gateway/gateway-proxy.mjs   # 单文件零依赖网关：UI/反代/WS/SSE/设置同步/守护
+packages/opencode-gateway/gateway-proxy.mjs   # 单文件零依赖网关：上游 UI/API 反代、WS/SSE、设置同步桥、守护
 apps/opencode-fnos/cmd/                       # 9 个 fnOS 生命周期脚本
 apps/opencode-fnos/wizard/ + i18n/            # 安装/配置/升级/卸载向导（仅说明 + 卸载数据选项）
 apps/opencode-fnos/manifest, config/, app/ui/ # FPK 元数据与网关入口
-scripts/                                      # 构建/校验/清理
+scripts/                                      # 下载/构建/校验/清理
 docs/                                         # 架构/状态/安全/设置/验证/上架
 ```
 
@@ -88,8 +114,9 @@ docs/                                         # 架构/状态/安全/设置/验�
 - `cmd/*` 可执行；失败写 `TRIM_TEMP_LOGFILE` 并非 0 退出；`status` 运行=0/未运行=3；
 - 端口自动管理（默认 4096，占用自动切换），安装/配置/升级/重装保留已有值；
 - 权限/模型使用 OpenCode 原生能力；不注入自定义权限/凭据；
-- 上游升级：更新 `docs/upstream-baseline.json`、`manifest` desc/changelog、`BASELINE`、README/STATUS/CHANGELOG，重新构建/签名并跑一整轮真机验证；
-- 提交前 `git diff` 只包含允许范围；不提交构建产物与敏感信息。
+- 上游升级：更新 `docs/upstream-baseline.json`、`manifest` 版本/changelog、`BASELINE`、README/STATUS/CHANGELOG，重新构建/签名并跑完整真机验证与浏览器兼容性检查；
+- 提交前 `git diff` 只包含允许范围；不提交构建产物与敏感信息；
+- 浏览器验证必须用支持 JSPI 的浏览器（见用户手册；本项目开发机 Chromium 1259 = Chrome 160 已验证）。
 
 ## 8. 排查
 
@@ -98,6 +125,8 @@ docs/                                         # 架构/状态/安全/设置/验�
 | 应用启动失败 | `PKGVAR/logs/gateway.log`、应用中心事件、`TRIM_TEMP_LOGFILE` |
 | 网关 403 | `X-Trim-Isadmin` 是否由 fnOS 网关注入；入口是否管理员 |
 | 应用中心“异常退出” | `cmd/main status` 返回码、`gateway.pid`/`app.sock` |
-| 中文文件名 500 | 是否 v1.0.15+；网关日志是否有 `ERR_UNESCAPED_CHARACTERS` |
-| 设置丢失 | 看 `/__gateway/diagnostics` 的 `settingsSync`；是否换 origin/清站点数据；尝试备份页导出 |
-| 读不到 `/vol1` | 授权目录/重启/diagnostics `authorizedDirectories.readable`（见 AUTHORIZED-DIRECTORIES.md） |
+| 打开 UI 显示 Update your browser | 浏览器不支持 JSPI（Chrome/Edge 137+、Firefox 153+、Safari 27+）——上游 2.6.1 要求 |
+| 页面/资源 404 | 是否通过 `/app/opencode-fnos/`（含尾斜杠）访问；网关是否把 UI 路径代理到上游；`gateway.log` 错误 |
+| 中文文件名 500 | 是否旧网关；当前路径已按段 percent-encode |
+| 设置未恢复 | 查看 `/__gateway/diagnostics` 的 `settingsSync` 快照；确认修改等待 >1.5s；是否只在 origin 哈希化的窗口状态（不同步）；见 SETTINGS-PERSISTENCE.md |
+| 读不到 `/vol1` | 授权目录/重启/diagnostics `authorizedDirectories.readable` |
