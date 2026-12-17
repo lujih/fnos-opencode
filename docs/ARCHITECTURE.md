@@ -1,4 +1,4 @@
-# 项目架构（v2.0.0 · OpenCode 2.6.1）
+# 项目架构（v2.0.1 · OpenCode 2.6.1）
 
 > 目标：把**原生 OpenCode** 以**飞牛 fnOS 原生应用（FPK）**方式运行。
 > 2.6.1 起上游 Web UI（Rune，Wasm）已内置于上游二进制并由 `opencode serve` 直接提供；本项目网关只做统一前缀反代、鉴权与设置同步适配。
@@ -18,7 +18,7 @@ flowchart LR
     AC["应用中心 / 生命周期<br/>cmd/*"]
   end
   subgraph APP["opencode-fnos 应用（run-as: package）"]
-    GW["gateway-proxy.mjs<br/>Node 24 · Unix Socket app.sock<br/>UI/API 反代 + 设置同步桥"]
+    GW["gateway-proxy.mjs<br/>Node 24 · app.sock<br/>UI/API 反代 + 凭据 shim + 设置同步"]
     SNAP[("UI 设置快照<br/>PKGVAR/settings/ui-uid.json")]
     OC["opencode serve 2.6.1<br/>Bun 单文件 · 127.0.0.1:PORT"]
     UI["内置 Rune Web UI<br/>boot.js / app_bg.wasm / snippets / sw.js"]
@@ -94,7 +94,7 @@ sequenceDiagram
   else 页面 GET（Accept: text/html 或 / 或 *.html）
     G->>O: GET / + Basic（强制 identity 编码）
     O-->>G: 上游 index HTML
-    G->>G: 在 <html>/<head> 后注入同源设置同步脚本，重算长度
+    G->>G: 在 <html>/<head> 后注入同源适配脚本（同源凭据 shim + 设置同步），重算长度
     G-->>U: 注入后的 HTML + 上游 CSP（不改磁盘/二进制）
   else 静态资源（boot.js / wasm / snippets / sw.js / icons…）
     G->>O: GET /path + Basic（透传 Accept-Encoding）
@@ -108,6 +108,7 @@ sequenceDiagram
 ```
 
 关键点：
+- **同源凭据 shim（2.0.1）**：OpenCode 2.6.1 Rune UI 的同源 API `fetch` 使用 `credentials: "omit"`；fnOS 统一网关依赖 NAS 会话 Cookie 才能鉴权并注入 `X-Trim-*`。适配脚本在页面启动前包装 `window.fetch`，**仅对同源请求**强制 `credentials: "same-origin"`（跨源不变），使会话 Cookie 随 API/WebSocket 请求到达 fnOS 网关；修复 2.0.0 在真实 fnOS 下“无法连接到 OpenCode … 没有响应”的 401/403。模拟 fnOS Cookie 门控网关验证：修复前 API 请求全部无 Cookie → 401；修复后 API/WS 带 Cookie → 200、UI 完整加载；
 - 浏览器不接触 opencode 服务密码；密码由网关注入 Basic（对 UI 资源、API、WebSocket 升级全部适用）；
 - 仅管理员可用：`allUsers=false` + 网关 `X-Trim-Isadmin` 校验；
 - 路径解码校验 + 转发前按段 percent-encode（非 ASCII 路径不再 500）；拒绝 `..`/反斜杠/NUL；
@@ -128,7 +129,7 @@ sequenceDiagram
 
 **适配层做法（不改上游文件）**：
 1. 网关返回的 HTML 头部注入同源 `<script src="/app/opencode-fnos/__gateway/ui-settings-bootstrap.js"></script>`（先于 `boot.js` 执行）；
-2. 引导脚本从 NAS 快照（`PKGVAR/settings/ui-<uid>.json`，按 `X-Trim-Userid` 隔离，0600）恢复可同步键到 `localStorage`；
+2. 同一注入脚本先启用同源凭据 shim（见 §3），再从 NAS 快照（`PKGVAR/settings/ui-<uid>.json`，按 `X-Trim-Userid` 隔离，0600）恢复可同步键到 `localStorage`；
 3. `boot.js` 启动时读取 `opencode.global.dat:rune.settings` / `settings.v3` / `layout` / `theme` 等，首帧即呈现用户主题；
 4. 运行中每秒检查变化，并在 `pagehide`/visibilitychange 时补写；`PUT /__gateway/ui-settings`（管理员 + 同源 + 合并写入）保存回 NAS；
 5. 本地为空/被清空时不覆盖非空 NAS 快照；离线本地修改标记 `dirty` 优先保留并稍后上传；
@@ -227,7 +228,7 @@ flowchart LR
 ```
 
 版本与基线：
-- FPK 版本独立三段式（当前 `2.0.0`）；上游基线 `2.6.1` 写入 manifest desc/changelog/`server/BASELINE`/`docs/upstream-baseline.json`；
+- FPK 版本独立三段式（当前 `2.0.1`；2.0.0 的 fnOS 网关同源凭据修复）；上游基线 `2.6.1` 写入 manifest desc/changelog/`server/BASELINE`/`docs/upstream-baseline.json`；
 - 每次构建/签名校验二进制 SHA256 与基线一致；包内写入 `server/UPSTREAM-INFO.json`；
 - `--nosign` 仅本地调试；上架必须开发者证书签名；
 - 仓库不保留 269MB 重复二进制；`build-fpk.sh` 在缺少时从 `sign-build/apps/` 引导；`sign.sh` 从仓库构建产物刷新签名输入。
@@ -248,8 +249,8 @@ flowchart LR
 
 1. **不 fork 上游**：上游是 Bun 单文件发行版；2.6.1 起 Web UI 由其内置提供，我们不再构建/修改 UI；
 2. **网关是纯适配层**：统一前缀反代 UI 与 API、鉴权/Basic 注入、管理员校验、设置同步桥、守护与恢复页；
-3. **原生优先**：权限、模型/Provider 配置均使用 OpenCode 原生能力；
-4. **设置同步桥**：不改上游文件，网关响应注入同源脚本 + NAS 按用户快照，解决 localStorage 按 origin 隔离问题；
+3. **原生优先**：权限、模型/Provider 配置均使用 OpenCode 原生能力；适配层只补齐 fnOS 统一网关所需的同源会话凭据与设置持久化；
+4. **设置同步桥 + 同源凭据 shim**：不改上游文件，网关响应注入同源脚本 + NAS 按用户快照，解决 localStorage 按 origin 隔离问题；
 5. **安全默认**：非 root、仅回环、统一网关、仅管理员；文件边界由 fnOS 授权目录 + ACL；无公网端口、无 data-share；
 6. **可恢复**：启动清理残留子进程、端口被占自动切换、恢复页/健康检查、升级前备份 SQLite、日志轮转、进程组安全停止；
 7. **可验证**：上游二进制 SHA256/版本、无 patch/上游源码副本、包内无静态 UI、无 `OPENCODE_UI_DIR` 依赖；

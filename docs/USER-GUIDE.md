@@ -1,4 +1,4 @@
-# Fncode for OpenCode 用户手册（v2.0.0 / OpenCode 2.6.1）
+# Fncode for OpenCode 用户手册（v2.0.1 / OpenCode 2.6.1）
 
 ## 1. 安装
 
@@ -58,7 +58,7 @@ OpenCode 2.6.1 的界面改为上游内置的 **Rune Web UI（WebAssembly）**�
 ## 7. 设置持久化与换网络
 
 - **服务端设置**（Provider/API Key、会话、项目、工作区）保存在 NAS 上，换网络/重启/升级都保留；
-- **界面设置**（主题、布局、语言、模型选择/收藏、权限偏好等）自 v1.0.19 起自动同步到 NAS，**v2.0.0 适配 OpenCode 2.6.1 的新 Rune 存储**：换网络/地址、清浏览器站点数据、换设备后，打开应用会自动恢复；改动自动保存；
+- **界面设置**（主题、布局、语言、模型选择/收藏、权限偏好等）自 v1.0.19 起自动同步到 NAS，**v2.0.1 适配 OpenCode 2.6.1 的新 Rune 存储**：换网络/地址、清浏览器站点数据、换设备后，打开应用会自动恢复；改动自动保存；
 - **2.5.1 → 2.6.1 升级**：旧版裸 `settings.v3` 与 `opencode.global.dat:*` 会自动恢复，并由上游迁移到 2.6.x 新键；同步桥随后捕获新键；一般无需手动操作；
 - **不参与同步**：`opencode.global.dat:server`、`prompt-history.v1`、`home.servers`、`rune.launch.*` 等敏感/历史项；`opencode.settings:*`（窗口/引导/迁移标记）、`opencode.window.*`（按服务器 origin 哈希隔离的标签页/侧栏/路由状态）、`tabs.live`、IndexedDB 草稿/预览；
   - 因此**标签页/侧栏/最近路由不跨地址迁移**（上游按 origin 哈希设计）；主题/布局/模型/权限偏好等全局设置会迁移；
@@ -89,6 +89,9 @@ OpenCode 2.6.1 的界面改为上游内置的 **Rune Web UI（WebAssembly）**�
 
 ## 11. FAQ
 
+**Q：打开应用显示「无法连接到 OpenCode http://…/app/opencode-fnos 没有响应。重试」？**
+A：这是 **2.0.0** 在真实 fnOS 统一网关下的已知问题（上游 2.6.1 Rune UI 的同源 API 请求默认 `credentials: "omit"`，fnOS 网关未收到会话 Cookie，未注入 `X-Trim-*`）。**升级到 2.0.1** 已修复（适配脚本仅对同源请求强制携带同源凭据）；升级后点「重试」/刷新即可。若 2.0.1 仍复现，请确认浏览器允许本站 Cookie、fnOS 登录会话有效。
+
 **Q：打开应用只显示 “Update your browser to use OpenCode” / 空白？**
 A：这是 OpenCode 2.6.1 上游 Rune Web UI 的浏览器要求（需要 JSPI）。升级到 Chrome/Edge 137+、Firefox 153+、Safari 27+（iPhone/iPad 需 iOS 27+），或换支持的设备/浏览器。
 
@@ -98,7 +101,7 @@ A：`/vol1` 根目录不可浏览；请直接输入完整路径（可从工作�
 **Q：授权目录显示可读但 AI 不读？**
 A：检查 OpenCode 界面中的权限确认提示（shell/联网等操作需要你在界面确认）；确认在会话中打开的是该目录项目。
 
-**Q：升级到 2.0.0 后原来的标签页/主题还在吗？**
+**Q：升级到 2.0.1 后原来的标签页/主题还在吗？**
 A：主题/布局/语言/模型选择等全局设置会自动恢复并由上游完成 2.5.1→2.6.1 迁移；标签页/侧栏/最近路由按服务器 origin 哈希存储，属上游行为，不跨地址迁移。详见 [SETTINGS-PERSISTENCE.md](SETTINGS-PERSISTENCE.md)。
 
 **Q：没有 API Key 能做什么？**

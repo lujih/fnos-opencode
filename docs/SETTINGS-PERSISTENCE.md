@@ -1,4 +1,4 @@
-# 设置持久化与自动同步（v2.0.0 / OpenCode 2.6.1）
+# 设置持久化与自动同步（v2.0.1 / OpenCode 2.6.1）
 
 ## 1. 结论
 
@@ -12,7 +12,7 @@ OpenCode 的设置分两层，现在都已持久化：
 | 草稿/预览 | 输入草稿、预览缓存等文档 | 浏览器 IndexedDB（`opencode-rune-storage`） | 不迁移 | 重置 | 上游自身行为 |
 | fnOS 系统 | 授权目录 | 系统 ACL/应用设置 | 保留 | 保留 | 系统管理 |
 
-> v2.0.0（OpenCode 2.6.1）继续自动同步**全局界面偏好**；Provider 密钥/会话/工作区在服务端，始终保留。
+> v2.0.1（OpenCode 2.6.1）继续自动同步**全局界面偏好**；Provider 密钥/会话/工作区在服务端，始终保留。
 
 ## 2. 2.6.1 的界面存储与自动同步
 
@@ -27,7 +27,7 @@ OpenCode 2.6.1 的 Web UI 改为 Rune（内置在二进制中）。它仍使用 
 
 1. 浏览器打开 `/app/opencode-fnos/...` → 网关反代上游 `opencode serve`；上游返回 HTML 后，网关在响应中插入
    `<script src="/app/opencode-fnos/__gateway/ui-settings-bootstrap.js"></script>`（先于 `boot.js` 执行；上游 HTML 无显式 `<head>` 时插在 `<html …>` 之后）；
-2. 引导脚本把 NAS 上当前用户（按 `X-Trim-Userid` 隔离）的快照写入 `localStorage`，随后 `boot.js` 直接读到用户设置（首帧即暗色/布局生效，无闪烁）；
+2. 该脚本先启用**同源凭据 shim**（2.0.1）：上游 2.6.1 Rune UI 的同源 API `fetch` 默认 `credentials: "omit"`，而 fnOS 统一网关凭 NAS 会话 Cookie 注入 `X-Trim-*`；shim 只对同源请求强制 `credentials: "same-origin"`（跨源不变），随后引导脚本把 NAS 上当前用户（按 `X-Trim-Userid` 隔离）的快照写入 `localStorage`，随后 `boot.js` 直接读到用户设置（首帧即暗色/布局生效，无闪烁）；
 3. 运行中每秒检查 `localStorage` 变化，并在 `pagehide`/页面隐藏时补写；变化通过 `PUT /__gateway/ui-settings` 自动保存到 NAS；
 4. 换网络/地址、清浏览器站点数据、换设备：下次打开自动恢复；
 5. 冲突/保护：服务端**合并写入**；本地存储为空或只被清空时，不用空值覆盖 NAS 非空快照；离线本地修改标 `dirty` 后下次打开优先保留并上传；
@@ -67,6 +67,7 @@ OpenCode 2.6.1 的 Web UI 改为 Rune（内置在二进制中）。它仍使用 
 | --- | --- |
 | 换地址后主题/布局未恢复 | 先在原地址确认有修改且等待 >1.5s；查看 diagnostics 快照是否含 `opencode.global.dat:theme` 等键；确认两个地址都通过同一网关用户（`X-Trim-Userid`）访问 |
 | 浏览器显示「Update your browser」/空白 | 上游 Rune Web UI 需要 JSPI：升级 Chrome/Edge 137+、Firefox 153+、Safari 27+（iOS 27+）；与应用设置同步无关 |
+| 显示「无法连接到 OpenCode … 没有响应」 | 2.0.0 在 fnOS 统一网关下的已知问题（同源 API fetch 未带 Cookie → 401/403）；升级 **2.0.1** 后由适配脚本同源凭据 shim 修复；若 2.0.1 仍出现，检查 fnOS 会话是否有效/网关是否注入 `X-Trim-Isadmin` **和 Cookie** |
 | 只有标签页/侧栏未恢复 | 预期：`opencode.window.*` 不参与同步（见上） |
 | 快照含旧 `settings.v3` 且新键缺失 | 打开应用后等待上游迁移与自动保存；或查看 diagnostics 的键数量变化 |
 | 清浏览器数据后仍恢复 | 正常（NAS 快照生效）；若要彻底重置，停止应用并删除 `PKGVAR/settings/ui-<uid>.json` |

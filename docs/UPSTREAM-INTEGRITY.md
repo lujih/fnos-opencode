@@ -13,7 +13,7 @@
 | fnOS 适配层 | 本项目 | `gateway-proxy.mjs`、`cmd/*`、`manifest`、`wizard`、`i18n`、图标、打包/签名脚本 |
 | 设置同步适配脚本 | 本项目（响应注入） | 网关在**返回给浏览器的 HTML 响应**中注入同源脚本；上游二进制/UI 文件在磁盘与包内保持原样 |
 
-## 2. 当前基线与证据（v2.6.1 / FPK 2.0.0）
+## 2. 当前基线与证据（v2.6.1 / FPK 2.0.1）
 
 ```json
 {
@@ -52,12 +52,12 @@
 4. `apps/opencode-fnos/app/server/BASELINE` 与基线 upstream 一致；
 5. 仓库/应用目录内无 `server/ui` 静态 UI、无 `BUILD-INFO.json` 残留；
 6. 仓库内无 `.patch`/`.diff`，`packages/` 下无上游源码副本；
-7. `verify-fpk.sh`：包内成员、无 `server/ui`、`server/opencode` 实际 SHA256 与基线一致、`UPSTREAM-INFO.json` 与 baseline/manifest 一致、网关含设置同步注入且无 `OPENCODE_UI_DIR` 依赖。
+7. `verify-fpk.sh`：包内成员、无 `server/ui`、`server/opencode` 实际 SHA256 与基线一致、`UPSTREAM-INFO.json` 与 baseline/manifest 一致、网关含设置同步与同源凭据 shim（`FNOS_UI_CREDENTIAL_SHIM`）且无 `OPENCODE_UI_DIR` 依赖。
 
 ## 4. 两个明确的“打包/适配例外”（需保持）
 
 1. **禁用自更新**：`OPENCODE_DISABLE_AUTOUPDATE=1` + `OPENCODE_CONFIG_CONTENT={"update":"disable"}` 是上游支持的运行时配置，用于防止包内二进制被自更新替换；不改代码。
-2. **设置同步适配脚本注入**：网关在代理上游 HTML 响应时插入同源 `<script src=".../__gateway/ui-settings-bootstrap.js">`，用于界面设置的自动恢复/保存。**上游二进制、源码、内置 UI 文件在磁盘与包内均不修改**；注入仅存在于网关返回的响应中（2.6.1 上游 HTML 无显式 `<head>` 时插入在 `<html …>` 之后，仍先于 `boot.js` 执行）。
+2. **适配脚本注入**（设置同步 + 同源凭据 shim，2.0.1 起）：网关在代理上游 HTML 响应时插入同源 `<script src=".../__gateway/ui-settings-bootstrap.js">`，用于界面设置的自动恢复/保存；该脚本同时在页面启动前包装 `window.fetch`，仅对**同源**请求强制 `credentials: "same-origin"`（上游 2.6.1 Rune UI 默认 `omit`，fnOS 统一网关依赖会话 Cookie 注入 `X-Trim-*`；跨源请求不修改，不读取/不转发 Cookie 值）。**上游二进制、源码、内置 UI 文件在磁盘与包内均不修改**；注入仅存在于网关返回的响应中（2.6.1 上游 HTML 无显式 `<head>` 时插入在 `<html …>` 之后，仍先于 `boot.js` 执行）。
 
 > 旧版（2.5.1）曾因静态 UI 子路径需要 `--base=/app/opencode-fnos/` 构建；2.6.1 起上游 UI 已内置且使用相对 URL，由网关统一前缀反代，**该例外已移除**。
 

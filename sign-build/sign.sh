@@ -27,7 +27,7 @@ cp -f "$REPO/packages/opencode-gateway/gateway-proxy.mjs" "$APP/app/server/gatew
 [ -f "$SRC_APP/app/server/BASELINE" ] && cp -f "$SRC_APP/app/server/BASELINE" "$APP/app/server/BASELINE"
 # 校验网关适配层与当前源码一致且包含关键能力（2.6.1：上游 UI 反代 + 设置同步脚本注入）
 cmp -s "$REPO/packages/opencode-gateway/gateway-proxy.mjs" "$APP/app/server/gateway-proxy.mjs" || fail "网关适配层复制失败/不一致"
-for feature in 'upstream.pid' 'x-forwarded-host' 'PROJECT-PATHS' 'cleanupLegacyLinks' 'update: "disable"' 'ui-settings-bootstrap' 'ui-settings' 'injectSettingsSync' 'upstream-bundled'; do
+for feature in 'upstream.pid' 'x-forwarded-host' 'PROJECT-PATHS' 'cleanupLegacyLinks' 'update: "disable"' 'ui-settings-bootstrap' 'ui-settings' 'injectSettingsSync' 'upstream-bundled' 'FNOS_UI_CREDENTIAL_SHIM'; do
   grep -q "$feature" "$APP/app/server/gateway-proxy.mjs" || fail "网关适配层缺少必要能力：$feature"
 done
 # 已回归上游原生：不应再出现自定义权限/模型配置注入

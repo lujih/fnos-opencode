@@ -1,6 +1,6 @@
 # 开发与本地构建（Development）
 
-> 适用：OpenCode **2.6.1** / FPK **2.0.0**。2.6.1 起上游 Web UI（Rune/Wasm）内置于上游二进制，无需 Bun 或静态 UI 构建。
+> 适用：OpenCode **2.6.1** / FPK **2.0.1**。2.6.1 起上游 Web UI（Rune/Wasm）内置于上游二进制，无需 Bun 或静态 UI 构建。
 
 ## 1. 原则与边界
 
@@ -28,10 +28,10 @@ fnpack 下载地址：`https://static2.fnnas.com/fnpack/fnpack-1.3.3-linux-amd64
 # 2) 静态检查 + 组装 + 上游一致性门禁 + fnpack --nosign
 ./scripts/dev-check.sh
 ./scripts/build-fpk.sh
-# 产物：dist/opencode-fnos-x86-v2.0.0-oc-2.6.1-unsigned.fpk
+# 产物：dist/opencode-fnos-x86-v2.0.1-oc-2.6.1-unsigned.fpk
 
 # 3) 校验
-./scripts/verify-fpk.sh dist/opencode-fnos-x86-v2.0.0-oc-2.6.1-unsigned.fpk
+./scripts/verify-fpk.sh dist/opencode-fnos-x86-v2.0.1-oc-2.6.1-unsigned.fpk
 ```
 
 - 构建会生成 `apps/opencode-fnos/app/server/UPSTREAM-INFO.json`，校验二进制 SHA256 与 `docs/upstream-baseline.json` 一致；
@@ -43,7 +43,7 @@ fnpack 下载地址：`https://static2.fnnas.com/fnpack/fnpack-1.3.3-linux-amd64
 ```bash
 ./scripts/build-fpk.sh          # 确保仓库内 app/server/opencode 为 2.6.1
 bash sign-build/sign.sh /path/to/developer.key
-# 产出 sign-build/opencode-fnos-x86-v2.0.0-oc-2.6.1-signed.fpk
+# 产出 sign-build/opencode-fnos-x86-v2.0.1-oc-2.6.1-signed.fpk
 ```
 
 ## 4. 脚本一览
@@ -76,7 +76,7 @@ env -i PATH=/var/apps/nodejs_v24/target/bin:/usr/local/bin:/usr/bin:/bin \
   HOME=$T/home TMPDIR=$T/tmp \
   GATEWAY_SOCKET=$T/target/app.sock GATEWAY_PREFIX=/app/opencode-fnos GATEWAY_DEBUG_TCP=8117 \
   OPENCODE_UPSTREAM=127.0.0.1:4332 OPENCODE_PASSWORD_FILE=$T/etc/pwd \
-  OPENCODE_BIN=$T/target/opencode OPENCODE_UPSTREAM_VERSION=2.6.1 GATEWAY_VERSION=2.0.0 \
+  OPENCODE_BIN=$T/target/opencode OPENCODE_UPSTREAM_VERSION=2.6.1 GATEWAY_VERSION=2.0.1 \
   TRIM_PKGVAR=$T/data TRIM_PKGTMP=$T/tmp \
   XDG_CONFIG_HOME=$T/.config XDG_DATA_HOME=$T/.local/share XDG_STATE_HOME=$T/.state XDG_CACHE_HOME=$T/.cache \
   nohup /var/apps/nodejs_v24/target/bin/node $T/target/gateway-proxy.mjs > $T/gw.out 2>&1 &
@@ -92,11 +92,16 @@ curl -sI -H 'X-Trim-Isadmin: true' http://127.0.0.1:8117/app/opencode-fnos | gre
 curl -s -H 'X-Trim-Isadmin: true' http://127.0.0.1:8117/app/opencode-fnos/ | grep -o 'ui-settings-bootstrap.js'
 ```
 
-设置同步测试（v2.0.0 / 2.6.1）：
+设置同步测试（v2.0.1 / 2.6.1）：
 - 在 `127.0.0.1` 页面设置 `localStorage['opencode.global.dat:theme'] = JSON.stringify('dark')`，等待 >2s 上传；换 `localhost` 打开应恢复且 `document.documentElement.dataset.scheme === 'dark'`；
 - 清空 `localStorage` 后重载应恢复（空状态防误清）；
 - 旧迁移：以只有裸 `settings.v3` 的快照（可用 `__gateway/ui-settings` PUT 写入，另起 UID）在新 origin 加载，应生成 `opencode.global.dat:settings.v3` 并被同步；
 - 记录见 [VALIDATION.md](VALIDATION.md)。
+
+**同源凭据 shim（2.0.1，必须回归）**：上游 2.6.1 Rune UI 的同源 API `fetch` 默认 `credentials: "omit"`；fnOS 统一网关依赖 NAS 会话 Cookie 注入 `X-Trim-*`。本地可搭一个“仅当请求带 `fnos_session=1` Cookie 时才添加 `X-Trim-Isadmin/Userid` 头”的模拟网关（反向代理到本网关），浏览器先设置该 Cookie，再打开应用：
+- 未修复：API 请求无 Cookie → 模拟网关 401/本网关 403 → UI 显示 `Unable to connect / 无法连接到 OpenCode`；
+- 修复后：页面注入脚本执行 `window.__FNOS_UI_CREDENTIAL_SHIM__ === true`；同源 API/WS 带 Cookie → 200，UI 完整加载。
+- 注意服务 Worker 的预缓存请求在模拟网关下仍可能 401（不影响主界面；真实 fnOS 由平台 Cookie 策略决定）。
 
 ## 6. 代码地图
 
@@ -126,6 +131,7 @@ docs/                                         # 架构/状态/安全/设置/验�
 | 网关 403 | `X-Trim-Isadmin` 是否由 fnOS 网关注入；入口是否管理员 |
 | 应用中心“异常退出” | `cmd/main status` 返回码、`gateway.pid`/`app.sock` |
 | 打开 UI 显示 Update your browser | 浏览器不支持 JSPI（Chrome/Edge 137+、Firefox 153+、Safari 27+）——上游 2.6.1 要求 |
+| 显示「无法连接到 OpenCode … 没有响应」 | 2.0.0 已知问题：同源 API fetch 未带 fnOS 会话 Cookie → 401/403；升级 2.0.1（`__FNOS_UI_CREDENTIAL_SHIM__`）并确认 fnOS 会话有效 |
 | 页面/资源 404 | 是否通过 `/app/opencode-fnos/`（含尾斜杠）访问；网关是否把 UI 路径代理到上游；`gateway.log` 错误 |
 | 中文文件名 500 | 是否旧网关；当前路径已按段 percent-encode |
 | 设置未恢复 | 查看 `/__gateway/diagnostics` 的 `settingsSync` 快照；确认修改等待 >1.5s；是否只在 origin 哈希化的窗口状态（不同步）；见 SETTINGS-PERSISTENCE.md |

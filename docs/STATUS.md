@@ -1,66 +1,63 @@
-# 项目状态（v2.0.0 / OpenCode 2.6.1，2026-12-17）
+# 项目状态（v2.0.1 / OpenCode 2.6.1，2026-12-18）
 
 ## 1. 当前版本与产物
 
 | 项 | 值 |
 | --- | --- |
-| FPK 版本 | **2.0.0**（上游基线重大变化，按 major 处理） |
+| FPK 版本 | **2.0.1**（2.0.0 的 fnOS 网关同源凭据修复；上游基线重大变化按 major 已升至 2.0.0） |
 | 上游基线 | OpenCode **2.6.1**；二进制 SHA256 `25c545e46011ddbed9db0bd66c6fd5da406548572e51c74e4b918ed1f02761e6` |
 | 官方归档 | `opencode-linux-x64-baseline.tar.gz`（128,270,828 B）；SHA256 `90802c57ae6c1aab322744314812c9ca4c9aee5ea994d3f79d55d48036e5ea02`（与官方 `SHA256SUMS` 一致） |
 | 平台 | x86（`os_min_version=1.2.1202`，依赖 `nodejs_v24`） |
-| 最新 unsigned | `dist/opencode-fnos-x86-v2.0.0-oc-2.6.1-unsigned.fpk`（**130,530,480 B**，SHA256 `c8ac4a97364aa9a1f9e9e1ddbfb8e336bc14cc35f2f9063bfc196f94ecef115c`） |
-| 最新 signed | 待维护者 Root 终端执行 `sign-build/sign.sh` 生成 `sign-build/opencode-fnos-x86-v2.0.0-oc-2.6.1-signed.fpk` |
-| 包结构 | `server/opencode`（2.6.1，内置 Rune UI）+ `server/gateway-proxy.mjs` + `server/UPSTREAM-INFO.json`；**无 `server/ui` 静态 UI**（包体由 ~177 MiB 降至 ~124.5 MiB） |
-| 已安装（本机） | 应用中心仍为之前测试版本；本轮需手动安装/升级 v2.0.0 验证 |
+| 最新 unsigned | `dist/opencode-fnos-x86-v2.0.1-oc-2.6.1-unsigned.fpk`（**130,532,941 B**，SHA256 `d84985ae1c874136ccfbc94eece64a9797e0acee34c4143ab7655a96b3ff695a`） |
+| 最新 signed | 待维护者 Root 执行 `sign-build/sign.sh` 生成 `sign-build/opencode-fnos-x86-v2.0.1-oc-2.6.1-signed.fpk` |
+| 包结构 | `server/opencode`（2.6.1，内置 Rune UI）+ `server/gateway-proxy.mjs` + `server/UPSTREAM-INFO.json`；**无 `server/ui`** |
+| 已安装（本机） | 真机已安装 **2.0.0**（00:07）；打开后出现“无法连接到 OpenCode … 没有响应”（见 §2）；需升级 **2.0.1** 复验 |
 
-## 2. 本轮核心变化（OpenCode 2.5.1 → 2.6.1）
+## 2. 2.0.0 真机问题根因与 2.0.1 修复
 
-| 项 | 变化 |
-| --- | --- |
-| 上游 UI 形态 | 2.6.1 的 Web UI 改为 **Rune（Rust/Wasm）**，内置于上游二进制并由 `opencode serve` 直接提供；源码仓 `packages/app` 已不存在 |
-| 网关角色 | 从“静态 UI 托管 + API 反代”改为 **统一反代上游 UI 与 API**（`/`、`boot.js`、`app.js`、`app_bg.wasm`、`snippets/*`、`sw.js`、`/api/*`、WS/SSE）；新增无尾斜杠挂载 308 重定向 |
-| 设置同步注入 | 由于 UI 由上游提供，网关改为在**代理返回的 HTML 响应**中注入同源引导脚本（上游 HTML 无显式 `<head>` 时注入到 `<html>` 之后）；`sw.js` 透传上游真实 Service Worker，不再返回 no-op |
-| 设置同步键策略 | 纳入 `opencode.global.dat:*`（2.6.x 新键：`settings.v3`、`rune.settings`、`layout`、`theme`、`language` 等）与 `opencode-color-scheme`；排除 `server`、`home.servers`、`prompt-history.v1`、`tips.queue`、`plugin.*`、`command.catalog.*`、`rune.launch.*`、`opencode.settings:*`、`opencode.window.*`、`opencode.tabs.live.*`；保留旧裸 `settings.v3` 以兼容 2.5.1 迁移 |
-| 构建/发布 | 移除 Bun/UI 构建步骤与 `build-ui.sh`/`fetch-upstream-source.sh`/`write-build-info.sh`；二进制同时以官方归档 SHA256 与官方 `SHA256SUMS` 校验；包内写入 `UPSTREAM-INFO.json`；`verify-fpk.sh` 校验二进制哈希并拒绝包含 `server/ui` 的包 |
-| 版本策略 | 2.0.0（FPK 版本独立；上游基线 2.5.x→2.6.x 按 major 处理） |
+**现象（2.0.0 真机）**：从 fnOS 桌面打开应用后，Rune UI 框架已加载，但主区域显示“无法连接到 OpenCode `http://192.168.3.57:5666/app/opencode-fnos` 没有响应。重试”。
 
-## 3. 已完成的验证（本轮）
+**根因**：上游 OpenCode 2.6.1 Rune UI 对同源 API `fetch` 请求设置 `credentials: "omit"`（不发送 Cookie）。fnOS 统一网关以前置 NAS 会话 Cookie 鉴权并向后端注入 `X-Trim-Isadmin/Userid`；API 请求不带 Cookie 时网关不注入身份头，请求无法到达/通过应用网关（401/403）。页面 HTML/脚本导航请求默认带 Cookie，因此 UI 壳能加载，但 API 失败 → 界面报“无法连接”。
+- 本地用“仅当 Cookie 存在才注入 `X-Trim-*`”的模拟 fnOS 网关 + Chromium 160 复现：未修复时 49 个 API/资源请求无 Cookie → 401，UI 显示无法连接；修复后 API/WS 请求带 Cookie → 200，UI 完整加载。日志对比见 [VALIDATION.md](VALIDATION.md) §8。
 
-- 官方归档 SHA256 与 `SHA256SUMS` 校验通过；解包二进制 SHA256 与 npm `@opencode/cli-linux-x64-baseline@2.6.1` 完全一致；`opencode --version` = v2.6.1；
-- 网关独立测试（Chromium 160 / headless，经 `/app/opencode-fnos/`）：Rune UI 完整加载（session 界面、Wasm 27MB、snippets、sw.js），**无控制台/CSP/网络错误**；
-- 设置同步：`127.0.0.1` 写入 `opencode.global.dat:theme=dark` → 换 `localhost` 自动恢复且 `data-scheme=dark`（启动首帧生效）；清空 localStorage 后重载自动恢复；`applied=true`；
-- 旧设置迁移：仅含裸 `settings.v3` 的快照在新 origin 加载 → 上游迁移生成 `opencode.global.dat:settings.v3`，同步桥捕获并合并回 NAS；
-- 排除键验证：`server`、`prompt-history.v1`、`rune.launch.list`、`home.servers`、`opencode.settings:*`、`opencode.window.*` 未进入快照；
-- 网关安全：无管理员头 403；跨站 PUT 403；无尾斜杠 308；健康检查公开；快照按 UID 隔离（0600）；
-- API/WS 兼容：`/openapi.json`（175 路径）、SSE `/api/event`、`POST /api/pty` + connect-token + WebSocket PTY（经网关收发 `PTY_OK`）、中文文件名 `/api/fs/read` 200；
-- 静态/构建门禁：`dev-check.sh`、`verify-upstream-integrity.sh`、`verify-fpk.sh` 通过；FPK 130,530,480 B（低于 150 MiB 告警阈值）。
+**修复（2.0.1）**：在网关注入的适配脚本最前面加入**同源凭据 shim**：包装 `window.fetch`，仅对**同源**请求强制 `credentials: "same-origin"`（跨源请求保持原样；脚本不读取/不转发 Cookie 值）。上游文件无改动。`window.__FNOS_UI_CREDENTIAL_SHIM__ === true` 可作为回归标记。
 
-详见 [VALIDATION.md](VALIDATION.md)。
+**验证**：模拟 fnOS Cookie 门控网关 + Chromium 160 下，2.0.1 页面完整加载（会话/设置/终端 UI 正常）；API/WS 请求均带 Cookie；`fnos_sim` 未再出现 401 API 失败；先前验证（设置同步跨 origin、清缓存恢复、旧 `settings.v3` 迁移、无管理员 403、跨站 403、PTY WS 经网关收发）保持通过。
 
-## 4. 已知限制 / 风险
+## 3. 已完成的 2.0.0 变更（保留）
 
-- **浏览器兼容性（P0 关注）**：上游 2.6.1 Rune Web UI 依赖 WebAssembly JSPI，要求 Chrome/Edge 137+、Firefox 153+、Safari 27+（iPhone/iPad 需 iOS 27+）。较旧的手机/内置浏览器会显示上游的升级提示页而无法进入 UI。上线前需在目标设备浏览器实测；
-- 本次仅完成本机模拟验证，**尚未在真机 fnOS + 用户实际浏览器上完成 2.0.0 验收**（待签名、安装）；
-- 窗口/标签页/侧栏/路由状态（`opencode.window.browser.<hash>.dat`、`tabs.live`）不参与跨 origin 同步（哈希基于服务器 origin；保留上游原生行为）；
-- 2.6.1 的设置存储含 IndexedDB 文档/草稿；同步桥仅覆盖 localStorage 的全局 UI 偏好；
-- 若上游更改 HTML 注入点/路由约定或 localStorage 键名，需要重新适配验证；
-- 升级后首次打开会由上游自动迁移 2.5.1 设置；旧版静态 UI 文件不再存在；
-- 仅 x86；依赖 `nodejs_v24`；不声明 git/python 强依赖；
-- fnOS 卸载后可能残留旧目录 ACL（平台行为，见 [BUGREPORT-FNOS-ACL.md](BUGREPORT-FNOS-ACL.md)）。
+- 同步 OpenCode 2.6.1：官方归档 SHA256 与 `SHA256SUMS` 校验一致；解包二进制与 npm `@opencode/cli-linux-x64(-baseline)@2.6.1` 一致；
+- 上游 2.6.1 Web UI 为内置 Rune（Wasm），由 `opencode serve` 提供；网关改为统一反代 UI/API/WS/SSE；移除静态 UI 构建与 `server/ui`；`request` 注入点兼容无 `<head>` HTML；无尾斜杠挂载 308；静态资源透传压缩、HTML/API identity；上游 `sw.js` 透传；
+- FPK 由 ~177 MiB 降至 ~124.5 MiB；
+- 设置同步扩展支持 2.6.x 键：`opencode.global.dat:*`、`opencode-color-scheme`、旧裸 `settings.v3` 迁移；排除 `server`/`home.servers`/`prompt-history.v1`/`rune.launch.*`/`opencode.settings:*`/`opencode.window.*`/`tabs.live`/IndexedDB；默认合并写入、空状态防误清、离线 dirty 优先；
+- 构建/校验/签名脚本更新：删 `build-ui.sh`/`fetch-upstream-source.sh`/`write-build-info.sh`；`verify-upstream-integrity.sh`/`verify-fpk.sh` 校验二进制 SHA256、归档哈希、无 `server/ui`、`FNOS_UI_CREDENTIAL_SHIM` 等。
 
-## 5. 待办（按顺序）
+## 4. 本轮验证摘要
 
-1. 维护者以 Root 终端运行 `sign-build/sign.sh` 生成签名包并核对 `verify-fpk.sh` 输出；
-2. 真机安装/升级 v2.0.0：
-   - 用满足 JSPI 要求的浏览器（期望 Chrome/Edge 137+）从 fnOS 桌面入口打开；
-   - 验证 UI 加载、会话/项目、设置保存与跨地址自动恢复、旧设置迁移、终端/WS、中文文件名；
-   - 若目标手机/平板浏览器不支持 JSPI，确认是否接受该限制或需提供兼容浏览器指引；
-3. 更新商店截图（新 Rune 界面）与审核说明（见 [STORE-SUBMISSION.md](STORE-SUBMISSION.md)）；
-4. 开发者中心上传 v2.0.0 signed 包 → 解析 → 提交审核（说明：上游 2.6.1 同步 + 新 UI 反代架构 + 设置迁移/同步）；
-5. 推送本仓库改动并创建 `v2.0.0` GitHub Release（需维护者 GitHub 凭据；签名 secrets 如已配置则自动出 signed 包）；
-6. 发布上线后更新 [STATUS.md](STATUS.md) 与 GitHub Release 资产校验。
+- 官方归档/二进制/版本校验通过；`dev-check.sh`、`verify-upstream-integrity.sh`、`build-fpk.sh`、`verify-fpk.sh` 通过；包 130,532,941 B；
+- Chromium 160（JSPI，headless）经网关加载 2.6.1 Rune UI：完整渲染，无 console/CSP/网络错误（仅无 WebGPU 的 CPU 回退 warning）；`__runeWasm` 启动；
+- 设置同步：`opencode.global.dat:theme=dark` 在 127.0.0.1 写入 → localhost 自动恢复且 `data-scheme=dark`；清空 localStorage 重载恢复；旧裸 `settings.v3` 快照加载后迁移为 `opencode.global.dat:settings.v3` 并同步回写；
+- 同步过滤/安全：排除键不入快照；跨站 PUT 403；无管理员 403；`health` 公开；
+- API/WS：`/openapi.json` 175 路径；SSE `/api/event` 收到 `server.connected`；`POST /api/pty` + connect-token + WebSocket 经网关收发 `PTY_OK_261`；中文文件名读取 200；
+- 2.0.1 模拟 fnOS Cookie 门控网关：修复前 API 401；修复后 UI 完整加载、API 200、WS Cookie=true；
+- **未完成**：真实 fnOS 应用中心安装 2.0.1 后复测；真实浏览器/设备（尤其用户的手机浏览器）是否支持 JSPI；终端/模型/AI 对话真机全流程；签名。
 
-## 6. 历史
+## 5. 已知限制 / 风险
 
-- v1.0.20 及更早的验证/更新记录见 git 历史与 [CHANGELOG.md](../CHANGELOG.md)；
-- 当前上游一致性规则见 [UPSTREAM-INTEGRITY.md](UPSTREAM-INTEGRITY.md)。
+- **浏览器兼容性（P0）**：2.6.1 Rune UI 需要 Wasm JSPI：Chrome/Edge 137+、Firefox 153+、Safari 27+（iPhone/iPad 需 iOS 27+）；旧手机/内置浏览器会显示“Update your browser”页；
+- 2.0.1 修复需用 fnOS 统一网关 + **真实浏览器**再验一次（本地模拟已通过）；若仍无法连接需采集网关请求日志（可临时启用 `GATEWAY_LOG_REQUESTS=1`）/浏览器网络记录；
+- 窗口/标签页/侧栏/路由状态（`opencode.window.*`、`tabs.live`）不跨 origin 同步（上游按服务器哈希隔离）；全局设置/主题/布局/模型/权限偏好会同步；
+- 2.6.1 起 IndexedDB 保存文档/草稿/预览；不在同步桥范围；
+- 上游若更改 HTML 注入点/路由约定/localStorage 键名/凭据行为需重新适配；
+- 仅 x86；依赖 `nodejs_v24`；fnOS 卸载后可能残留旧目录 ACL（平台行为）。
+
+## 6. 待办（按顺序）
+
+1. Root 运行 `sign-build/sign.sh` 生成 **v2.0.1** 签名包（自动 `verify-fpk.sh`；产物 `sign-build/opencode-fnos-x86-v2.0.1-oc-2.6.1-signed.fpk`）；
+2. 真机应用中心安装/升级 **2.0.1**；用支持的浏览器从 fnOS 入口打开，确认 “无法连接” 错误消失、会话/设置/终端/模型可用；
+3. 如目标手机浏览器不支持 JSPI，确认替代浏览器/设备方案；
+4. 开发者中心上传 v2.0.1 signed 包 → 解析 → 提交审核（[STORE-SUBMISSION.md](STORE-SUBMISSION.md)）；
+5. 推送代码与 `v2.0.1` GitHub Release（需 GitHub 凭据；如已配置签名 secrets 自动出 signed 包；旧 2.0.0 Release 标注 superseded）；
+6. 上线后更新真机验证记录与 Release Notes。
+
+> 历史：v1.0.20 及更早见 git 历史；2.0.0 为上游 2.6.1 首版（同源凭据问题，被 2.0.1 取代）。

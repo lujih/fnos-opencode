@@ -3,6 +3,19 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.6.1**。
 完整技术细节见 `docs/` 与 git 历史；历史逐版本验证记录已合并到 [docs/VALIDATION.md](docs/VALIDATION.md)。
 
+## [2.0.1] - 2026-12-18
+
+### Fixed
+- **真实 fnOS 统一网关下 2.0.0 显示“无法连接到 OpenCode … 没有响应”**：OpenCode 2.6.1 Rune UI 的同源 API `fetch` 使用 `credentials: "omit"`；fnOS 统一网关凭 NAS 会话 Cookie 注入 `X-Trim-Isadmin/Userid`，无 Cookie 的 API 请求无法通过。
+  - 网关注入的适配脚本前置**同源凭据 shim**：包装 `window.fetch`，仅对同源请求强制 `credentials: "same-origin"`（跨源请求保持不变；不读取/转发 Cookie 值）；标记 `window.__FNOS_UI_CREDENTIAL_SHIM__`。
+  - 本地用“仅 Cookie 存在时注入 `X-Trim-*`”的模拟 fnOS 网关复现并验证：修复前 API 401、UI 无法连接；修复后 API/WS 带 Cookie → 200，UI 完整加载。
+- 同步更新 `sign.sh`/`verify-fpk.sh` 的特性检查（`FNOS_UI_CREDENTIAL_SHIM`）。
+
+### Changed
+- 文档/审核材料更新为 2.0.1；未修改上游 OpenCode 源码/二进制/内置 UI。
+
+[2.0.1]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.1
+
 ## [2.0.0] - 2026-12-17
 
 ### Changed — 上游同步（OpenCode 2.5.1 → 2.6.1）
@@ -96,6 +109,7 @@
 ### Added
 - 首个正式版本：fnOS FPK（x86、非 root、统一网关、仅管理员）、OpenCode 2.5.1 原生能力、授权目录/私有工作区、隐私/安全/审核材料；通过 fnOS 开发者中心审核。
 
+[2.0.1]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.1
 [2.0.0]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.0
 [1.0.20]: https://github.com/lujih/fnos-opencode/releases/tag/v1.0.20
 [1.0.19]: https://github.com/lujih/fnos-opencode/releases/tag/v1.0.19

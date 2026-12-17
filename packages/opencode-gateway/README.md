@@ -12,6 +12,7 @@ fnOS 统一网关适配层（单文件零依赖 ESM）。源文件：`gateway-pr
 | 上游 UI/API 反代 | 非本地路径（含 `/boot.js`、`app_bg.wasm`、`snippets/*`、`sw.js`、`/api/*`、WebSocket）统一反代到 `127.0.0.1:${port}`；保留上游 CSP/压缩/缓存头；HTML 强制 identity 便于注入，静态资源透传浏览器 `Accept-Encoding` |
 | 挂载路径 | `GET /app/opencode-fnos`（无尾斜杠）→ 308 重定向到 `/app/opencode-fnos/`，保证上游相对 URL（`boot.js` 等）正确解析 |
 | 设置同步桥 | 在**代理返回的 HTML 响应**中注入同源 `<script src="…/__gateway/ui-settings-bootstrap.js">`（不改磁盘/包内任何上游文件）；启动前从 NAS 按用户快照恢复 UI 偏好，运行中自动回写；`PUT /__gateway/ui-settings` 管理员 + 同源 + 合并写入；`/__gateway/ui-settings-bootstrap.js` 动态返回快照 |
+| 同源凭据 shim（2.0.1） | 同一注入脚本在页面启动前包装 `window.fetch`：上游 2.6.1 Rune UI 的同源 API fetch 使用 `credentials: "omit"`，而 fnOS 统一网关依赖 NAS 会话 Cookie 注入 `X-Trim-*`；shim 仅对**同源**请求强制 `credentials: "same-origin"`（跨源请求保持原样），使网关会话生效；页面不读取/不转发 Cookie 内容 |
 | 同步范围 | `settings.v*`（含旧版裸键，供上游 2.6.x 迁移）、`opencode-color-scheme`、`opencode.global.dat:*`（排除 `server`、`tips.queue`、`prompt-history.v1`、`home.servers`、`plugin.*`、`command.catalog.*`、`rune.launch.*`）；不输入 `opencode.settings:*`、`opencode.window.*`、`opencode.tabs.live.*` |
 | 认证 | 对上游所有请求（含 WS upgrade 与 UI 资源）注入 `Authorization: Basic base64("opencode:"+密码)`；浏览器不接触密码 |
 | 管理员 | `X-Trim-Isadmin: true` 才放行（`/__gateway/health` 除外）；重复/异常身份头拒绝；非管理员返回中文 403 |
@@ -53,8 +54,9 @@ curl -sI -H 'X-Trim-Isadmin: true' http://127.0.0.1:8096/app/opencode-fnos | gre
 
 > ⚠️ 切勿在未显式设置 `GATEWAY_SOCKET` 的情况下从带 fnOS/DSH 环境变量的 shell 启动测试网关：可能占用其他应用的 `app.sock`。
 
-## 已验证（OpenCode 2.6.1，2026-12-17）
+## 已验证（OpenCode 2.6.1，2026-12-17/18）
 
 - 经网关反代加载 Rune UI：`/app/opencode-fnos/` HTML 注入脚本、`boot.js`/`app_bg.wasm`/`snippets`/`sw.js` 正常，无控制台/CSP/资源错误；`app.js`/Wasm 正常启动；
 - 设置同步：`127.0.0.1` 写入 `opencode.global.dat:theme=dark` → 换 `localhost` 自动恢复且 `data-scheme=dark`；清空 localStorage 重载恢复；`settings.v3`（2.5.1 裸键）被上游迁移到 `opencode.global.dat:settings.v3` 并被同步；
+- 同源凭据 shim（2.0.1）：用“仅 Cookie 有效时注入 X-Trim-* 的模拟 fnOS 网关”实测——未加 shim 时 API fetch 全部无 Cookie → 401/403；加 shim 后 API/WebSocket 均带会话 Cookie、200 成功，UI 完整加载（`window.__FNOS_UI_CREDENTIAL_SHIM__=true`）；
 - 管理员/跨站校验、健康检查、中文文件名、回环监听等见 `docs/VALIDATION.md`。

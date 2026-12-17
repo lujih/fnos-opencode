@@ -1,4 +1,4 @@
-# 验证记录（v2.0.0 / OpenCode 2.6.1，2026-12-17）
+# 验证记录（v2.0.1 / OpenCode 2.6.1，2026-12-18）
 
 > 环境：fnOS 1.2.1202 x86；Node 24（`/var/apps/nodejs_v24/target/bin/node`）；OpenCode 官方 2.6.1 二进制；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。旧版逐次记录已归档为 git 历史，本文件只保留当前版本有效证据。
 > 浏览器：Chromium 1259（Chrome for Testing 160，支持 Wasm JSPI），headless；经网关 `/app/opencode-fnos/` 访问。
@@ -22,11 +22,11 @@
 | --- | --- |
 | `scripts/dev-check.sh` | shell 语法、JSON、manifest、i18n 占位符、文档链接全部 OK |
 | `scripts/verify-upstream-integrity.sh` | `[integrity] OK: opencode 2.6.1 sha256=25c545e4… (upstream 2.6.1, archive 90802c57…, UI upstream-bundled via gateway proxy)` |
-| `scripts/build-fpk.sh` | 成功（`fnpack build --nosign`；不再有 UI 构建步骤）；产物 **130,530,480 B**（~124.5 MiB，低于 150 MiB 告警阈值） |
-| `scripts/verify-fpk.sh`（v2.0.0 unsigned） | 成员/体积/不含 `server/ui`/包内二进制 SHA256/`UPSTREAM-INFO.json`/网关特性全部通过 |
+| `scripts/build-fpk.sh` | 成功（`fnpack build --nosign`；不再有 UI 构建步骤）；产物 **130,532,941 B**（~124.5 MiB，低于 150 MiB 告警阈值） |
+| `scripts/verify-fpk.sh`（v2.0.1 unsigned） | 成员/体积/不含 `server/ui`/包内二进制 SHA256/`UPSTREAM-INFO.json`/网关特性全部通过 |
 | FPK 内容 | `apps/opencode-fnos/app/server/{opencode,gateway-proxy.mjs,UPSTREAM-INFO.json,BASELINE}`；无 `server/ui` |
-| unsigned 包 | `dist/opencode-fnos-x86-v2.0.0-oc-2.6.1-unsigned.fpk`，SHA256 `c8ac4a97364aa9a1f9e9e1ddbfb8e336bc14cc35f2f9063bfc196f94ecef115c` |
-| 签名包 | 待维护者 Root 执行 `sign-build/sign.sh` 生成（预期 `sign-build/opencode-fnos-x86-v2.0.0-oc-2.6.1-signed.fpk`） |
+| unsigned 包 | `dist/opencode-fnos-x86-v2.0.1-oc-2.6.1-unsigned.fpk`，130,532,941 B，SHA256 `d84985ae1c874136ccfbc94eece64a9797e0acee34c4143ab7655a96b3ff695a` |
+| 签名包 | 待维护者 Root 执行 `sign-build/sign.sh` 生成（预期 `sign-build/opencode-fnos-x86-v2.0.1-oc-2.6.1-signed.fpk`） |
 
 ## 3. 网关反代 2.6.1 内置 UI（Chromium 160 / headless）
 
@@ -92,3 +92,33 @@
 - **重要**：在用户实际浏览器/手机浏览器验证 JSPI 兼容性；若不支持，需升级浏览器或改用支持的 PC 浏览器（上游要求 Chrome/Edge 137+、Firefox 153+、Safari 27+、iOS 27+）；
 - 验证终端 PTY/WS、模型配置、会话、项目/授权目录、中文文件名（2.6.1 API 兼容）；
 - 开发者中心上传签名包 → 解析 → 审核。
+
+
+## 8. 2.0.0 真机问题与 2.0.1 修复（2026-12-18）
+
+### 8.1 真机现象
+
+- 真机升级到 2.0.0 后，从 fnOS 桌面打开：Rune UI 壳加载（窗口标题 Fncode for OpenCode），但页面显示 `无法连接到 OpenCode http://192.168.3.57:5666/app/opencode-fnos 没有响应。重试`（对应上游 i18n `rune.home.noServer.remoteTitle/remoteDescription`）。
+- 同期网关/上游进程正常：gateway PID 687659、opencode 687677（2.6.1，端口 4096）；`gateway.log` 无 00:08 后 ERROR；应用中心 `APP_STARTED` 00:08:04。
+
+### 8.2 根因复现
+
+- 使用临时上游（2.6.1 二进制，端口 4399）下载 UI 资源：API 请求（`/api/info`、`/api/project`、`/api/session/active` 等）均由 Rune 前端以 **`credentials: "omit"`** 发起（浏览器网络记录 / JS 片段 `credentials:'omit'`）。
+- 搭建“fnOS 模拟前置网关”：仅当请求带 `Cookie: fnos_session=1` 时向后端注入 `X-Trim-Isadmin: true` / `X-Trim-Userid: 1000`，否则返回 401；浏览器先设置 Cookie 再打开应用。
+  - 修复前（2.0.0）：`/app/opencode-fnos/` 与脚本资源 Cookie=true，但 API/WebSocket 请求（如 `/api/session/active`）**cookie=false → 401**；UI 显示“无法连接到 OpenCode”。模拟日志中 49 个 cookie=false 请求。
+  - 修复后（2.0.1）：适配脚本前置同源凭据 shim（包装 `window.fetch`，仅同源请求设 `credentials: "same-origin"`）；`window.__FNOS_UI_CREDENTIAL_SHIM__ === true`；`/api/info` 等 API 请求 `cookie=true` 且返回 200；UI 完整加载（Search sessions/New session/Choose model 等），无 401（仅浏览器内部 `manifest.webmanifest` 的 1 次 401 无害）；WebSocket `api/experimental/client-mcp` 升级 Cookie=true；设置同步与迁移仍正常。
+
+### 8.3 修复前后本地对照
+
+| 检查 | 2.0.0（模拟 fnOS 网关） | 2.0.1（模拟 fnOS 网关） |
+| --- | --- | --- |
+| 页面/脚本加载 | Cookie=true，UI 壳加载 | Cookie=true，UI 壳加载 |
+| API `/api/info` 等 | cookie=false → 401，界面“无法连接” | cookie=true → 200，界面完整 |
+| WebSocket | 无 Cookie 被网关拒绝（无法建立） | Cookie=true，升级成功 |
+| `window.__FNOS_UI_CREDENTIAL_SHIM__` | 不存在 | `true` |
+| 设置同步/旧键迁移 | 一直通过（直接网关注入头测试） | 通过 |
+
+### 8.4 实机验证状态
+
+- 2.0.0 已在真机安装并复现该问题；
+- 2.0.1 已完成本地模拟 fnOS Cookie 门控网关验证，**尚待维护者签名后在真实 fnOS 应用中心安装/升级复验**。

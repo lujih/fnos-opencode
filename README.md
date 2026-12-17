@@ -14,7 +14,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/fnOS-Native-1677FF" alt="fnOS Native">
   <img src="https://img.shields.io/badge/OpenCode-2.6.1-000000" alt="OpenCode 2.6.1">
-  <img src="https://img.shields.io/badge/FPK-2.0.0-2F6FED" alt="FPK 2.0.0">
+  <img src="https://img.shields.io/badge/FPK-2.0.1-2F6FED" alt="FPK 2.0.1">
   <img src="https://img.shields.io/badge/Node.js-24%2B-339933?logo=node.js&logoColor=white" alt="Node.js 24+">
   <img src="https://img.shields.io/badge/Platform-x86-555555" alt="x86">
 </p>
@@ -48,7 +48,8 @@
 | 原生权限模型 | OpenCode 原生 `allow/ask/deny` 与界面确认；应用不注入自定义权限规则 |
 | 模型/Provider 原生配置 | 在应用内 OpenCode 设置中配置 Provider/API Key/baseURL，支持多模型；凭据由 OpenCode 原生存储（`PKGVAR`，0600） |
 | 私有工作区 + 授权目录 | 默认私有 `workspace/default-project`；`/vol1` 文件需在应用设置授权具体目录（fnOS ACL） |
-| 设置自动同步（v2.0.0 延续） | 网关在代理 HTML 响应中注入适配脚本：启动前从 NAS 恢复 `opencode.global.dat:*` 等 UI 偏好，改动自动回写；兼容旧 `settings.v3` 迁移；排除 `server`/历史/窗口/草稿等敏感或易变项 |
+| 设置自动同步（v2.0.1 延续） | 网关在代理 HTML 响应中注入适配脚本：启动前从 NAS 恢复 `opencode.global.dat:*` 等 UI 偏好，改动自动回写；兼容旧 `settings.v3` 迁移；排除 `server`/历史/窗口/草稿等敏感或易变项 |
+| 同源凭据适配（2.0.1 修复） | 上游 2.6.1 Rune UI 的同源 API `fetch` 默认 `credentials: "omit"`，而 fnOS 统一网关依赖 NAS 会话 Cookie 注入 `X-Trim-*`；注入适配脚本仅对**同源**请求强制 `credentials: "same-origin"`（跨源不变），修复 2.0.0 在真实 fnOS 下“无法连接到 OpenCode”的 API 401/403 问题 |
 | 统一网关与安全加固 | 仅管理员入口、Basic 注入、CSRF/同源校验、前缀校验、路径规范化 + percent-encode、日志轮转、子进程环境脱敏、优雅关闭 |
 | 上游一致性门禁 | 二进制 SHA256（官方归档与 npm 一致）、版本、归档校验和、无 patch/上游源码副本；包内 `UPSTREAM-INFO.json`；`dev-check` + `verify-*` |
 | 本机运行时自适应 | 若本机安装了 Git / Python 3.14 应用则优先使用，否则回退系统命令；不声明强依赖 |
@@ -65,6 +66,7 @@
       ├─ 反代上游 Rune Web UI（boot.js、app.js、app_bg.wasm、snippets、sw.js、icons…）
       ├─ 反代 /api /auth /openapi.json HTTP/WS/SSE + Basic 注入
       ├─ 管理员校验 / CSRF / 健康检查 / 诊断 / 无尾斜杠 308 重定向
+      ├─ 同源凭据 shim：同源 fetch 强制 same-origin 凭据（fnOS 会话 Cookie 生效）
       └─ 设置同步桥：HTML 响应注入适配脚本 + NAS 快照（PKGVAR/settings/ui-<uid>.json）
   → opencode serve（上游 OpenCode 2.6.1 单文件二进制，仅 127.0.0.1:PORT）
       ├─ 内置 Rune Web UI（上游原样提供）
@@ -87,13 +89,13 @@
 
 | 项 | 值 |
 | --- | --- |
-| FPK 版本 | **2.0.0** |
+| FPK 版本 | **2.0.1**（2.0.0 的 fnOS 网关同源凭据修复版） |
 | 上游基线 | OpenCode **2.6.1**（二进制 SHA256 `25c545e46011ddbed9db0bd66c6fd5da406548572e51c74e4b918ed1f02761e6`；官方归档 SHA256 `90802c57ae6c1aab322744314812c9ca4c9aee5ea994d3f79d55d48036e5ea02`） |
 | 平台 | x86（`os_min_version=1.2.1202`） |
 | 依赖 | `nodejs_v24`（网关）；git/python 为可选自适应，不声明依赖 |
 | 浏览器 | 上游 Rune Web UI 要求 JSPI：Chrome/Edge 137+、Firefox 153+、Safari 27+（iOS 27+） |
-| GitHub Release | `v2.0.0`：signed 包（如配置签名 secrets）或 unsigned 包 + `SHA256SUMS.txt` |
-| fnOS 应用中心 | 1.0.0 已通过审核；2.0.0 更新提交材料见 [STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) |
+| GitHub Release | `v2.0.1`：signed 包（如配置签名 secrets）或 unsigned 包 + `SHA256SUMS.txt` |
+| fnOS 应用中心 | 1.0.0 已通过审核；2.0.0 已在真机安装后暴露同源凭据问题，2.0.1 修复并作为本次提交；材料见 [STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) |
 
 > 签名包仅由维护者用 fnOS 开发者证书生成；仓库不包含私钥。没有签名 secrets 时 Release 自动回退为 unsigned 包（仅用于开发/测试；上架应用中心需 signed 包）。
 
@@ -132,7 +134,7 @@
 ./scripts/build-fpk.sh
 
 # 3) 校验产物
-./scripts/verify-fpk.sh dist/opencode-fnos-x86-v2.0.0-oc-2.6.1-unsigned.fpk
+./scripts/verify-fpk.sh dist/opencode-fnos-x86-v2.0.1-oc-2.6.1-unsigned.fpk
 ```
 
 **签名**（Root / 持有开发者私钥的维护者）：
@@ -143,7 +145,8 @@ bash sign-build/sign.sh /path/to/developer.key
 # 产出 sign-build/opencode-fnos-x86-v<版本>-oc-2.6.1-signed.fpk
 ```
 
-> 维护者本地若已有 `sign-build/apps/` 缓存，`build-fpk.sh` 会自动复用二进制（缓存不入 git）。旧版静态 UI 构建脚本已在 2.6.1 适配时移除。完整开发与发布说明见 [DEVELOPMENT.md](docs/DEVELOPMENT.md) 与 [RELEASING.md](docs/RELEASING.md)。
+> 维护者本地若已有 `sign-build/apps/` 缓存，`build-fpk.sh` 会自动复用二进制（缓存不入 git）。旧版静态 UI 构建脚本已在 2.6.1 适配时移除。
+> **2.0.0 → 2.0.1**：仅网关注入脚本变化（同源凭据 shim）；升级请使用 2.0.1 包，无需改动上游文件。完整开发与发布说明见 [DEVELOPMENT.md](docs/DEVELOPMENT.md) 与 [RELEASING.md](docs/RELEASING.md)。
 
 ## 仓库结构
 
@@ -188,7 +191,7 @@ bash sign-build/sign.sh /path/to/developer.key
 **绝对守则：OpenCode 与上游完全一致，不修改任何代码/二进制/数据库/UI 文件。** 自 2.6.1 起仅保留两个打包/适配例外：
 
 1. **禁用自更新**（`OPENCODE_DISABLE_AUTOUPDATE=1` + `update:"disable"`，上游支持的运行时配置）；避免包内二进制被自更新替换；
-2. **设置同步适配脚本注入**：网关在**代理返回的 HTML 响应**中插入同源 `<script src="…/__gateway/ui-settings-bootstrap.js">`；上游源码、二进制、内置 UI 文件在磁盘/包内保持原样。
+2. **适配脚本注入**（设置同步 + 同源凭据 shim）：网关在**代理返回的 HTML 响应**中插入同源 `<script src="…/__gateway/ui-settings-bootstrap.js">`；该脚本在页面启动前执行，既负责从 NAS 恢复/回写全局 UI 设置，也把**同源** `fetch` 请求的 `credentials` 强制为 `same-origin`（上游 2.6.1 UI 默认 `omit`，会使 fnOS 统一网关看不到会话）；**跨源请求不改动**，不读取/不转发 Cookie 值。上游源码、二进制、内置 UI 文件在磁盘/包内保持原样。
 
 > 2.6.1 起上游 UI 已内置在二进制中并由 `opencode serve` 直接提供，**不再需要**旧版的 `--base` UI 构建；不再打包 `server/ui` 静态文件，`verify-fpk.sh` 会拒绝包含 `server/ui` 的包。
 > 构建/签名会运行 `scripts/dev-check.sh` 与 `scripts/verify-upstream-integrity.sh`；`verify-fpk.sh` 校验包内二进制 SHA256 与 `server/UPSTREAM-INFO.json`。详见 [UPSTREAM-INTEGRITY.md](docs/UPSTREAM-INTEGRITY.md)。
@@ -208,6 +211,8 @@ bash sign-build/sign.sh /path/to/developer.key
 - **浏览器要求**：上游 2.6.1 Rune Web UI 需要 WebAssembly JSPI（Chrome/Edge 137+、Firefox 153+、Safari 27+；iPhone/iPad 需 iOS 27+）；不满足的浏览器将无法加载 UI；
 - UI 由上游二进制提供，网关必须同时反代 `/api` 与静态 UI 路径；上游若更改 HTML 注入点/路由约定，需重新验证与适配；
 - 设置自动同步覆盖 `opencode.global.dat:*` 等全局 UI 偏好，**不含**按访问源哈希隔离的窗口/标签页状态（`opencode.window.*`、`opencode.tabs.live.*`）、草稿（IndexedDB）、`prompt-history.v1`、`server` 等；这些仍遵循上游的按 origin/设备行为；
+- 同源凭据 shim 只影响浏览器对**同一 origin** 的请求（使其带上 fnOS 会话 Cookie）；不会向跨源地址携带 Cookie；
+- 2.0.1 的同源凭据修复已在模拟 fnOS Cookie 门控网关 + Chromium 160 中验证；真实 fnOS 应用中心安装仍需复验；
 - 授权目录为整目录授权；AI 读取内容会发送给你配置的模型服务商；
 - fnOS 卸载后可能残留旧目录 ACL（平台行为，见 [BUGREPORT-FNOS-ACL.md](docs/BUGREPORT-FNOS-ACL.md)）。
 

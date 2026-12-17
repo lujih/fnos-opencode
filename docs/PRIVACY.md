@@ -1,4 +1,4 @@
-# 隐私与数据流说明（v2.0.0 / OpenCode 2.6.1）
+# 隐私与数据流说明（v2.0.1 / OpenCode 2.6.1）
 
 ## 1. 数据流（默认行为）
 
@@ -13,7 +13,7 @@
 | 本地配置 | 服务密码、端口（`settings.env`） | `TRIM_PKGETC`（/vol1/@appconf/opencode-fnos） | 卸载删除（重装重新生成密码） |
 | 用户目录 | 授权目录内容 | 仅 AI 按原生权限读取；不入应用数据目录 | 由 fnOS 授权目录模型控制 |
 
-## 2. 界面设置自动同步（v1.0.19+，2.0.0 适配 2.6.1）
+## 2. 界面设置自动同步（v1.0.19+，2.0.1 适配 2.6.1）
 
 - OpenCode 2.6.1 的界面设置（主题、布局、语言、模型选择/收藏、权限偏好等）保存在浏览器 `localStorage`（`opencode.global.dat:*` 等）；窗口/标签/路由状态按服务器 origin 哈希存于 `opencode.window.browser.<hash>.dat`、`tabs.live`；文档/草稿/预览存于浏览器 IndexedDB（`opencode-rune-storage`）；
 - 为使换网络/地址/清缓存后不丢全局界面设置，网关在**代理返回的 HTML 响应**中注入同源适配脚本，从 `PKGVAR/settings/ui-<uid>.json` 恢复快照，并在变化时回写；
@@ -21,7 +21,7 @@
 - **不同步**：`opencode.global.dat:server`（服务器连接）、`home.servers`、`prompt-history.v1`（提示历史）、`tips.queue`、`plugin.*`、`command.catalog.*`、`rune.launch.*`（最近启动/路径）；`opencode.settings:*`（窗口/引导/迁移标记）；`opencode.window.*`、`opencode.tabs.live.*`（窗口/标签/侧栏/路由状态）；IndexedDB 文档/草稿/预览；登录凭据键（`opencode-rune.*`）；
 - **不包含**：Provider/API Key、会话、项目、工具输出、文件内容——这些只存在 OpenCode 服务端数据目录（`PKGVAR`）或用户授权目录；
 - 快照仅存本机 NAS，按 fnOS 用户 ID 隔离，权限 0600；不发送给任何第三方；
-- 2.6.1 的 UI 由上游二进制内置提供；本应用未修改上游源码/二进制/UI 文件，仅在网关返回的 HTML 响应中注入设置同步脚本；
+- 2.6.1 的 UI 由上游二进制内置提供；本应用未修改上游源码/二进制/UI 文件，仅在网关返回的 HTML 响应中注入设置同步脚本与同源凭据 shim（2.0.1）。后者仅对同源请求强制携带 fnOS 会话 Cookie（浏览器同源策略下原本就会向同源发送 Cookie），不向第三方发送 Cookie，也不读取/转发 Cookie 值；
 - 手动备份页（`.../__gateway/settings-backup`）导出的 JSON 可能包含服务器连接信息，请勿公开分享。
 
 ## 3. 我们的构建

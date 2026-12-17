@@ -1,6 +1,6 @@
 # 飞牛适配层审查与优化
 
-> 最新：**v2.0.0 / OpenCode 2.6.1** 审查见 §7；§1–§6 为 v1.0.17–v1.0.20 历史审查记录。
+> 最新：**v2.0.1 / OpenCode 2.6.1**（含同源凭据 shim）审查见 §8；§7 为 v2.0.0 记录；§1–§6 为 v1.0.17–v1.0.20 历史审查记录。
 
 > 范围：`gateway-proxy.mjs`、`cmd/*`、打包/签名脚本、manifest/wizard/i18n；**不涉及上游 OpenCode 代码/二进制**（见 `UPSTREAM-INTEGRITY.md`）。
 
@@ -96,3 +96,32 @@
 ### 结论
 
 适配层审查通过；上游一致、无 patch/无静态 UI；可签名提交。上线前需完成真实 fnOS 与用户浏览器兼容性验收。
+
+
+## 8. v2.0.1：fnOS 统一网关同源凭据修复（当前）
+
+### 问题与根因
+
+- 真机安装 2.0.0 后打开应用，Rune UI 壳加载但显示“无法连接到 OpenCode … 没有响应”（上游 `rune.home.noServer.remoteTitle/remoteDescription`）；
+- 根因：OpenCode 2.6.1 Rune UI 的同源 API `fetch` 使用 `credentials: "omit"`（不带 Cookie）；fnOS 统一网关凭 NAS 会话 Cookie 鉴权并注入 `X-Trim-Isadmin/Userid`。无 Cookie 的 API/WS 请求无法通过网关（本地模拟网关复现：API 请求 `cookie=false` → 401）；
+- 与上游 2.6.1 UI 文件/二进制无关；HTML/JS 导航请求默认带 Cookie，故 UI 壳能加载。
+
+### 修复（仍不修改上游）
+
+- 在网关**响应注入**的适配脚本最前面加入同源凭据 shim：包装 `window.fetch`，仅当请求 URL 与 `location.origin` 同源时强制 `credentials: "same-origin"`；跨源请求不改；不读取/转发 Cookie 值；标记 `window.__FNOS_UI_CREDENTIAL_SHIM__ = true`；
+- 该 shim 与设置同步脚本共用同一注入脚本，仍属于“网关 HTML 响应注入适配脚本”例外（未新增上游修改；无静态 UI）；
+- `sign.sh` / `verify-fpk.sh` 增加 `FNOS_UI_CREDENTIAL_SHIM` 特性检查；版本升至 2.0.1；i18n changelog 更新。
+
+### 验证
+
+| 项 | 结果 |
+| --- | --- |
+| 模拟 fnOS 网关（仅带 `fnos_session=1` Cookie 时注入 `X-Trim-*`） | 修复前 API 请求 `cookie=false` → 401，UI 显示无法连接；修复后同源 `fetch` 带 Cookie、`/api/info` 等 200，UI 完整加载 |
+| WebSocket | 修复后 `api/experimental/client-mcp` 升级 `cookie=true`；PTY 经直连网关 WS 测试收发 `PTY_OK_261` |
+| 设置同步 | 2.0.1 的 `theme=dark` 跨 origin 恢复、清缓存恢复、旧 `settings.v3` 迁移回归保持通过（模拟 fnOS 网关上亦验证） |
+| 包 | 130,532,941 B；SHA256 `d84985ae1c874136ccfbc94eece64a9797e0acee34c4143ab7655a96b3ff695a`；`dev-check`/`verify-upstream-integrity`/`verify-fpk` 通过 |
+| 未完成 | 真实 fnOS 安装 2.0.1 复验、真实浏览器 JSPI 兼容性、签名 |
+
+### 结论
+
+2.0.1 修复真实 fnOS 统一网关下的 API 鉴权路径；仍不改上游文件，仅扩展响应注入适配脚本（同源凭据 shim）。可签名提交；上线前需真机复验。
