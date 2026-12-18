@@ -1,4 +1,4 @@
-# 安全说明与审计（v2.0.2 / OpenCode 2.6.1）
+# 安全说明与审计（v2.0.3 / OpenCode 2.6.1）
 
 ## 1. 安全默认
 
@@ -13,6 +13,7 @@
 | 权限模型 | 完全使用上游 OpenCode 原生 allow/ask/deny 与交互确认；应用不注入自定义权限规则（仅禁用自更新） |
 | 文件边界 | fnOS 授权目录 + 系统 ACL 决定 OS 级可访问范围；应用不声明 data-share、不创建软链 |
 | 同源凭据（2.0.1） | 上游 2.6.1 Rune UI 的同源 API fetch 默认 `credentials: "omit"`；适配脚本仅对**同源**请求强制 `credentials: "same-origin"`，使 fnOS 会话 Cookie 生效（跨源请求不改；脚本不读取/不转发 Cookie 值）；否则 fnOS 网关不会注入 `X-Trim-*`，API 401/403 |
+| 会话资产（2.0.3） | 启用上游 `experimental.session_asset`（上游默认关闭）；会话媒体索引/内容经 OpenCode 原生 API 提供，仍经 fnOS 统一网关 + 管理员 + Basic 鉴权；媒体/文档内容来自用户会话，不新增外部出站；会话资产索引保存在 `TRIM_PKGVAR`（随卸载数据策略） |
 | 设置同步写入 | 2.0.2 修复：fnOS 网关改写 Host（`$host` 无端口）导致旧 Origin/Host 比较误拒保存；现以浏览器不可伪造的 Sec-Fetch-Site、适配器头（CORS 约束）及 Origin/Referer 校验，正常写入 NAS 快照；跨站请求仍拒绝 |
 | 设置同步 | 按 `X-Trim-Userid` 存 `PKGVAR/settings/ui-<uid>.json`（0600，合并写入、1MB 上限）；仅管理员 + 同源可写；仅同步 `opencode.global.dat:*` 等全局 UI 偏好（排除 `server`、`home.servers`、`prompt-history.v1`、`rune.launch.*` 等敏感/历史项及 `opencode.settings:*`、`opencode.window.*`、`opencode.tabs.live.*`）；本地空状态不覆盖 NAS 快照 |
 | 上游隔离 | `UPSTREAM`/`wizard_*` 等 fnOS 环境变量从 opencode 子进程剔除；日志不打印密码/Authorization/设置值 |
@@ -20,7 +21,7 @@
 | Web 安全 | 上游 Rune UI 的 CSP 原样透传（`script-src 'self' 'wasm-unsafe-eval'`，同源外部脚本允许）；真实上游 `sw.js` 透传（不再 no-op）；MIME nosniff；HTML 响应注入同步脚本后重算长度并移除 ETag；上游子进程仅回环 |
 | 日志/生命周期 | `gateway.log` 5MB 轮转；优雅关闭关闭长连接；按 PGID 安全停止；上游子进程与孤儿回收；启动就绪 60s |
 | 自更新/远程 | 禁用自更新（`OPENCODE_DISABLE_AUTOUPDATE=1` + `update:"disable"`）；未配置远程隧道/公网端口 |
-| 上游一致性 | 二进制 SHA256/版本/归档校验和；包内无 `server/ui`；`verify-upstream-integrity.sh` / `verify-fpk.sh` 校验 |
+| 上游一致性 | 二进制 SHA256/版本/归档校验和；包内无 `server/ui`；`verify-upstream-integrity.sh` / `verify-fpk.sh` 校验；运行时配置仅使用上游支持的 `OPENCODE_CONFIG_CONTENT`（`update:"disable"` + `experimental.session_asset`） |
 
 ## 2. 设置同步桥的安全边界
 

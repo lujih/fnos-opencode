@@ -11,6 +11,6 @@
     "note": "OpenCode 2.6.1 Rune Web UI is embedded in the upstream binary and served by opencode serve; the gateway proxies it under /app/opencode-fnos/ using relative URLs. No local UI build is performed.",
     "verified": "npm @opencode/cli-linux-x64-baseline@2.6.1 binary == official release archive binary (sha256 above); UI verified in Chromium via gateway"
   },
-  "fpkVersion": "2.0.2",
-  "builtAt": "2026-12-18T04:45:26Z"
+  "fpkVersion": "2.0.3",
+  "builtAt": "2026-12-18T05:33:54Z"
 }

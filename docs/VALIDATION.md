@@ -1,4 +1,4 @@
-# 验证记录（v2.0.2 / OpenCode 2.6.1，2026-12-18）
+# 验证记录（v2.0.3 / OpenCode 2.6.1，2026-12-18）
 
 > 环境：fnOS 1.2.1202 x86；Node 24（`/var/apps/nodejs_v24/target/bin/node`）；OpenCode 官方 2.6.1 二进制；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。旧版逐次记录已归档为 git 历史，本文件只保留当前版本有效证据。
 > 浏览器：Chromium 1259（Chrome for Testing 160，支持 Wasm JSPI），headless；经网关 `/app/opencode-fnos/` 访问。
@@ -22,11 +22,11 @@
 | --- | --- |
 | `scripts/dev-check.sh` | shell 语法、JSON、manifest、i18n 占位符、文档链接全部 OK |
 | `scripts/verify-upstream-integrity.sh` | `[integrity] OK: opencode 2.6.1 sha256=25c545e4… (upstream 2.6.1, archive 90802c57…, UI upstream-bundled via gateway proxy)` |
-| `scripts/build-fpk.sh` | 成功（`fnpack build --nosign`；不再有 UI 构建步骤）；产物 **130,538,239 B**（~124.5 MiB，低于 150 MiB 告警阈值） |
-| `scripts/verify-fpk.sh`（v2.0.2 unsigned） | 成员/体积/不含 `server/ui`/包内二进制 SHA256/`UPSTREAM-INFO.json`/网关特性全部通过 |
+| `scripts/build-fpk.sh` | 成功（`fnpack build --nosign`；不再有 UI 构建步骤）；产物 **130,538,891 B**（~124.5 MiB，低于 150 MiB 告警阈值） |
+| `scripts/verify-fpk.sh`（v2.0.3 unsigned） | 成员/体积/不含 `server/ui`/包内二进制 SHA256/`UPSTREAM-INFO.json`/网关特性全部通过 |
 | FPK 内容 | `apps/opencode-fnos/app/server/{opencode,gateway-proxy.mjs,UPSTREAM-INFO.json,BASELINE}`；无 `server/ui` |
-| unsigned 包 | `dist/opencode-fnos-x86-v2.0.2-oc-2.6.1-unsigned.fpk`，130,538,239 B，SHA256 `f099f2b36e844ce40cf70293c6df7e0f5cc3dd60abfd521d5e97efc662a70444` |
-| 签名包 | 待维护者 Root 执行 `sign-build/sign.sh` 生成（预期 `sign-build/opencode-fnos-x86-v2.0.2-oc-2.6.1-signed.fpk`） |
+| unsigned 包 | `dist/opencode-fnos-x86-v2.0.3-oc-2.6.1-unsigned.fpk`，130,538,891 B，SHA256 `a69da886f3d163731878a2d27c61f56f9d3730b8204b1c8583eeb52af2950e1a` |
+| 签名包 | 待维护者 Root 执行 `sign-build/sign.sh` 生成（预期 `sign-build/opencode-fnos-x86-v2.0.3-oc-2.6.1-signed.fpk`） |
 
 ## 3. 网关反代 2.6.1 内置 UI（Chromium 160 / headless）
 
@@ -153,4 +153,35 @@
 ### 9.4 真机验证状态
 
 - 2.0.1 已在真机安装并复现“设置跨地址不同步”；
-- 2.0.2 已完成本地模拟 fnOS 网关（Cookie 门控 + Host 去端口 + 双 origin + dirtyAt）验证；**尚待维护者签名后在真实 fnOS 安装/升级确认**。升级后需先在要保留设置的地址打开 2–3 秒，再打开其他地址。
+- 2.0.2 已完成本地模拟 fnOS 网关（Cookie 门控 + Host 去端口 + 双 origin + dirtyAt）验证；真机 2.0.2 已于 13:17–13:19 出现 `ui settings saved`（见 §10.1），设置写入 NAS 成功。升级后需先在要保留设置的地址打开 2–3 秒，再打开其他地址。
+
+
+## 10. 2.0.2 真机确认与 2.0.3：会话媒体 `session_asset`（2026-12-18 下午）
+
+### 10.1 2.0.2 设置同步真机确认
+
+- 用户升级 2.0.2 后，gateway.log 于 13:17–13:19 多次出现：
+  `[INFO] ui settings saved {"uid":"1000","keys":8,"incoming":8,"bytes":7695,"savedAt":1797571053436}` 等；
+- 说明设置已写入 NAS 快照（2.0.1 时该日志从未出现、`settings/` 不存在）；2.0.2 的 Host 改写同源校验修复在真机生效。首个地址迁移流程仍为“先原地址打开 2–3 秒再换地址”。
+
+### 10.2 2.0.2 真机问题：Media 面板报 `session_asset`
+
+- 截图：会话右侧 Media 面板显示“Couldn't load session media. Check the connection and the server's session_asset setting.”（中文对应提示）；
+- 检查 installed 2.0.2 进程正常；gateway.log 无崩溃/错误；
+- 本地启动 2.6.1 上游（临时目录）：默认配置下创建会话后
+  `GET /api/experimental/session/<id>/asset` → **503**
+  `{"_tag":"ServiceUnavailableError","message":"Session assets are off. Turn on the session_asset flag.","service":"session_asset"}`；
+- 上游 OpenAPI 说明该接口 “Behind the session_asset flag; 503 while it is off”；`session_asset` 是上游 2.6.1 的实验性开关，release 默认关闭；我们的 `OPENCODE_CONFIG_CONTENT` 之前仅含 `update:"disable"`。
+
+### 10.3 2.0.3 修复与验证
+
+- 网关默认配置改为 `OPENCODE_CONFIG_CONTENT={"update":"disable","experimental":{"session_asset":true}}`（上游支持配置项，不改代码/文件）；
+- 本地直接上游验证：同样配置下 `/api/experimental/session/<id>/asset` → **200** `{"data":[],"cursor":{},"counts":null}`；
+- 网关验证（2.0.3 gateway + 2.6.1 上游，隔离目录）：子进程环境 `OPENCODE_CONFIG_CONTENT` 含 `experimental.session_asset:true`；经 `/app/opencode-fnos` 创建会话后 `GET .../asset` → **200**；根页面 → **200**；
+- 回归：`dev-check`、`verify-upstream-integrity`、`build-fpk`、`verify-fpk` 通过（特性检查新增 `session_asset`）；2.0.2 设置同步逻辑无改动；
+- 待真机：2.0.3 安装后实际打开含媒体的会话确认 Media 面板渲染；若时间线需直接展示媒体，另需设置 → 实验 → 时间线中的媒体（客户端实验显示项）。
+
+### 10.4 结论
+
+- 2.0.3 解决上游 `session_asset` 默认关闭导致的会话媒体 503；未修改上游文件，仅通过官方配置开启；
+- 2.0.2 设置跨地址同步已真机确认；2.0.3 保留全部既有修复。

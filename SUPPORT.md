@@ -20,7 +20,7 @@
 | 信息 | 位置 |
 | --- | --- |
 | FPK 版本 | 应用中心 → 已安装 → 本应用；`manifest` 或 Release 名称 |
-| 上游 OpenCode 版本 | 2.0.2 基线为 2.6.1（`/__gateway/about`） |
+| 上游 OpenCode 版本 | 2.0.3 基线为 2.6.1（`/__gateway/about`） |
 | fnOS 版本 / 平台 | 系统设置/关于；x86 |
 | 安装来源 | 应用中心 / GitHub Release（signed/unsigned）/ 源码 |
 | 浏览器与版本 | 例如 Chrome 140 / Edge 137 / Safari 27（2.6.1 上游 UI 需 JSPI 支持） |

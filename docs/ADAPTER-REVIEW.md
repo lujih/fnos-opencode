@@ -1,6 +1,6 @@
 # 飞牛适配层审查与优化
 
-> 最新：**v2.0.2 / OpenCode 2.6.1**（设置同步 CSRF/Host 修复）审查见 §9；§8 为 v2.0.1、§7 为 v2.0.0 记录；§1–§6 为 v1.0.17–v1.0.20 历史审查记录。
+> 最新：**v2.0.3 / OpenCode 2.6.1**（会话媒体 `session_asset` 配置）审查见 §10；§9 为 v2.0.2、§8 为 v2.0.1、§7 为 v2.0.0 记录；§1–§6 为 v1.0.17–v1.0.20 历史审查记录。
 
 > 范围：`gateway-proxy.mjs`、`cmd/*`、打包/签名脚本、manifest/wizard/i18n；**不涉及上游 OpenCode 代码/二进制**（见 `UPSTREAM-INTEGRITY.md`）。
 
@@ -158,3 +158,35 @@
 ### 结论
 
 2.0.2 修复 fnOS 统一网关 Host 改写造成的设置保存 403；仍不改上游文件，仅适配脚本与网关同源校验；可签名提交。
+
+
+## 10. v2.0.3：会话媒体 `session_asset` 默认启用（当前）
+
+### 问题
+
+- 真机 2.0.2：会话右侧 Media 面板显示 “Couldn't load session media. Check the connection and the server's session_asset setting.”；
+- 上游 OpenCode 2.6.1 的会话资产接口 `GET /api/experimental/session/:id/asset` 受实验开关 `session_asset` 控制，**正式版默认关闭**，关闭时返回 503 `Session assets are off. Turn on the session_asset flag.`；
+- 本应用启动上游时 `OPENCODE_CONFIG_CONTENT` 仅含 `{"update":"disable"}`；不是网关鉴权/路由/浏览器问题。
+
+### 修复（上游支持的配置项，不改上游文件）
+
+- `buildConfigContent()` 默认返回 `{"update":"disable","experimental":{"session_asset":true}}`；
+- 该开关是上游官方配置项（`experimental.session_asset` 或 `OPENCODE_FLAGS=session_asset` 的等价配置）；启用后会话资产 API 200、Media 面板可加载；
+- 如要在回复时间线中直接展示媒体，仍需在应用内「设置 → 实验 → 时间线中的媒体」开启上游客户端实验显示项（非服务器开关）。
+- 版本 2.0.3；`sign.sh` / `verify-fpk.sh` 特性检查增加 `session_asset`。
+
+### 验证
+
+| 项 | 结果 |
+| --- | --- |
+| 默认上游（临时目录） | 创建会话后 `/api/experimental/session/<id>/asset` → 503 `Session assets are off. Turn on the session_asset flag.` |
+| 上游 + `experimental.session_asset:true` | 同请求 → 200 `{"data":[],"cursor":{},"counts":null}` |
+| 2.0.3 网关 + 2.6.1 上游（隔离目录） | 上游子进程 env 中 `OPENCODE_CONFIG_CONTENT` 含 `experimental.session_asset:true`；经网关创建会话后 asset 接口 → 200；根页面 → 200 |
+| 回归 | `dev-check`/`verify-upstream-integrity`/`verify-fpk` 通过（含 `session_asset`）；2.0.2 设置同步逻辑未改动 |
+| 包 | 130,538,891 B；SHA256 `a69da886f3d163731878a2d27c61f56f9d3730b8204b1c8583eeb52af2950e1a` |
+| 未完成 | 真机 2.0.3 安装后打开含媒体会话确认 Media 面板渲染；签名/商店上传 |
+
+### 同版本说明
+
+- 2.0.2 真机确认：gateway.log 出现 `ui settings saved {"uid":"1000","keys":8,...}`（13:17–13:19 多次），设置写入 NAS 快照成功；2.0.3 保留该修复。
+- 结论：2.0.3 通过上游支持配置启用 `session_asset`，修复会话媒体 503；可签名提交。

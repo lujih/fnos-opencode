@@ -21,9 +21,10 @@
 ## 上游支持的扩展点（我们只使用这些）
 
 - 环境变量：`OPENCODE_PASSWORD`、`OPENCODE_CONFIG_CONTENT`、`OPENCODE_DISABLE_AUTOUPDATE`、XDG 目录、`TMPDIR` 等；
-- 配置注入：`OPENCODE_CONFIG_CONTENT` 仅含 `{"update":"disable"}`（打包必需；权限/模型一律用应用内原生配置）；
+- 配置注入：`OPENCODE_CONFIG_CONTENT` 为 `{"update":"disable","experimental":{"session_asset":true}}`（上游支持的配置项：禁用自更新；2.0.3 起启用实验性会话资产索引，供会话媒体面板；权限/模型一律用应用内原生配置）；
 - 启动参数：`opencode serve --hostname --port`；2.6.1 起其内置 Rune Web UI 由上游自己在 `/` 提供；
 - 反向代理其 UI/HTTP/WS/SSE：网关适配层（按 `/app/opencode-fnos` 前缀反代；无尾斜杠挂载 308 重定向）；
+- 实验性会话资产索引（`session_asset`，2.0.3）：通过上游支持配置启用，媒体列表/内容仍由上游原生 API 提供；
 - 设置同步桥 + 同源凭据 shim（例外 2）：上游源码/二进制/内置 UI 文件不改，仅网关在代理 HTML 响应中注入同源脚本：按用户恢复/保存 UI 偏好快照，并对同源 `fetch` 强制同源凭据（fnOS 会话 Cookie 生效）；跨源请求不变。
 
 ## 由此确定的方案

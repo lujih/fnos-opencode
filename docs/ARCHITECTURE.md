@@ -1,4 +1,4 @@
-# 项目架构（v2.0.2 · OpenCode 2.6.1）
+# 项目架构（v2.0.3 · OpenCode 2.6.1）
 
 > 目标：把**原生 OpenCode** 以**飞牛 fnOS 原生应用（FPK）**方式运行。
 > 2.6.1 起上游 Web UI（Rune，Wasm）已内置于上游二进制并由 `opencode serve` 直接提供；本项目网关只做统一前缀反代、鉴权与设置同步适配。
@@ -68,6 +68,8 @@ flowchart TD
 | 上游 Web UI | 由 `opencode serve` 在 `/` 提供，经网关 `/app/opencode-fnos/` 反代 | `boot.js`、`app.js`、`app_bg.wasm`、`snippets/*`、`sw.js` 等；使用相对 URL，适合子路径挂载 |
 
 - **浏览器要求**：上游 Rune Web UI 依赖 WebAssembly JSPI；需要 Chrome/Edge 137+、Firefox 153+、Safari 27+（iPhone/iPad 需 iOS 27+）。不满足时上游 UI 自身显示升级浏览器页面。
+- **上游运行时配置（2.0.3）**：上游进程通过 `OPENCODE_CONFIG_CONTENT` 获得 `{"update":"disable","experimental":{"session_asset":true}}`：禁用自更新；启用 2.6.1 默认关闭的会话资产索引，使会话媒体面板（`/api/experimental/session/:id/asset`）可用（未启用时返回 503“无法加载会话媒体”）。不改上游文件。
+- **会话媒体**：资产索引列出会话引用的图片/视频/音频/文档；内容由 OpenCode 原生 API 提供，经网关管理员鉴权、Basic 注入后访问。
 - **网关加固**：`/__gateway/health` 公开；`about/diagnostics/restart/settings-*` 需管理员；`restart` 与设置写接口校验同源；`gateway.log` 5MB 轮转；上游子进程剔除 `TRIM_*`/`wizard_*`；`closeAllConnections()` 优雅关闭。
 - **无静态 UI 产物**：FPK 内仅 `server/opencode`、`server/gateway-proxy.mjs`、元数据；不再有 `server/ui`。
 
@@ -229,7 +231,7 @@ flowchart LR
 ```
 
 版本与基线：
-- FPK 版本独立三段式（当前 `2.0.2`；2.0.0 同源凭据、2.0.1 设置跨地址保存修复）；上游基线 `2.6.1` 写入 manifest desc/changelog/`server/BASELINE`/`docs/upstream-baseline.json`；
+- FPK 版本独立三段式（当前 `2.0.3`；2.0.0 同源凭据、2.0.1 设置跨地址保存修复、2.0.3 会话媒体实验开关）；上游基线 `2.6.1` 写入 manifest desc/changelog/`server/BASELINE`/`docs/upstream-baseline.json`；
 - 每次构建/签名校验二进制 SHA256 与基线一致；包内写入 `server/UPSTREAM-INFO.json`；
 - `--nosign` 仅本地调试；上架必须开发者证书签名；
 - 仓库不保留 269MB 重复二进制；`build-fpk.sh` 在缺少时从 `sign-build/apps/` 引导；`sign.sh` 从仓库构建产物刷新签名输入。

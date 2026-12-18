@@ -9,11 +9,11 @@
 | --- | --- | --- |
 | OpenCode CLI/Server 二进制 | 上游 Release | **原样使用**；同时校验官方归档 SHA256、二进制 SHA256 与版本；不解包改二进制、不 strip、不打补丁 |
 | OpenCode Web UI（2.6.1 起 Rune/Wasm） | 上游二进制内置 | **由 `opencode serve` 原样提供**；网关按 `/app/opencode-fnos` 前缀反代；不再构建/打包静态 UI、不修改 UI 文件 |
-| OpenCode 运行时配置 | 上游支持的 env/config | 仅使用上游支持的变量（`OPENCODE_PASSWORD`、XDG 目录、`TMPDIR`、`OPENCODE_DISABLE_AUTOUPDATE`、`update:"disable"` 等）；权限/模型配置由用户在应用内原生设置 |
+| OpenCode 运行时配置 | 上游支持的 env/config | 仅使用上游支持的变量（`OPENCODE_PASSWORD`、XDG 目录、`TMPDIR`、`OPENCODE_DISABLE_AUTOUPDATE`、`OPENCODE_CONFIG_CONTENT` 等）；`OPENCODE_CONFIG_CONTENT` 现为 `{"update":"disable","experimental":{"session_asset":true}}`：前者禁用自更新，后者为上游 2.6.1 支持的实验性会话资产索引开关（2.0.3 起默认启用，会话媒体面板需要）；权限/模型配置由用户在应用内原生设置 |
 | fnOS 适配层 | 本项目 | `gateway-proxy.mjs`、`cmd/*`、`manifest`、`wizard`、`i18n`、图标、打包/签名脚本 |
 | 设置同步适配脚本 | 本项目（响应注入） | 网关在**返回给浏览器的 HTML 响应**中注入同源脚本；上游二进制/UI 文件在磁盘与包内保持原样 |
 
-## 2. 当前基线与证据（v2.6.1 / FPK 2.0.2）
+## 2. 当前基线与证据（v2.6.1 / FPK 2.0.3）
 
 ```json
 {
@@ -56,7 +56,7 @@
 
 ## 4. 两个明确的“打包/适配例外”（需保持）
 
-1. **禁用自更新**：`OPENCODE_DISABLE_AUTOUPDATE=1` + `OPENCODE_CONFIG_CONTENT={"update":"disable"}` 是上游支持的运行时配置，用于防止包内二进制被自更新替换；不改代码。
+1. **运行时配置**：`OPENCODE_DISABLE_AUTOUPDATE=1` + `OPENCODE_CONFIG_CONTENT={"update":"disable","experimental":{"session_asset":true}}` 是上游支持的运行时配置；`update:"disable"` 防止包内二进制被自更新替换，`experimental.session_asset` 启用上游 2.6.1 默认关闭的会话资产索引（会话媒体面板需要，2.0.3 起）；不改代码/二进制/UI 文件。
 2. **适配脚本注入**（设置同步 + 同源凭据 shim，2.0.1 起）：网关在代理上游 HTML 响应时插入同源 `<script src=".../__gateway/ui-settings-bootstrap.js">`，用于界面设置的自动恢复/保存；该脚本同时在页面启动前包装 `window.fetch`，仅对**同源**请求强制 `credentials: "same-origin"`（上游 2.6.1 Rune UI 默认 `omit`，fnOS 统一网关依赖会话 Cookie 注入 `X-Trim-*`；跨源请求不修改，不读取/不转发 Cookie 值）。**上游二进制、源码、内置 UI 文件在磁盘与包内均不修改**；注入仅存在于网关返回的响应中（2.6.1 上游 HTML 无显式 `<head>` 时插入在 `<html …>` 之后，仍先于 `boot.js` 执行）。
 
 > 旧版（2.5.1）曾因静态 UI 子路径需要 `--base=/app/opencode-fnos/` 构建；2.6.1 起上游 UI 已内置且使用相对 URL，由网关统一前缀反代，**该例外已移除**。

@@ -1,5 +1,5 @@
 appname                    = opencode-fnos
-version                    = 2.0.2
+version                    = 2.0.3
 display_name               = ${common.displayName}
 desc                       = ${common.desc}
 changelog                  = ${common.changelog}

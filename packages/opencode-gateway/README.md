@@ -12,6 +12,7 @@ fnOS 统一网关适配层（单文件零依赖 ESM）。源文件：`gateway-pr
 | 上游 UI/API 反代 | 非本地路径（含 `/boot.js`、`app_bg.wasm`、`snippets/*`、`sw.js`、`/api/*`、WebSocket）统一反代到 `127.0.0.1:${port}`；保留上游 CSP/压缩/缓存头；HTML 强制 identity 便于注入，静态资源透传浏览器 `Accept-Encoding` |
 | 挂载路径 | `GET /app/opencode-fnos`（无尾斜杠）→ 308 重定向到 `/app/opencode-fnos/`，保证上游相对 URL（`boot.js` 等）正确解析 |
 | 设置同步桥 | 在**代理返回的 HTML 响应**中注入同源 `<script src="…/__gateway/ui-settings-bootstrap.js">`（不改磁盘/包内任何上游文件）；启动前从 NAS 按用户快照恢复 UI 偏好，运行中自动回写；`PUT /__gateway/ui-settings` 管理员 + 同源 + 合并写入；`/__gateway/ui-settings-bootstrap.js` 动态返回快照 |
+| 会话媒体实验开关（2.0.3） | 默认 `OPENCODE_CONFIG_CONTENT` 增加 `experimental.session_asset:true`，修复上游 2.6.1 会话媒体面板 `session_asset` 503；纯上游官方配置项 |
 | 设置写入同源校验（2.0.2） | fnOS 网关会改写 Host（`Host $host` 丢端口）；`PUT /__gateway/ui-settings`、`POST /__gateway/restart` 接受 `Sec-Fetch-Site: same-origin`、脚本的 `X-Fnos-Adapter` 头（跨源需 CORS 预检而网关不授权）、或 Origin/Referer 同源且 Referer 在应用前缀下；跨站/同站异源 403 并记录 WARN |
 | 同源凭据 shim（2.0.1） | 同一注入脚本在页面启动前包装 `window.fetch`：上游 2.6.1 Rune UI 的同源 API fetch 使用 `credentials: "omit"`，而 fnOS 统一网关依赖 NAS 会话 Cookie 注入 `X-Trim-*`；shim 仅对**同源**请求强制 `credentials: "same-origin"`（跨源请求保持原样），使网关会话生效；页面不读取/不转发 Cookie 内容 |
 | 同步范围 | `settings.v*`（含旧版裸键，供上游 2.6.x 迁移）、`opencode-color-scheme`、`opencode.global.dat:*`（排除 `server`、`tips.queue`、`prompt-history.v1`、`home.servers`、`plugin.*`、`command.catalog.*`、`rune.launch.*`）；不输入 `opencode.settings:*`、`opencode.window.*`、`opencode.tabs.live.*` |
@@ -33,7 +34,7 @@ fnOS 统一网关适配层（单文件零依赖 ESM）。源文件：`gateway-pr
 | `OPENCODE_PASSWORD_FILE` | 是 | 0600 密码文件 |
 | `OPENCODE_BIN` | 是 | `opencode` 二进制（2.6.1+） |
 | `TRIM_PKGVAR` / `TRIM_PKGTMP` | 是 | 日志/workspace/设置快照/tmp |
-| `GATEWAY_OPENCODE_CONFIG` | 否 | 覆盖 `OPENCODE_CONFIG_CONTENT`（默认仅 `{"update":"disable"}`） |
+| `GATEWAY_OPENCODE_CONFIG` | 否 | 覆盖 `OPENCODE_CONFIG_CONTENT`（默认 `{"update":"disable","experimental":{"session_asset":true}}`；2.0.3 起启用会话资产实验开关） |
 | `GATEWAY_AUTHORIZED_PATHS` | 否 | `:` 分隔的授权目录（用于诊断与 `PROJECT-PATHS.md`） |
 | `GATEWAY_DEV_BYPASS_ADMIN` | 否 | `1` 仅本地调试时跳过管理员校验 |
 | `GATEWAY_SSE_KEEPALIVE_MS` / `GATEWAY_MAX_RESTARTS` | 否 | 调参 |

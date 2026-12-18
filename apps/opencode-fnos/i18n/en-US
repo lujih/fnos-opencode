@@ -1,7 +1,7 @@
 [common]
 displayName="Fncode for OpenCode"
 desc="Free app. It does not include model access: bring your own model API key and pay your model provider directly; this app does not charge or resell model usage.<br /><br />A community-maintained native fnOS build of OpenCode: run an AI coding agent on your NAS and use its web UI through the fnOS unified gateway.<br /><br /><strong>Notes</strong><br />1. Unofficial package, not affiliated with or endorsed by Anomaly. OpenCode is a trademark of Anomaly.<br />2. The AI runs commands and reads/writes files within your authorized paths, and may send related content to the model provider you configure. Use only within the scope you intend.<br />3. Internet access is required for model providers. Listens on loopback only and is exposed through the fnOS gateway; permissions follow the native OpenCode model (sensitive actions are confirmed by OpenCode)."
-changelog="2.0.2: fix 2.0.1 settings sync across origins under the fnOS unified gateway. The gateway rewrites Host (dropping the port), so the previous same-origin check wrongly rejected settings saves (403); now Sec-Fetch-Site, adapter request header, and Referer are accepted, and a newer NAS snapshot overrides a stale local dirty flag. Settings sync is restored."
+changelog="2.0.3: fix the session media panel error (Cannot load session media; check the server session_asset setting) by starting OpenCode with the upstream-supported experimental.session_asset flag enabled (the session asset index, off by default in 2.6.1); includes the 2.0.2 settings cross-origin sync fix and previous updates."
 [entry]
 title="Fncode for OpenCode"
 desc="AI coding agent on your NAS"

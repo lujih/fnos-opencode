@@ -1,6 +1,6 @@
 # 开发与本地构建（Development）
 
-> 适用：OpenCode **2.6.1** / FPK **2.0.2**。2.6.1 起上游 Web UI（Rune/Wasm）内置于上游二进制，无需 Bun 或静态 UI 构建。
+> 适用：OpenCode **2.6.1** / FPK **2.0.3**。2.6.1 起上游 Web UI（Rune/Wasm）内置于上游二进制，无需 Bun 或静态 UI 构建。
 
 ## 1. 原则与边界
 
@@ -28,10 +28,10 @@ fnpack 下载地址：`https://static2.fnnas.com/fnpack/fnpack-1.3.3-linux-amd64
 # 2) 静态检查 + 组装 + 上游一致性门禁 + fnpack --nosign
 ./scripts/dev-check.sh
 ./scripts/build-fpk.sh
-# 产物：dist/opencode-fnos-x86-v2.0.2-oc-2.6.1-unsigned.fpk
+# 产物：dist/opencode-fnos-x86-v2.0.3-oc-2.6.1-unsigned.fpk
 
 # 3) 校验
-./scripts/verify-fpk.sh dist/opencode-fnos-x86-v2.0.2-oc-2.6.1-unsigned.fpk
+./scripts/verify-fpk.sh dist/opencode-fnos-x86-v2.0.3-oc-2.6.1-unsigned.fpk
 ```
 
 - 构建会生成 `apps/opencode-fnos/app/server/UPSTREAM-INFO.json`，校验二进制 SHA256 与 `docs/upstream-baseline.json` 一致；
@@ -43,7 +43,7 @@ fnpack 下载地址：`https://static2.fnnas.com/fnpack/fnpack-1.3.3-linux-amd64
 ```bash
 ./scripts/build-fpk.sh          # 确保仓库内 app/server/opencode 为 2.6.1
 bash sign-build/sign.sh /path/to/developer.key
-# 产出 sign-build/opencode-fnos-x86-v2.0.2-oc-2.6.1-signed.fpk
+# 产出 sign-build/opencode-fnos-x86-v2.0.3-oc-2.6.1-signed.fpk
 ```
 
 ## 4. 脚本一览
@@ -76,7 +76,7 @@ env -i PATH=/var/apps/nodejs_v24/target/bin:/usr/local/bin:/usr/bin:/bin \
   HOME=$T/home TMPDIR=$T/tmp \
   GATEWAY_SOCKET=$T/target/app.sock GATEWAY_PREFIX=/app/opencode-fnos GATEWAY_DEBUG_TCP=8117 \
   OPENCODE_UPSTREAM=127.0.0.1:4332 OPENCODE_PASSWORD_FILE=$T/etc/pwd \
-  OPENCODE_BIN=$T/target/opencode OPENCODE_UPSTREAM_VERSION=2.6.1 GATEWAY_VERSION=2.0.2 \
+  OPENCODE_BIN=$T/target/opencode OPENCODE_UPSTREAM_VERSION=2.6.1 GATEWAY_VERSION=2.0.3 \
   TRIM_PKGVAR=$T/data TRIM_PKGTMP=$T/tmp \
   XDG_CONFIG_HOME=$T/.config XDG_DATA_HOME=$T/.local/share XDG_STATE_HOME=$T/.state XDG_CACHE_HOME=$T/.cache \
   nohup /var/apps/nodejs_v24/target/bin/node $T/target/gateway-proxy.mjs > $T/gw.out 2>&1 &
@@ -108,6 +108,11 @@ curl -s -H 'X-Trim-Isadmin: true' http://127.0.0.1:8117/app/opencode-fnos/ | gre
 - 浏览器用两个不同 origin（如 `http://127.0.0.1:8130` 与 `http://localhost:8130`）打开；在 A 切换设置，网关日志应出现 `ui settings saved`，`PKGVAR/settings/ui-<uid>.json` 生成；在 B 打开应 `window.__FNOS_UI_SYNC__.applied === true` 且偏好一致；
 - 直接向 `PUT /__gateway/ui-settings` 发送 `Origin: http://evil.example` + `Sec-Fetch-Site: cross-site` 应 403；发送 `Origin`/`Host` 不同但带 `X-Fnos-Adapter: ui-sync`（脚本会带）应 200；无 Origin 的 CLI 管理员请求应 200；跨站请求会记录 `cross-origin ui-settings rejected` WARN；
 - 遗留 dirty 老数据：预置 `fnos.ui-sync.meta={"dirty":true,"dirtyAt":0}` + 旧 `settings.v3`，存在更新的 NAS 快照时，加载应 `applied=true` 并以快照为准。
+
+**会话媒体 / session_asset（2.0.3，必须回归）**：网关启动上游时默认注入 `OPENCODE_CONFIG_CONTENT={"update":"disable","experimental":{"session_asset":true}}`。
+- 本地 API 验证：`POST /api/session` 创建会话后 `GET /api/experimental/session/<id>/asset` 应返回 200（未启用时为 503 “Session assets are off. Turn on the session_asset flag.”）；
+- 网关验证（2.0.3）：上面同一请求经 `/app/opencode-fnos` 返回 200；子进程环境中的 `OPENCODE_CONFIG_CONTENT` 包含 `experimental.session_asset=true`；
+- 浏览器 UI 验证：含图片/视频/音频/文档的会话打开右侧 Media 面板应能列出媒体；若面板仍空，确认会话有媒体，并可按需在 设置 → 实验 中开启“时间线中的媒体”。
 
 ## 6. 代码地图
 
@@ -142,3 +147,4 @@ docs/                                         # 架构/状态/安全/设置/验�
 | 中文文件名 500 | 是否旧网关；当前路径已按段 percent-encode |
 | 设置未恢复 / 两个网址各管各的 | 2.0.1 已知问题（Host 改写导致保存 403）；升级 2.0.2。仍复现时看 gateway.log 的 `cross-origin ui-settings rejected` 记录与 `/__gateway/diagnostics` 的 `settingsSync` 快照；确认修改等待 >1.5s；窗口/标签状态不参与同步；见 SETTINGS-PERSISTENCE.md |
 | 读不到 `/vol1` | 授权目录/重启/diagnostics `authorizedDirectories.readable` |
+| 会话媒体面板报 `session_asset` / 无法加载会话媒体 | OpenCode 2.6.1 会话资产索引默认关闭；升级 2.0.3（启动配置已启用 `experimental.session_asset`）；可用 `GET /api/experimental/session/<id>/asset` 验证 200；时间线媒体显示另需 设置 → 实验 → 时间线中的媒体 |

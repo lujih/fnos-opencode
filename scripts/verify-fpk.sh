@@ -41,7 +41,7 @@ PY
 python3 - "$TMP/server/gateway-proxy.mjs" <<'PY'
 import sys
 s=open(sys.argv[1],encoding='utf-8').read()
-for feature in ("ui-settings-bootstrap","injectSettingsSync","upstream-bundled","FNOS_UI_CREDENTIAL_SHIM","x-fnos-adapter"):
+for feature in ("ui-settings-bootstrap","injectSettingsSync","upstream-bundled","FNOS_UI_CREDENTIAL_SHIM","x-fnos-adapter","session_asset"):
     assert feature in s, f"gateway missing expected feature: {feature}"
 assert "OPENCODE_UI_DIR" not in s, "gateway still expects static UI directory"
 print("[verify] gateway proxy ok (upstream UI proxy + credential shim + settings sync/CSRF adapter)")

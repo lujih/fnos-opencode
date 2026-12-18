@@ -1043,8 +1043,11 @@ writePathGuide()
 function buildConfigContent() {
   if (env.GATEWAY_OPENCODE_CONFIG) return env.GATEWAY_OPENCODE_CONFIG
   // 模型/Provider/权限全部使用 opencode 原生能力（在应用内配置）。
-  // 仅禁用自更新，避免包内二进制被上游升级替换而破坏 FPK 管理。
-  return JSON.stringify({ update: "disable" }, null, 2)
+  // 1) 禁用自更新，避免包内二进制被上游升级替换而破坏 FPK 管理。
+  // 2) 启用上游 session_asset 实验开关（2.0.3）：2.6.1 的会话媒体面板/会话资产索引
+  //    默认关闭，未开启时 /api/experimental/session/:id/asset 返回 503（“无法加载会话媒体”）。
+  //    通过上游支持的 OPENCODE_CONFIG_CONTENT 配置启用，不修改上游文件。
+  return JSON.stringify({ update: "disable", experimental: { session_asset: true } }, null, 2)
 }
 
 const CONFIG_CONTENT = buildConfigContent()

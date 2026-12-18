@@ -3,6 +3,15 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.6.1**。
 完整技术细节见 `docs/` 与 git 历史；历史逐版本验证记录已合并到 [docs/VALIDATION.md](docs/VALIDATION.md)。
 
+## [2.0.3] - 2026-12-18
+
+### Fixed
+- **会话媒体面板报“无法加载会话媒体 … session_asset 设置”（2.0.2 真机问题）**：上游 OpenCode 2.6.1 的会话资产接口（`GET /api/experimental/session/:id/asset`）受实验开关 `session_asset` 控制，正式版默认关闭并返回 503 `Session assets are off. Turn on the session_asset flag.`；本应用启动上游时的 `OPENCODE_CONFIG_CONTENT` 之前只含 `update:"disable"`。
+  - 2.0.3 起默认配置改为 `{"update":"disable","experimental":{"session_asset":true}}`（使用上游支持配置项，不改上游代码/二进制/UI）；
+  - 启用后会话资产 API 由 503 → 200；Media 面板可加载会话媒体（如要在时间线直接展示媒体，可在应用内 设置 → 实验 → 时间线中的媒体 开启）；
+  - 本地验证：直接上游默认 503 / 开启后 200；经 2.0.3 网关同为 200；子进程环境包含该配置；`verify-fpk.sh`/`sign.sh` 特性检查增加 `session_asset`。
+- 同期确认 2.0.2 真机修复：gateway.log 出现 `ui settings saved`（UID 1000，8 键），设置跨访问地址同步已写入 NAS 快照。
+
 ## [2.0.2] - 2026-12-18
 
 ### Fixed
@@ -24,6 +33,7 @@
 ### Changed
 - 文档/审核材料更新为 2.0.1；未修改上游 OpenCode 源码/二进制/内置 UI。
 
+[2.0.3]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.3
 [2.0.2]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.2
 [2.0.1]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.1
 
