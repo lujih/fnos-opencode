@@ -1,6 +1,6 @@
 # 飞牛适配层审查与优化
 
-> 最新：**v2.0.1 / OpenCode 2.6.1**（含同源凭据 shim）审查见 §8；§7 为 v2.0.0 记录；§1–§6 为 v1.0.17–v1.0.20 历史审查记录。
+> 最新：**v2.0.2 / OpenCode 2.6.1**（设置同步 CSRF/Host 修复）审查见 §9；§8 为 v2.0.1、§7 为 v2.0.0 记录；§1–§6 为 v1.0.17–v1.0.20 历史审查记录。
 
 > 范围：`gateway-proxy.mjs`、`cmd/*`、打包/签名脚本、manifest/wizard/i18n；**不涉及上游 OpenCode 代码/二进制**（见 `UPSTREAM-INTEGRITY.md`）。
 
@@ -125,3 +125,36 @@
 ### 结论
 
 2.0.1 修复真实 fnOS 统一网关下的 API 鉴权路径；仍不改上游文件，仅扩展响应注入适配脚本（同源凭据 shim）。可签名提交；上线前需真机复验。
+
+
+## 9. v2.0.2：fnOS 网关 Host 改写导致设置保存被误拒（当前）
+
+### 问题
+
+- 真机 2.0.1：在 IPv6 直连地址改偏好设置后，同地址可持久化，但 HTTPS FN Connect 地址不同步；`gateway.log` 无 `ui settings saved`，`PKGVAR/settings` 目录不存在（设置从未保存到 NAS）；
+- 根因：fnOS nginx 对 `/app/` 设置 `Host $host`（去掉端口），`trim_http_cgi` 还可能进一步改写 Host；2.0.1 的 `isSameOriginRequest` 直接比较 `Origin.host` 与 `Host`，IPv6 直连 Origin 带 `:5666` → 403；每个 origin 只剩浏览器 localStorage。
+
+### 修复（不修改上游）
+
+- `isSameOriginRequest`：接受 `Sec-Fetch-Site: same-origin`（浏览器不可伪造）、注入脚本的 `X-Fnos-Adapter: ui-sync|ui-restart` 头（跨源需 CORS 预检而网关不授权）、或 Origin 与 Referer 同源且 Referer 在应用前缀下；跨站/同站异源仍 403 并记 WARN（origin/host/site/adapter）；
+- 注入脚本：保存请求带 `X-Fnos-Adapter: ui-sync`；`pagehide` 用带自定义头的 fetch keepalive（弃用 sendBeacon）；恢复页重启带 `X-Fnos-Adapter: ui-restart`；保存失败输出 console warn；
+- 冲突：meta 增加 `dirtyAt`；若 NAS 快照 `savedAt` 晚于本地 `dirtyAt`，采用 NAS 快照（旧版多地址遗留 dirty 不再互相覆盖）；较新本地修改仍优先上传；
+- 版本 2.0.2；`sign.sh`/`verify-fpk.sh` 增加 `x-fnos-adapter` 检查。
+
+### 验证
+
+| 项 | 结果 |
+| --- | --- |
+| 模拟 fnOS 网关（仅 Cookie 时注入 `X-Trim-*`；Host 去端口） | 无适配器头且 Host 去端口 → 403；2.0.2 脚本请求（带 `X-Fnos-Adapter`）→ 200，`ui settings saved`，生成 `settings/ui-1000.json` |
+| `X-Fnos-Adapter`（无 Sec-Fetch-Site、Host 去端口） | 200（自定义头被转发；跨源预检不授权） |
+| Host 去端口 + 应用前缀 Referer、无自定义头 | 200 |
+| 跨站 `Origin: http://evil.example` + `Sec-Fetch-Site: cross-site` | 403，WARN 记录 |
+| 同站异源（不同端口）+ `Sec-Fetch-Site: same-site` | 403 |
+| 双 origin（`127.0.0.1:8130` / `localhost:8130`） | A 切换自动接受=开、显示智能体=关 → 快照含 `settings.v3`/`rune.settings`；B 打开 `applied=true`，开关一致 |
+| 旧版遗留 `dirty=true, dirtyAt=0` + 旧 `settings.v3` | 打开后 `applied=true`，采用较新 NAS 快照（自动接受=开） |
+| 包 | 130,538,239 B；SHA256 `f099f2b36e844ce40cf70293c6df7e0f5cc3dd60abfd521d5e97efc662a70444`；`dev-check`/`verify-upstream-integrity`/`verify-fpk` 通过 |
+| 未完成 | 真机安装 2.0.2 复验（先原地址打开 2–3 秒再换地址）、签名、商店上传 |
+
+### 结论
+
+2.0.2 修复 fnOS 统一网关 Host 改写造成的设置保存 403；仍不改上游文件，仅适配脚本与网关同源校验；可签名提交。

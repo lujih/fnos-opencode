@@ -1,6 +1,6 @@
-# 上架提交材料包（v2.0.1 / OpenCode 2.6.1）
+# 上架提交材料包（v2.0.2 / OpenCode 2.6.1）
 
-> 状态：v1.0.0 已通过审核；**本轮为 v2.0.1 更新提交**。v2.0.0 已在真机安装后暴露“无法连接到 OpenCode … 没有响应”问题（上游 2.6.1 UI 同源 API 请求不带 Cookie，fnOS 统一网关未注入身份头）；2.0.1 已修复并验证。签名包由维护者 Root 执行 `sign-build/sign.sh` 后生成（预期 `sign-build/opencode-fnos-x86-v2.0.1-oc-2.6.1-signed.fpk`），上传前核对文件名/版本/SHA256。
+> 状态：v1.0.0 已通过审核；**本轮为 v2.0.2 更新提交**。真机先后暴露：2.0.0 “无法连接到 OpenCode”（同源 API fetch 不带 Cookie）；2.0.1 在 fnOS 统一网关下设置无法跨访问地址同步（网关改写 Host 导致保存被误拒 403）。**2.0.2 修复并已验证**。签名包由维护者 Root 执行 `sign-build/sign.sh` 生成（预期 `sign-build/opencode-fnos-x86-v2.0.2-oc-2.6.1-signed.fpk`）。
 > 关联：[PRIVACY.md](PRIVACY.md)、[SECURITY.md](SECURITY.md)、[AUTHORIZED-DIRECTORIES.md](AUTHORIZED-DIRECTORIES.md)、[SETTINGS-PERSISTENCE.md](SETTINGS-PERSISTENCE.md)、[UPSTREAM-INTEGRITY.md](UPSTREAM-INTEGRITY.md)、[VALIDATION.md](VALIDATION.md)
 
 ---
@@ -11,17 +11,17 @@
 | --- | --- |
 | 应用名（注册包名） | `opencode-fnos` |
 | 显示名 | `Fncode for OpenCode` |
-| 本次版本 | **2.0.1**（三段式；2.0.0 的 fnOS 网关同源凭据修复） |
+| 本次版本 | **2.0.2**（修复 fnOS 统一网关下设置跨地址同步） |
 | 平台 | x86 |
 | 运行基线 | OpenCode **2.6.1**（二进制 SHA256 `25c545e4…`；官方归档 SHA256 `90802c57…`） |
-| **签字包（本次提交）** | 预期 `sign-build/opencode-fnos-x86-v2.0.1-oc-2.6.1-signed.fpk`（Root 运行 `sign-build/sign.sh` 生成） |
-| unsigned 包 | `dist/opencode-fnos-x86-v2.0.1-oc-2.6.1-unsigned.fpk`；**130,532,941 B**；SHA256 `d84985ae1c874136ccfbc94eece64a9797e0acee34c4143ab7655a96b3ff695a` |
+| **签字包（本次提交）** | 预期 `sign-build/opencode-fnos-x86-v2.0.2-oc-2.6.1-signed.fpk`（Root 运行 `sign-build/sign.sh` 生成） |
+| unsigned 包 | `dist/opencode-fnos-x86-v2.0.2-oc-2.6.1-unsigned.fpk`；**130,538,239 B**；SHA256 `f099f2b36e844ce40cf70293c6df7e0f5cc3dd60abfd521d5e97efc662a70444` |
 | 体积 | ~124.5 MiB（无静态 UI；v1.0.20 约 177 MiB）；signed 约 +7 KB |
 | 依赖 | `nodejs_v24`（网关）；git/python 为可选自适应，不声明依赖 |
 | 上游一致性 | 上游二进制/内置 Rune UI 未修改；包内无 `server/ui`（见 [UPSTREAM-INTEGRITY.md](UPSTREAM-INTEGRITY.md)） |
 | 浏览器要求 | 上游 Rune Web UI 需要 Wasm JSPI：Chrome/Edge 137+、Firefox 153+、Safari 27+（iPhone/iPad 需 iOS 27+） |
 
-**上传步骤**：开发者中心 → 应用 `opencode-fnos` → 上传 `sign-build/opencode-fnos-x86-v2.0.1-oc-2.6.1-signed.fpk` → 等待解析（确认版本 2.0.1、x86、签名通过）。
+**上传步骤**：开发者中心 → 应用 `opencode-fnos` → 上传 `sign-build/opencode-fnos-x86-v2.0.2-oc-2.6.1-signed.fpk` → 等待解析（确认版本 2.0.2、x86、签名通过）。
 
 如需重新签名（Root 终端）：
 
@@ -36,21 +36,22 @@ bash /vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode/sig
 | 字段 | 填写内容 |
 | --- | --- |
 | 应用名称 | `Fncode for OpenCode` |
-| 版本号 | `2.0.1` |
+| 版本号 | `2.0.2` |
 | 上架类型 | 更新版本 |
 | 开发者 / 发布者 | 与账号/manifest `maintainer`/`distributor` 一致 |
 | 平台 | `x86` |
-| fpk 文件 | 上述 v2.0.1 签名包 |
-| 更新说明 | `2.0.1：修复 2.0.0 在 fnOS 统一网关下“无法连接到 OpenCode/没有响应”；同步 OpenCode 2.6.1、内置 Rune UI、设置同步适配 2.6.x` |
+| fpk 文件 | 上述 v2.0.2 签名包 |
+| 更新说明 | `2.0.2：修复设置跨地址不同步（fnOS 网关 Host 改写导致保存被误拒）；同步 OpenCode 2.6.1、内置 Rune UI、设置同步与迁移、2.0.1 同源凭据修复` |
 
 ### 备注（建议）
 
 ```
 社区维护的 fnOS 原生 OpenCode 打包版（非官方）。
-2.0.1 修复 2.0.0 在飞牛统一网关下的连接失败（同源 API 请求默认不带 Cookie）：适配脚本仅对同源请求强制携带同源凭据（跨源不变）。
-同步上游 OpenCode 2.6.1：Web UI（Rune）由上游二进制内置提供、网关按统一前缀反代；不改上游代码/二进制/内置 UI。
-统一网关接入、仅监听 127.0.0.1、无公网端口、非 root、权限遵循 OpenCode 原生模型（敏感操作交互确认）。
-应用免费，不含模型服务：用户需自备模型 API Key，费用由服务商收取。
+2.0.2 修复 2.0.1 设置跨访问地址不同步（fnOS 网关改写 Host，导致保存被误判跨站 403）：现通过 Sec-Fetch-Site/适配器请求头/Referer 校验正常写入，并让较新的 NAS 快照覆盖旧版遗留 dirty 标记。
+2.0.1 修复 2.0.0 的“无法连接到 OpenCode”（同源 API 请求默认不带 Cookie）。
+同步上游 OpenCode 2.6.1：Web UI（Rune）由上游二进制内置提供、网关按前缀反代；不改上游代码/二进制/内置 UI。
+统一网关接入、仅监听 127.0.0.1、无公网端口、非 root、权限遵循 OpenCode 原生模型。
+应用免费，不含模型服务：用户需自备 Key，费用由服务商收取。
 审核验证无需 Key：应用启动、统一网关访问、界面加载、应用设置、授权目录、诊断页、设置同步；AI 对话需自备 Key。
 需支持 Wasm JSPI 的现代浏览器（Chrome/Edge 137+、Firefox 153+、Safari 27+；iPhone/iPad 需 iOS 27+）。
 ```
@@ -65,11 +66,11 @@ bash /vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode/sig
 > 社区维护的 fnOS 原生 OpenCode 打包版：在 NAS 上运行 AI 编码代理，通过统一网关访问 Web 界面。
 > 说明：1）非官方应用，与 Anomaly 无隶属或背书关系；OpenCode 商标归 Anomaly 所有；2）AI 会按授权执行命令、读写文件，并可能把相关内容发送给你配置的模型服务商；3）需要外网访问模型服务；默认仅监听本机、通过统一网关访问；权限遵循 OpenCode 原生模型。
 
-> 商店详情页/客服说明建议补充浏览器要求（Chrome/Edge 137+、Firefox 153+、Safari 27+、iOS 27+）及“2.0.0 连接问题请升级 2.0.1”。
+> 商店详情页/客服说明建议补充：2.0.0 连接问题请升级 2.0.2；设置跨地址不同步请升级 2.0.2 并在原地址打开 2–3 秒；浏览器要求（Chrome/Edge 137+、Firefox 153+、Safari 27+、iOS 27+）。
 
 ### 本次更新说明（manifest changelog）
 
-> 2.0.1：修复 2.0.0 在飞牛统一网关下界面无法连接（上游 2.6.1 同源请求默认不带 Cookie）：适配脚本仅对同源请求强制携带同源凭据（跨源不变）；含 2.0.0 全部更新（OpenCode 2.6.1、内置 Rune UI 反代、设置同步与迁移）。
+> 2.0.2：修复 2.0.1 在 fnOS 统一网关下界面设置无法跨地址同步：网关会改写 Host（端口被去掉），旧同源校验误将正常保存判为跨站（403）；现改用 Sec-Fetch-Site/适配器请求头/Referer 校验，并让较新 NAS 快照覆盖旧版遗留 dirty 标记；设置同步恢复。
 
 ### 非官方声明与费用声明
 
@@ -81,18 +82,18 @@ bash /vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode/sig
 
 ## 4. 审核说明（≤500 字，直接复制）
 
-### 4.1 完整版（488 字，含标点）
+### 4.1 完整版（465 字，含标点）
 
 ```
-【更新内容】2.0.1：修复 2.0.0 在飞牛统一网关下打开后提示“无法连接到 OpenCode / 没有响应”——上游 2.6.1 同源 API 请求默认不带 Cookie，fnOS 统一网关因此未注入会话身份头；适配层注入脚本现仅对同源请求强制携带同源凭据（跨源不变），修复连接与终端/API 调用。其余同 2.0.0：同步上游 OpenCode 2.6.1、内置 Rune Web UI 由网关反代（无静态界面，包体约 124.5 MiB）、设置自动同步与旧版迁移；含此前全部修复（应用中心误报、中文文件名 500、端口升级保留、本机运行时自适应、适配层加固）。
-【验证】升级后经统一网关打开界面正常；会话/设置/终端可用；修改设置换地址/清缓存自动恢复；旧设置迁移成功。需支持 WebAssembly JSPI 的现代浏览器（Chrome/Edge 137+、Firefox 153+、Safari 27+）。
-【安全】非 root、仅 127.0.0.1、统一网关、仅管理员；授权目录/ACL 约束；OpenCode 代码/二进制/内置 UI 与上游一致，未修改。
+【更新说明】2.0.2：修复 2.0.1 设置跨地址不同步——fnOS 网关会改写 Host（端口丢失），旧同源校验误将保存判为跨站（403），设置未写入 NAS；现改用 Sec-Fetch-Site、适配器请求头与 Referer 校验，并让较新的 NAS 快照覆盖旧版遗留 dirty 标记。升级后请先在要保留设置的地址打开 2–3 秒，再打开另一地址。含此前全部更新：同步 OpenCode 2.6.1、内置 Rune UI 反代（无静态 UI、约 124.5 MiB）、设置同步与旧版迁移、2.0.1 同源凭据修复（2.0.0 无法连接）。
+【验证】升级后经统一网关打开，会话/设置/终端可用；在地址 A 改设置→地址 B 自动同步；旧设置迁移成功。需支持 Wasm JSPI 的现代浏览器（Chrome/Edge 137+、Firefox 153+、Safari 27+）。
+【安全】非 root、仅 127.0.0.1、统一网关、仅管理员；授权目录/ACL；上游代码/二进制/内置 UI 未改；跨站写入拒绝并记录日志。
 ```
 
-### 4.2 极简版（352 字）
+### 4.2 极简版（325 字）
 
 ```
-【更新说明】2.0.1：修复 2.0.0 在 fnOS 统一网关下“无法连接到 OpenCode/没有响应”：上游 2.6.1 同源 API 请求默认不带 Cookie，网关未注入会话身份头；适配脚本现仅对同源请求强制携带同源凭据（跨源不变）。含 2.0.0 全部内容：同步 OpenCode 2.6.1、内置 Rune UI 反代（无静态 UI、包体更小）、设置自动同步与旧版迁移、此前修复。验证：升级后经统一网关打开，会话/终端/设置正常，设置跨地址自动恢复、旧设置迁移成功；需现代浏览器（Chrome/Edge 137+、Firefox 153+、Safari 27+）。安全：非 root、仅 127.0.0.1、统一网关、仅管理员；授权目录/ACL 约束；上游代码/二进制/内置 UI 未修改。
+【更新说明】2.0.2：修复 2.0.1 设置跨地址不同步（fnOS 网关改写 Host 导致保存被误拒 403）；改用 Sec-Fetch-Site/适配器头/Referer 校验，并让较新 NAS 快照覆盖旧 dirty 标记；升级后先在要保留设置的地址打开 2–3 秒。含此前全部更新（OpenCode 2.6.1、内置 Rune UI、设置同步与迁移、2.0.1 同源凭据修复）。验证：地址 A 改设置→地址 B 自动同步；需支持 Wasm JSPI 的现代浏览器（Chrome/Edge 137+、Firefox 153+、Safari 27+）。安全：非 root、仅 127.0.0.1、统一网关、仅管理员；授权目录/ACL；上游未改。
 ```
 
 ### 4.3 首次安装审核说明（v1.0.0 历史沿用）
@@ -111,12 +112,12 @@ bash /vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode/sig
 | --- | --- | --- |
 | 1 | root 应用无法上架 | `config/privilege`: `run-as=package`；进程属主 `opencode-fnos` |
 | 2 | 鉴权优先统一网关、不监听公网端口 | `app/ui/config`: iframe + gatewayPrefix `/app/opencode-fnos` + gatewaySocket；`checkport=false`；upstream 仅 `127.0.0.1:PORT`；网关仅 Unix Socket；UI/API/WS 均经统一网关反代 |
-| 3 | platform 与提交前自测一致 | `platform=x86`；fnOS 1.2.1202 x86；2.0.0 真机安装、2.0.1 待真机复验/解析 |
+| 3 | platform 与提交前自测一致 | `platform=x86`；fnOS 1.2.1202 x86；2.0.0/2.0.1 真机安装并定位问题、2.0.2 待真机复验/解析 |
 | 4 | 文件读写路径安全 | 网关路径解码+normalize+拒绝 `..`、转发前 percent-encode；OpenCode 原生权限（敏感操作确认）+ fnOS 授权目录/ACL；`docs/AUTHORIZED-DIRECTORIES.md` |
 | 5 | 付费内容首行声明 | desc 第一句：免费/不含模型服务/需自备 Key/第三方收费；表单备注与审核说明同步 |
-| 6 | 版本号三段式 + 更新升版 | manifest `2.0.1`；2.0.0→2.0.1 修复升版 |
+| 6 | 版本号三段式 + 更新升版 | manifest `2.0.2`；2.0.1→2.0.2 修复升版 |
 | 7 | 名称不得以「飞牛」开头 | 显示名 `Fncode for OpenCode`；非官方声明五处 |
-| 非 7 条 | 介绍/截图/更新说明一致；依赖/配置错误可预期；签名包真机复验；只暴露必要能力 | 截图用最终 v2.0.1 签名包真机拍摄；新 UI 需现代浏览器（JSPI）在介绍与审核说明明示；未配 Key 时 UI 正常且不请求模型；网关仅暴露反代路径与管理员本地接口；同源凭据 shim 仅影响同源请求 |
+| 非 7 条 | 介绍/截图/更新说明一致；依赖/配置错误可预期；签名包真机复验；只暴露必要能力 | 截图用最终 v2.0.2 签名包真机拍摄；新 UI 需现代浏览器（JSPI）明示；未配 Key 时 UI 正常且不请求模型；网关仅暴露反代路径与管理员本地接口；设置写入通过 Sec-Fetch-Site/适配器头/Referer 校验，跨站拒绝 |
 
 ---
 
@@ -128,20 +129,20 @@ bash /vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode/sig
 | 2 | 会话对话 | 显示模型名与流式回复；**不得出现 API Key、密码、个人目录/隐私内容** |
 | 3 | 终端或文件树 | 展示 PTY/项目文件能力；路径用示例目录（如 workspace），不要暴露个人路径 |
 | 4 | 应用设置（授权目录） | 展示授权目录与说明（端口/模型不在向导中）；目录名可打码 |
-| 附 | 应用详情页截图 | 应用中心 → 本应用详情页（应用名/版本 2.0.1/平台可见） |
+| 附 | 应用详情页截图 | 应用中心 → 本应用详情页（应用名/版本 2.0.2/平台可见） |
 
-> 截图必须用**最终 v2.0.1 签名包**在真机拍摄；旧版静态 UI 截图不再适用。**注意：必须使用 v2.0.1 安装包**（2.0.0 的新 UI 会显示“无法连接到 OpenCode”错误页）。
+> 截图必须用**最终 v2.0.2 签名包**在真机拍摄（2.0.0/2.0.1 有已知问题，勿用旧包）。
 
 ---
 
 ## 7. 提交流程
 
-1. 维护者 Root 运行 `sign-build/sign.sh`，确认生成 `opencode-fnos-x86-v2.0.1-oc-2.6.1-signed.fpk` 且 `verify-fpk.sh` 通过；
-2. 开发者中心 → 应用 `opencode-fnos` → 上传 v2.0.1 签名包 → 等待解析（确认版本 2.0.1、x86、签名通过）；
-3. 更新商店截图与更新说明；旧 2.0.0 版本如已上传/发布，标记被 2.0.1 替代（勿让用户停留在 2.0.0）；
+1. 维护者 Root 运行 `sign-build/sign.sh`，确认生成 `opencode-fnos-x86-v2.0.2-oc-2.6.1-signed.fpk` 且 `verify-fpk.sh` 通过；
+2. 开发者中心 → 应用 `opencode-fnos` → 上传 v2.0.2 签名包 → 等待解析（确认版本 2.0.2、x86、签名通过）；
+3. 更新商店截图与更新说明；旧 2.0.0/2.0.1 如已上传/发布，标记被 2.0.2 替代；
 4. 粘贴审核说明（§4.1 或 §4.2）→ 提交审核；
 5. 审核通过 → 待发布 → **发布上线**；
-6. 上线后真机（fnOS 桌面 + 支持的浏览器）复验：升级、UI 加载、API/WS、终端、设置同步、旧设置迁移、授权目录、中文文件。
+6. 上线后真机复验：升级、界面加载、API/WS、终端、**多地址设置同步**（先原地址打开 2–3 秒，再换地址）、旧设置迁移、授权目录、中文文件。
 
 ---
 

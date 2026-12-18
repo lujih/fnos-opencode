@@ -12,6 +12,7 @@ fnOS 统一网关适配层（单文件零依赖 ESM）。源文件：`gateway-pr
 | 上游 UI/API 反代 | 非本地路径（含 `/boot.js`、`app_bg.wasm`、`snippets/*`、`sw.js`、`/api/*`、WebSocket）统一反代到 `127.0.0.1:${port}`；保留上游 CSP/压缩/缓存头；HTML 强制 identity 便于注入，静态资源透传浏览器 `Accept-Encoding` |
 | 挂载路径 | `GET /app/opencode-fnos`（无尾斜杠）→ 308 重定向到 `/app/opencode-fnos/`，保证上游相对 URL（`boot.js` 等）正确解析 |
 | 设置同步桥 | 在**代理返回的 HTML 响应**中注入同源 `<script src="…/__gateway/ui-settings-bootstrap.js">`（不改磁盘/包内任何上游文件）；启动前从 NAS 按用户快照恢复 UI 偏好，运行中自动回写；`PUT /__gateway/ui-settings` 管理员 + 同源 + 合并写入；`/__gateway/ui-settings-bootstrap.js` 动态返回快照 |
+| 设置写入同源校验（2.0.2） | fnOS 网关会改写 Host（`Host $host` 丢端口）；`PUT /__gateway/ui-settings`、`POST /__gateway/restart` 接受 `Sec-Fetch-Site: same-origin`、脚本的 `X-Fnos-Adapter` 头（跨源需 CORS 预检而网关不授权）、或 Origin/Referer 同源且 Referer 在应用前缀下；跨站/同站异源 403 并记录 WARN |
 | 同源凭据 shim（2.0.1） | 同一注入脚本在页面启动前包装 `window.fetch`：上游 2.6.1 Rune UI 的同源 API fetch 使用 `credentials: "omit"`，而 fnOS 统一网关依赖 NAS 会话 Cookie 注入 `X-Trim-*`；shim 仅对**同源**请求强制 `credentials: "same-origin"`（跨源请求保持原样），使网关会话生效；页面不读取/不转发 Cookie 内容 |
 | 同步范围 | `settings.v*`（含旧版裸键，供上游 2.6.x 迁移）、`opencode-color-scheme`、`opencode.global.dat:*`（排除 `server`、`tips.queue`、`prompt-history.v1`、`home.servers`、`plugin.*`、`command.catalog.*`、`rune.launch.*`）；不输入 `opencode.settings:*`、`opencode.window.*`、`opencode.tabs.live.*` |
 | 认证 | 对上游所有请求（含 WS upgrade 与 UI 资源）注入 `Authorization: Basic base64("opencode:"+密码)`；浏览器不接触密码 |
@@ -59,4 +60,5 @@ curl -sI -H 'X-Trim-Isadmin: true' http://127.0.0.1:8096/app/opencode-fnos | gre
 - 经网关反代加载 Rune UI：`/app/opencode-fnos/` HTML 注入脚本、`boot.js`/`app_bg.wasm`/`snippets`/`sw.js` 正常，无控制台/CSP/资源错误；`app.js`/Wasm 正常启动；
 - 设置同步：`127.0.0.1` 写入 `opencode.global.dat:theme=dark` → 换 `localhost` 自动恢复且 `data-scheme=dark`；清空 localStorage 重载恢复；`settings.v3`（2.5.1 裸键）被上游迁移到 `opencode.global.dat:settings.v3` 并被同步；
 - 同源凭据 shim（2.0.1）：用“仅 Cookie 有效时注入 X-Trim-* 的模拟 fnOS 网关”实测——未加 shim 时 API fetch 全部无 Cookie → 401/403；加 shim 后 API/WebSocket 均带会话 Cookie、200 成功，UI 完整加载（`window.__FNOS_UI_CREDENTIAL_SHIM__=true`）；
+- 设置同源保存（2.0.2）：模拟 fnOS 网关（Cookie 门控 + **Host 去掉端口**）+ Chromium 160 + 双 origin（127.0.0.1 / localhost）：2.0.1 式请求保存 403；2.0.2 脚本带 `X-Fnos-Adapter` 保存 200、`ui settings saved`、快照生成；在 A 改「自动接受权限/显示智能体」→ B 打开 `applied=true` 且开关一致；旧 `dirty=true, dirtyAt=0` 被较新 NAS 快照覆盖；伪造跨站 Origin 403；同站异源 403；
 - 管理员/跨站校验、健康检查、中文文件名、回环监听等见 `docs/VALIDATION.md`。

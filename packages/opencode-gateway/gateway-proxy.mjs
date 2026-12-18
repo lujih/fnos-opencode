@@ -406,10 +406,35 @@ function headerValue(req, name) {
 function isSameOriginRequest(req) {
   const origin = headerValue(req, "origin")
   if (!origin) return true // non-browser/admin CLI (no Origin)
+  // fnOS unified gateway authenticates by cookie and may forward a rewritten Host
+  // (nginx sets Host $host, dropping the port; trim_http_cgi may rewrite it further).
+  // Browsers cannot forge Sec-Fetch-Site, so a same-origin value is authoritative.
+  const site = headerValue(req, "sec-fetch-site")
+  if (site === "same-origin") return true
+  if (site && site !== "same-origin") return false
+  // The adapter script sets this custom header. Cross-origin JS cannot attach it
+  // without a CORS preflight, which this gateway never grants.
+  const adapter = headerValue(req, "x-fnos-adapter")
+  if (adapter === "ui-sync" || adapter === "ui-restart") return true
+  // Fallback for proxies that forward neither Sec-Fetch-Site nor custom headers:
+  // browser-generated Origin/Referer must agree and the referrer must be our app page.
+  const referer = headerValue(req, "referer")
+  if (referer) {
+    try {
+      const o = new URL(origin)
+      const r = new URL(referer)
+      if (r.origin === o.origin && (r.pathname === PREFIX || r.pathname.startsWith(PREFIX + "/"))) return true
+    } catch {}
+  }
   const host = headerValue(req, "host")
   if (!host) return false
   try {
-    return new URL(origin).host === host
+    const o = new URL(origin)
+    const h = new URL(`http://${host}`)
+    if (o.hostname !== h.hostname) return false
+    // When Host carries an explicit port, require an exact match. A port-less Host
+    // (fnOS nginx $host) is accepted only via the browser-set checks above.
+    return Boolean(h.port) && o.port === h.port
   } catch {
     return false
   }
@@ -450,7 +475,7 @@ p{color:#666;margin:0 0 10px}button{border:0;border-radius:18px;background:#111;
 <script>
 document.getElementById('restart').onclick = async () => {
   const msg = document.getElementById('msg'); msg.textContent = '正在重启…';
-  try { const r = await fetch('${PREFIX}/__gateway/restart', { method: 'POST' });
+  try { const r = await fetch('${PREFIX}/__gateway/restart', { method: 'POST', headers: { 'x-fnos-adapter': 'ui-restart' } });
     const v = await r.json(); msg.textContent = r.ok ? '已触发重启，请稍候刷新。' : (v.message || '重启失败');
   } catch (e) { msg.textContent = '重启失败：' + e.message }
 }
@@ -649,9 +674,13 @@ function buildSettingsBootstrapScript(uid) {
   function readMeta() {
     try {
       var m = JSON.parse(localStorage.getItem(META_KEY) || "{}");
-      return { dirty: m.dirty === true, lastServerSavedAt: Number(m.lastServerSavedAt) || 0 };
+      return {
+        dirty: m.dirty === true,
+        dirtyAt: Number(m.dirtyAt) || 0,
+        lastServerSavedAt: Number(m.lastServerSavedAt) || 0
+      };
     } catch (e) {
-      return { dirty: false, lastServerSavedAt: 0 };
+      return { dirty: false, dirtyAt: 0, lastServerSavedAt: 0 };
     }
   }
 
@@ -662,6 +691,7 @@ function buildSettingsBootstrapScript(uid) {
   function markDirty() {
     var m = readMeta();
     m.dirty = true;
+    if (!m.dirtyAt) m.dirtyAt = Date.now();
     writeMeta(m);
   }
 
@@ -678,21 +708,14 @@ function buildSettingsBootstrapScript(uid) {
     if (Object.keys(values).length === 0 && lastServerStable !== "{}") { pending = false; return; }
     if (saving && !keepalive) { schedule(500); return; }
     var body = JSON.stringify({ values: values });
-    if (keepalive && navigator.sendBeacon) {
-      try {
-        var ok = navigator.sendBeacon(ENDPOINT, new Blob([body], { type: "application/json" }));
-        if (ok) {
-          lastServerStable = s;
-          pending = false;
-          var m = readMeta();
-          m.dirty = false;
-          writeMeta(m);
-          return;
-        }
-      } catch (e) {}
-    }
     saving = true;
-    fetch(ENDPOINT, { method: "PUT", headers: { "content-type": "application/json" }, body: body, credentials: "same-origin", keepalive: !!keepalive })
+    fetch(ENDPOINT, {
+      method: "PUT",
+      headers: { "content-type": "application/json", "x-fnos-adapter": "ui-sync" },
+      body: body,
+      credentials: "same-origin",
+      keepalive: !!keepalive
+    })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (j) {
         if (j && j.ok) {
@@ -700,11 +723,15 @@ function buildSettingsBootstrapScript(uid) {
           pending = false;
           var m = readMeta();
           m.dirty = false;
+          m.dirtyAt = 0;
           m.lastServerSavedAt = Number(j.savedAt) || 0;
           writeMeta(m);
         }
       })
-      .catch(function () { markDirty(); })
+      .catch(function (err) {
+        markDirty();
+        try { console.warn("[fnos-ui-sync] settings save failed:", err && err.message ? err.message : err); } catch (e) {}
+      })
       .then(function () { saving = false; if (pending) schedule(800); });
   }
 
@@ -713,7 +740,11 @@ function buildSettingsBootstrapScript(uid) {
   var meta = readMeta();
   var applied = false;
   var localInitiallyEmpty = Object.keys(collect()).length === 0;
-  if (SNAPSHOT && SNAPSHOT.values && (meta.dirty !== true || localInitiallyEmpty)) {
+  var serverSavedAt = SNAPSHOT ? Number(SNAPSHOT.savedAt) || 0 : 0;
+  // A newer server snapshot wins over a stale local dirty flag (e.g. earlier failed
+  // uploads on multiple origins). A local change made after the snapshot stays local.
+  var serverNewer = !!SNAPSHOT && serverSavedAt > (meta.dirtyAt || 0);
+  if (SNAPSHOT && SNAPSHOT.values && (meta.dirty !== true || localInitiallyEmpty || serverNewer)) {
     try {
       var existing = collect();
       Object.keys(existing).forEach(function (key) {
@@ -723,7 +754,8 @@ function buildSettingsBootstrapScript(uid) {
         if (isSyncKey(key) && typeof SNAPSHOT.values[key] === "string") localStorage.setItem(key, SNAPSHOT.values[key]);
       });
       meta.dirty = false;
-      meta.lastServerSavedAt = Number(SNAPSHOT.savedAt) || 0;
+      meta.dirtyAt = 0;
+      meta.lastServerSavedAt = serverSavedAt;
       writeMeta(meta);
       applied = true;
     } catch (e) {}
@@ -820,7 +852,10 @@ function handleLocalRoute(req, res, rel) {
     return res.end(body)
   }
   if (rel === "/__gateway/ui-settings" && (req.method === "PUT" || req.method === "POST")) {
-    if (!isSameOriginRequest(req)) return sendJson(res, 403, { error: "forbidden", message: "跨站请求被拒绝。" })
+    if (!isSameOriginRequest(req)) {
+      log("WARN", "cross-origin ui-settings rejected", { origin: headerValue(req, "origin"), host: headerValue(req, "host"), site: headerValue(req, "sec-fetch-site"), adapter: headerValue(req, "x-fnos-adapter") })
+      return sendJson(res, 403, { error: "forbidden", message: "跨站请求被拒绝。" })
+    }
     const uid = settingsUid(req)
     return readJsonBody(req, MAX_SETTINGS_BYTES)
       .then((body) => {
@@ -914,7 +949,10 @@ function handleLocalRoute(req, res, rel) {
     return sendJson(res, 200, { gateway: "ok", upstream: supervisor.state })
   }
   if (rel === "/__gateway/restart" && req.method === "POST") {
-    if (!isSameOriginRequest(req)) return sendJson(res, 403, { error: "forbidden", message: "跨站请求被拒绝。" })
+    if (!isSameOriginRequest(req)) {
+      log("WARN", "cross-origin restart rejected", { origin: headerValue(req, "origin"), host: headerValue(req, "host"), site: headerValue(req, "sec-fetch-site"), adapter: headerValue(req, "x-fnos-adapter") })
+      return sendJson(res, 403, { error: "forbidden", message: "跨站请求被拒绝。" })
+    }
     log("INFO", "restart requested by admin")
     supervisor.restart().catch((err) => log("ERROR", "restart failed", { error: String(err.message || err) }))
     return sendJson(res, 202, { ok: true, state: "restarting" })

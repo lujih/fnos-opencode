@@ -3,6 +3,16 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.6.1**。
 完整技术细节见 `docs/` 与 git 历史；历史逐版本验证记录已合并到 [docs/VALIDATION.md](docs/VALIDATION.md)。
 
+## [2.0.2] - 2026-12-18
+
+### Fixed
+- **设置跨访问地址不同步（2.0.1 真机问题）**：fnOS 统一网关的 nginx 对 `/app/` 使用 `proxy_set_header Host $host`（去掉端口），`trim_http_cgi` 还可能进一步改写 Host；2.0.1 的同源校验直接比较 `Origin.host` 与 `Host`，导致浏览器保存设置（`PUT /__gateway/ui-settings`）被误判为跨站请求返回 403。设置只留在浏览器本地，不同地址各存各的，且 NAS 快照从未创建（`settings/` 目录不存在、无 `ui settings saved` 日志）。
+  - `isSameOriginRequest` 现优先接受浏览器不可伪造的 `Sec-Fetch-Site: same-origin`，或注入脚本附带的 `X-Fnos-Adapter: ui-sync`/`ui-restart` 请求头（跨源需 CORS 预检，而网关不授权），或 `Origin` 与 `Referer` 同源且 `Referer` 位于应用前缀下；跨站/同站异源继续拒绝，并记录 `cross-origin ... rejected` WARN（含 origin/host/site/adapter，便于排障）。
+  - 注入脚本保存请求携带 `X-Fnos-Adapter: ui-sync`；`pagehide` 改用 fetch keepalive（不再用无法携带自定义头的 sendBeacon）；恢复页重启按钮携带 `X-Fnos-Adapter: ui-restart`。
+  - 快照冲突处理增强：`fnos.ui-sync.meta` 记录 `dirtyAt`；页面加载时若 NAS 快照 `savedAt` 晚于本地 `dirtyAt`，以较新的 NAS 快照为准（修复旧版多个地址遗留 `dirty=true` 互相覆盖旧设置）；本地较新修改仍优先上传。
+  - 保存失败时浏览器控制台输出 `[fnos-ui-sync] settings save failed: ...`。
+- `sign.sh` / `verify-fpk.sh` 特性检查增加 `x-fnos-adapter`。
+
 ## [2.0.1] - 2026-12-18
 
 ### Fixed
@@ -14,6 +24,7 @@
 ### Changed
 - 文档/审核材料更新为 2.0.1；未修改上游 OpenCode 源码/二进制/内置 UI。
 
+[2.0.2]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.2
 [2.0.1]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.1
 
 ## [2.0.0] - 2026-12-17

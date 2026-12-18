@@ -1,4 +1,4 @@
-# 验证记录（v2.0.1 / OpenCode 2.6.1，2026-12-18）
+# 验证记录（v2.0.2 / OpenCode 2.6.1，2026-12-18）
 
 > 环境：fnOS 1.2.1202 x86；Node 24（`/var/apps/nodejs_v24/target/bin/node`）；OpenCode 官方 2.6.1 二进制；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。旧版逐次记录已归档为 git 历史，本文件只保留当前版本有效证据。
 > 浏览器：Chromium 1259（Chrome for Testing 160，支持 Wasm JSPI），headless；经网关 `/app/opencode-fnos/` 访问。
@@ -22,11 +22,11 @@
 | --- | --- |
 | `scripts/dev-check.sh` | shell 语法、JSON、manifest、i18n 占位符、文档链接全部 OK |
 | `scripts/verify-upstream-integrity.sh` | `[integrity] OK: opencode 2.6.1 sha256=25c545e4… (upstream 2.6.1, archive 90802c57…, UI upstream-bundled via gateway proxy)` |
-| `scripts/build-fpk.sh` | 成功（`fnpack build --nosign`；不再有 UI 构建步骤）；产物 **130,532,941 B**（~124.5 MiB，低于 150 MiB 告警阈值） |
-| `scripts/verify-fpk.sh`（v2.0.1 unsigned） | 成员/体积/不含 `server/ui`/包内二进制 SHA256/`UPSTREAM-INFO.json`/网关特性全部通过 |
+| `scripts/build-fpk.sh` | 成功（`fnpack build --nosign`；不再有 UI 构建步骤）；产物 **130,538,239 B**（~124.5 MiB，低于 150 MiB 告警阈值） |
+| `scripts/verify-fpk.sh`（v2.0.2 unsigned） | 成员/体积/不含 `server/ui`/包内二进制 SHA256/`UPSTREAM-INFO.json`/网关特性全部通过 |
 | FPK 内容 | `apps/opencode-fnos/app/server/{opencode,gateway-proxy.mjs,UPSTREAM-INFO.json,BASELINE}`；无 `server/ui` |
-| unsigned 包 | `dist/opencode-fnos-x86-v2.0.1-oc-2.6.1-unsigned.fpk`，130,532,941 B，SHA256 `d84985ae1c874136ccfbc94eece64a9797e0acee34c4143ab7655a96b3ff695a` |
-| 签名包 | 待维护者 Root 执行 `sign-build/sign.sh` 生成（预期 `sign-build/opencode-fnos-x86-v2.0.1-oc-2.6.1-signed.fpk`） |
+| unsigned 包 | `dist/opencode-fnos-x86-v2.0.2-oc-2.6.1-unsigned.fpk`，130,538,239 B，SHA256 `f099f2b36e844ce40cf70293c6df7e0f5cc3dd60abfd521d5e97efc662a70444` |
+| 签名包 | 待维护者 Root 执行 `sign-build/sign.sh` 生成（预期 `sign-build/opencode-fnos-x86-v2.0.2-oc-2.6.1-signed.fpk`） |
 
 ## 3. 网关反代 2.6.1 内置 UI（Chromium 160 / headless）
 
@@ -122,3 +122,35 @@
 
 - 2.0.0 已在真机安装并复现该问题；
 - 2.0.1 已完成本地模拟 fnOS Cookie 门控网关验证，**尚待维护者签名后在真实 fnOS 应用中心安装/升级复验**。
+
+
+## 9. 2.0.1 真机问题：设置跨地址不同步与 2.0.2 修复（2026-12-18 中午）
+
+### 9.1 真机现象
+
+- 设备：fnOS 真机；版本 2.0.1（00:37 安装），网关/上游运行正常，UI 可打开；
+- 在 IPv6 直连地址 `http://[2409:...]:5666/app/opencode-fnos` 的「偏好设置」中修改“自动接受权限”“显示智能体”等，同地址刷新保留；
+- 打开 HTTPS FN Connect 地址（`https://csxzzorx.fnos.net/...`）时，两个开关为另一套值；两地址互不同步；
+- 安装侧网关日志无 `ui settings saved`，`/vol1/@appdata/opencode-fnos/settings` 不存在 —— 说明设置从未成功写入 NAS 快照。
+
+### 9.2 根因
+
+- 2.6.1 Rune UI 把偏好写入 `opencode.global.dat:settings.v3`、`opencode.global.dat:rune.settings`（本地浏览器测试已确认；切换「自动接受权限」会使 `settings.v3` 出现 `permissions.autoApprove:true`，切换「显示智能体」会改变 `general.showCustomAgents`）；
+- 引导脚本检测变化后请求 `PUT /__gateway/ui-settings`；2.0.1 网关的 `isSameOriginRequest` 要求 `new URL(Origin).host === req.headers.host`；
+- fnOS 的 nginx 配置（`/usr/trim/nginx/conf/conf.d/trim_http_cgi.conf` 的 `location /app/`）设置 `proxy_set_header Host $host`，**Host 不带端口**；`trim_http_cgi` 还可能进一步改写 Host；IPv6 直连的 Origin 含 `:5666`，于是 Origin.host !== Host → 所有保存请求被误判为跨站并返回 403；
+- 结果：浏览器本地 localStorage 各自保存（同地址可持久化），NAS 无快照，不同地址“各管各的”。2.0.1 的 `dirty=true` 标记还可能在多个地址间遗留，造成旧设置回写。
+
+### 9.3 2.0.2 修复与验证
+
+- 修复：`isSameOriginRequest` 接受 `Sec-Fetch-Site: same-origin`、注入脚本的 `X-Fnos-Adapter: ui-sync/ui-restart` 头（跨源需 CORS 预检而网关不授权），或 Origin 与 Referer 同源且 Referer 在应用前缀下；跨站/同站异源仍 403 并记录 WARN；快照 meta 记录 `dirtyAt`，NAS 较新快照覆盖旧 dirty；`pagehide` 改用带自定义头的 fetch keepalive；客户端保存失败输出 console warning。
+- 模拟环境：前端网关仅当 Cookie 存在才注入 `X-Trim-*`，并把 Host 端口**去掉**（模拟 nginx `Host $host`）；后端为 2.0.2 网关 + 2.6.1 上游；Chromium 160：
+  - 修复前式请求（无适配器头、Host 去端口、Origin 带端口）→ **403**；2.0.2 脚本保存请求带 `X-Fnos-Adapter` → **200**，日志 `ui settings saved`，生成 `PKGVAR/settings/ui-1000.json`（2310 B，含 `settings.v3`/`rune.settings`/`layout`）；
+  - A 地址 `http://127.0.0.1:8130/app/opencode-fnos` 切换「自动接受权限」=开、「显示智能体」=关 → 快照 `settings.v3` 中 `permissions.autoApprove=true`、`general.showCustomAgents=false`；B 地址 `http://localhost:8130/app/opencode-fnos` 打开 → `window.__FNOS_UI_SYNC__.applied=true`、`lastServerSavedAt` 同快照、两开关显示 开/关，`settings.v3`/`rune.settings` 一致；
+  - 预置旧版遗留 `fnos.ui-sync.meta={dirty:true,dirtyAt:0}` + 旧 `settings.v3`（`autoApprove:false`），在有较新 NAS 快照的新 origin 打开 → `applied=true`，采用快照（自动接受=开）；
+  - 安全：伪造 `Origin: http://evil.example` + `Sec-Fetch-Site: cross-site` → 403；同站异源（不同端口）→ 403；无 Origin 的 CLI 管理员 PUT → 200；带 `X-Fnos-Adapter` 且 Host 去端口 → 200；带应用前缀 Referer 且 Host 去端口 → 200；
+  - 回归：`verify-fpk.sh` 通过（`FNOS_UI_CREDENTIAL_SHIM`、`x-fnos-adapter`）；`dev-check`/`verify-upstream-integrity` 通过。
+
+### 9.4 真机验证状态
+
+- 2.0.1 已在真机安装并复现“设置跨地址不同步”；
+- 2.0.2 已完成本地模拟 fnOS 网关（Cookie 门控 + Host 去端口 + 双 origin + dirtyAt）验证；**尚待维护者签名后在真实 fnOS 安装/升级确认**。升级后需先在要保留设置的地址打开 2–3 秒，再打开其他地址。

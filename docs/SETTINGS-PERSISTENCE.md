@@ -1,4 +1,4 @@
-# 设置持久化与自动同步（v2.0.1 / OpenCode 2.6.1）
+# 设置持久化与自动同步（v2.0.2 / OpenCode 2.6.1）
 
 ## 1. 结论
 
@@ -12,7 +12,8 @@ OpenCode 的设置分两层，现在都已持久化：
 | 草稿/预览 | 输入草稿、预览缓存等文档 | 浏览器 IndexedDB（`opencode-rune-storage`） | 不迁移 | 重置 | 上游自身行为 |
 | fnOS 系统 | 授权目录 | 系统 ACL/应用设置 | 保留 | 保留 | 系统管理 |
 
-> v2.0.1（OpenCode 2.6.1）继续自动同步**全局界面偏好**；Provider 密钥/会话/工作区在服务端，始终保留。
+> v2.0.2（OpenCode 2.6.1）继续自动同步**全局界面偏好**；Provider 密钥/会话/工作区在服务端，始终保留。
+> **2.0.1 已知问题**：fnOS 网关将 Host 改写为不带端口（nginx `Host $host`），旧同源校验误将设置保存当作跨站请求拒绝（403），导致设置只留在浏览器本地、不同访问地址“各管各的”。**2.0.2 已修复**（见 §2 写入与校验、§4 排障）。
 
 ## 2. 2.6.1 的界面存储与自动同步
 
@@ -28,9 +29,9 @@ OpenCode 2.6.1 的 Web UI 改为 Rune（内置在二进制中）。它仍使用 
 1. 浏览器打开 `/app/opencode-fnos/...` → 网关反代上游 `opencode serve`；上游返回 HTML 后，网关在响应中插入
    `<script src="/app/opencode-fnos/__gateway/ui-settings-bootstrap.js"></script>`（先于 `boot.js` 执行；上游 HTML 无显式 `<head>` 时插在 `<html …>` 之后）；
 2. 该脚本先启用**同源凭据 shim**（2.0.1）：上游 2.6.1 Rune UI 的同源 API `fetch` 默认 `credentials: "omit"`，而 fnOS 统一网关凭 NAS 会话 Cookie 注入 `X-Trim-*`；shim 只对同源请求强制 `credentials: "same-origin"`（跨源不变），随后引导脚本把 NAS 上当前用户（按 `X-Trim-Userid` 隔离）的快照写入 `localStorage`，随后 `boot.js` 直接读到用户设置（首帧即暗色/布局生效，无闪烁）；
-3. 运行中每秒检查 `localStorage` 变化，并在 `pagehide`/页面隐藏时补写；变化通过 `PUT /__gateway/ui-settings` 自动保存到 NAS；
+3. 运行中每秒检查 `localStorage` 变化，并在 `pagehide`/页面隐藏时用 fetch keepalive 补写；变化通过 `PUT /__gateway/ui-settings`（带 `X-Fnos-Adapter: ui-sync`）自动保存到 NAS；2.0.2 的网关注入脚本还会发送同源头，网关接受 `Sec-Fetch-Site: same-origin`、适配器头或 Origin/Referer 同源校验，避免因 fnOS 网关改写 Host 而误拒保存；
 4. 换网络/地址、清浏览器站点数据、换设备：下次打开自动恢复；
-5. 冲突/保护：服务端**合并写入**；本地存储为空或只被清空时，不用空值覆盖 NAS 非空快照；离线本地修改标 `dirty` 后下次打开优先保留并上传；
+5. 冲突/保护：服务端**合并写入**；本地存储为空或只被清空时，不用空值覆盖 NAS 非空快照；离线本地修改标 `dirty` 并记录 `dirtyAt`；下次打开若 NAS 快照的 `savedAt` 晚于 `dirtyAt`，以较新的 NAS 快照为准（修复旧版多地址遗留 dirty 标记互覆盖），否则保留本地改动并上传；
 6. 2.5.1 → 2.6.x 迁移：NAS 旧快照里可能只有裸 `settings.v3`。引导脚本先恢复它；上游 2.6.x 在打开时检测到裸 `settings.v3` 且缺少 `opencode.global.dat:settings.v3`，会将其迁移到新键；同步桥随后把新键合并回 NAS（已实测）。旧裸键保留用于兼容/回滚。
 
 ## 3. 同步范围（2.6.1 更新）
@@ -65,7 +66,8 @@ OpenCode 2.6.1 的 Web UI 改为 Rune（内置在二进制中）。它仍使用 
 
 | 现象 | 排查 |
 | --- | --- |
-| 换地址后主题/布局未恢复 | 先在原地址确认有修改且等待 >1.5s；查看 diagnostics 快照是否含 `opencode.global.dat:theme` 等键；确认两个地址都通过同一网关用户（`X-Trim-Userid`）访问 |
+| 换地址后主题/布局/偏好未恢复（两个网址各管各的） | **2.0.1 已知问题**：保存被网关同源校验误拒（403），快照从未写入；升级 **2.0.2** 后先在你要保留设置的那个地址打开应用并等待 2–3 秒，再打开另一个地址。若仍有问题，查看 gateway.log 是否有 `cross-origin ui-settings rejected` 及 origin/host/site/adapter 字段（2.0.2 起会记录），并确认 diagnostics 的 `settingsSync` 有键 |
+| 换地址后主题/布局未恢复（其他原因） | 先在原地址确认有修改且等待 >1.5s；查看 diagnostics 快照是否含 `opencode.global.dat:theme` 等键；确认两个地址都通过同一网关用户（`X-Trim-Userid`）访问 |
 | 浏览器显示「Update your browser」/空白 | 上游 Rune Web UI 需要 JSPI：升级 Chrome/Edge 137+、Firefox 153+、Safari 27+（iOS 27+）；与应用设置同步无关 |
 | 显示「无法连接到 OpenCode … 没有响应」 | 2.0.0 在 fnOS 统一网关下的已知问题（同源 API fetch 未带 Cookie → 401/403）；升级 **2.0.1** 后由适配脚本同源凭据 shim 修复；若 2.0.1 仍出现，检查 fnOS 会话是否有效/网关是否注入 `X-Trim-Isadmin` **和 Cookie** |
 | 只有标签页/侧栏未恢复 | 预期：`opencode.window.*` 不参与同步（见上） |

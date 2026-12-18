@@ -1,4 +1,4 @@
-# 项目架构（v2.0.1 · OpenCode 2.6.1）
+# 项目架构（v2.0.2 · OpenCode 2.6.1）
 
 > 目标：把**原生 OpenCode** 以**飞牛 fnOS 原生应用（FPK）**方式运行。
 > 2.6.1 起上游 Web UI（Rune，Wasm）已内置于上游二进制并由 `opencode serve` 直接提供；本项目网关只做统一前缀反代、鉴权与设置同步适配。
@@ -108,6 +108,7 @@ sequenceDiagram
 ```
 
 关键点：
+- **设置写入的同源校验（2.0.2）**：fnOS 统一网关会改写 Host（nginx `Host $host` 会去掉端口）；2.0.1 直接比较 Origin 与 Host 导致设置保存被误拒（403），设置从未写入 NAS。2.0.2 在 `__gateway/ui-settings`/`restart` 接受浏览器无法伪造的 `Sec-Fetch-Site: same-origin`、适配脚本附带的 `X-Fnos-Adapter` 请求头（跨源需 CORS 预检而网关不授权）、或 Origin/Referer 同源且 Referer 位于应用前缀下；跨站/同站异源请求仍拒绝并记录日志；
 - **同源凭据 shim（2.0.1）**：OpenCode 2.6.1 Rune UI 的同源 API `fetch` 使用 `credentials: "omit"`；fnOS 统一网关依赖 NAS 会话 Cookie 才能鉴权并注入 `X-Trim-*`。适配脚本在页面启动前包装 `window.fetch`，**仅对同源请求**强制 `credentials: "same-origin"`（跨源不变），使会话 Cookie 随 API/WebSocket 请求到达 fnOS 网关；修复 2.0.0 在真实 fnOS 下“无法连接到 OpenCode … 没有响应”的 401/403。模拟 fnOS Cookie 门控网关验证：修复前 API 请求全部无 Cookie → 401；修复后 API/WS 带 Cookie → 200、UI 完整加载；
 - 浏览器不接触 opencode 服务密码；密码由网关注入 Basic（对 UI 资源、API、WebSocket 升级全部适用）；
 - 仅管理员可用：`allUsers=false` + 网关 `X-Trim-Isadmin` 校验；
@@ -129,9 +130,9 @@ sequenceDiagram
 
 **适配层做法（不改上游文件）**：
 1. 网关返回的 HTML 头部注入同源 `<script src="/app/opencode-fnos/__gateway/ui-settings-bootstrap.js"></script>`（先于 `boot.js` 执行）；
-2. 同一注入脚本先启用同源凭据 shim（见 §3），再从 NAS 快照（`PKGVAR/settings/ui-<uid>.json`，按 `X-Trim-Userid` 隔离，0600）恢复可同步键到 `localStorage`；
+2. 同一注入脚本先启用同源凭据 shim（见 §3），再从 NAS 快照（`PKGVAR/settings/ui-<uid>.json`，按 `X-Trim-Userid` 隔离，0600）恢复可同步键到 `localStorage`；若本地遗留 `dirty` 标记但 NAS 快照时间戳更新（例如多个地址各自失败的旧状态），以较新的 NAS 快照为准；
 3. `boot.js` 启动时读取 `opencode.global.dat:rune.settings` / `settings.v3` / `layout` / `theme` 等，首帧即呈现用户主题；
-4. 运行中每秒检查变化，并在 `pagehide`/visibilitychange 时补写；`PUT /__gateway/ui-settings`（管理员 + 同源 + 合并写入）保存回 NAS；
+4. 运行中每秒检查变化，并在 `pagehide`/visibilitychange 时用 fetch keepalive 补写；`PUT /__gateway/ui-settings`（管理员 + 同源校验 + 合并写入，带 `X-Fnos-Adapter: ui-sync`）保存回 NAS；
 5. 本地为空/被清空时不覆盖非空 NAS 快照；离线本地修改标记 `dirty` 优先保留并稍后上传；
 6. 2.5.1 旧快照只含裸 `settings.v3` 时，引导脚本先恢复旧键，上游 2.6.x 在打开时迁移出 `opencode.global.dat:settings.v3`，随后被同步桥捕获并合并回 NAS。
 
@@ -228,7 +229,7 @@ flowchart LR
 ```
 
 版本与基线：
-- FPK 版本独立三段式（当前 `2.0.1`；2.0.0 的 fnOS 网关同源凭据修复）；上游基线 `2.6.1` 写入 manifest desc/changelog/`server/BASELINE`/`docs/upstream-baseline.json`；
+- FPK 版本独立三段式（当前 `2.0.2`；2.0.0 同源凭据、2.0.1 设置跨地址保存修复）；上游基线 `2.6.1` 写入 manifest desc/changelog/`server/BASELINE`/`docs/upstream-baseline.json`；
 - 每次构建/签名校验二进制 SHA256 与基线一致；包内写入 `server/UPSTREAM-INFO.json`；
 - `--nosign` 仅本地调试；上架必须开发者证书签名；
 - 仓库不保留 269MB 重复二进制；`build-fpk.sh` 在缺少时从 `sign-build/apps/` 引导；`sign.sh` 从仓库构建产物刷新签名输入。

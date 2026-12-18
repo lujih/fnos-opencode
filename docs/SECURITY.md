@@ -1,4 +1,4 @@
-# 安全说明与审计（v2.0.1 / OpenCode 2.6.1）
+# 安全说明与审计（v2.0.2 / OpenCode 2.6.1）
 
 ## 1. 安全默认
 
@@ -8,11 +8,12 @@
 | 网络暴露 | opencode 仅监听 `127.0.0.1:PORT`；网关仅监听 Unix Socket（`app.sock` 0700）；无对外端口 |
 | 认证 | fnOS 网关校验 NAS 登录态；网关对上游注入 Basic（浏览器不接触密码）；入口 `allUsers=false`；仅管理员可用 |
 | 管理员限定 | 网关校验 `X-Trim-Isadmin: true`，否则 403；重复/异常身份头拒绝；`/__gateway/health` 仅返回状态，其余本地路由与管理接口需管理员 |
-| CSRF | `POST /__gateway/restart` 与 `PUT /__gateway/ui-settings` 校验 `Origin` 与 `Host` 同源；跨站 403 |
+| CSRF | `POST /__gateway/restart` 与 `PUT /__gateway/ui-settings` 校验：无 Origin（CLI）放行；`Sec-Fetch-Site: same-origin`；或适配器自定义头（`X-Fnos-Adapter`，跨源需 CORS 预检而网关不授权）；或 Origin/Referer 同源且 Referer 位于应用前缀下；跨站/同站异源 403 并记录 WARN 日志（2.0.2；因 fnOS 网关会改写/去掉 Host 端口） |
 | 路径安全 | 请求路径解码后 normalize、拒绝 `..`/NUL/反斜杠；转发上游前按段 `encodeURIComponent`；所有 UI/API 路径先经管理员校验，再按前缀反代上游 |
 | 权限模型 | 完全使用上游 OpenCode 原生 allow/ask/deny 与交互确认；应用不注入自定义权限规则（仅禁用自更新） |
 | 文件边界 | fnOS 授权目录 + 系统 ACL 决定 OS 级可访问范围；应用不声明 data-share、不创建软链 |
 | 同源凭据（2.0.1） | 上游 2.6.1 Rune UI 的同源 API fetch 默认 `credentials: "omit"`；适配脚本仅对**同源**请求强制 `credentials: "same-origin"`，使 fnOS 会话 Cookie 生效（跨源请求不改；脚本不读取/不转发 Cookie 值）；否则 fnOS 网关不会注入 `X-Trim-*`，API 401/403 |
+| 设置同步写入 | 2.0.2 修复：fnOS 网关改写 Host（`$host` 无端口）导致旧 Origin/Host 比较误拒保存；现以浏览器不可伪造的 Sec-Fetch-Site、适配器头（CORS 约束）及 Origin/Referer 校验，正常写入 NAS 快照；跨站请求仍拒绝 |
 | 设置同步 | 按 `X-Trim-Userid` 存 `PKGVAR/settings/ui-<uid>.json`（0600，合并写入、1MB 上限）；仅管理员 + 同源可写；仅同步 `opencode.global.dat:*` 等全局 UI 偏好（排除 `server`、`home.servers`、`prompt-history.v1`、`rune.launch.*` 等敏感/历史项及 `opencode.settings:*`、`opencode.window.*`、`opencode.tabs.live.*`）；本地空状态不覆盖 NAS 快照 |
 | 上游隔离 | `UPSTREAM`/`wizard_*` 等 fnOS 环境变量从 opencode 子进程剔除；日志不打印密码/Authorization/设置值 |
 | 密钥 | 服务密码在 `PKGETC/opencode.password`（0600）；Provider/API Key 由 OpenCode 原生存储（`PKGVAR` 内，0600）；不入日志、不入设置快照 |
@@ -26,7 +27,8 @@
 - **不改上游文件**：2.6.1 起 UI（Rune/Wasm）由上游二进制内置提供；网关只在**代理返回的 HTML 响应**中注入同源适配脚本（设置同步 + 同源凭据 shim；不改磁盘/包内文件；包内不含 `server/ui`，`verify-fpk.sh` 校验）；
 - 脚本仅访问同源 `localStorage`、同源接口与（仅同源的）`fetch` 凭据策略，不向外部发送数据；同源凭据 shim 只把浏览器原本对同源请求的 `credentials: "omit"` 改为 `"same-origin"`，不读取/转发 Cookie；跨源请求保持原样；
 - 快照文件不含 Provider 凭据、会话、服务器连接信息（`server` 键被排除）、提示历史（`prompt-history.v1`）、窗口/标签页状态、草稿/预览（IndexedDB 不同步）；`settings.v3` 中的权限偏好（含自动批准开关）会同步，这是为保持换地址后的行为一致，已由管理员确认；
-- 快照读取/写入均要求管理员（`X-Trim-Isadmin`）；写入需同源；
+- 快照读取/写入均要求管理员（`X-Trim-Isadmin`）；写入需通过上述同源/适配器校验（跨站预检不获 CORS 授权）；写入来自我们的注入脚本（带 `X-Fnos-Adapter: ui-sync`）；
+- 若旧版本在多个地址留下 `fnos.ui-sync.meta.dirty`，2.0.2 会用较新的 NAS 快照时间戳覆盖更旧的本地 dirty 标记，避免旧设置回写覆盖新快照；
 - 手动备份页 `.../__gateway/settings-backup` 仅管理员可访问，导出的 JSON 可能含服务器连接信息，请勿公开。
 
 ## 3. 威胁模型与残余风险
