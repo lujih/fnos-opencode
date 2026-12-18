@@ -15,17 +15,18 @@
 | `app/ui/config`（入口/网关配置） | fork/改写上游 Web UI 代码 |
 | `packages/opencode-gateway/gateway-proxy.mjs`（独立适配层：UI/API 反代 + 设置同步桥） | 修改上游默认配置语义 |
 | 文档、打包/签名/校验脚本 | 拦截/篡改上游 API 语义 |
-| 设置同步 + 同源凭据 shim：网关响应注入适配脚本 + NAS 快照（例外 2） | 修改上游源码/UI 文件/二进制/数据库 |
+| 设置同步 + 写入校验头：网关响应注入适配脚本 + NAS 快照（例外 2） | 修改上游源码/UI 文件/二进制/数据库 |
 | 通过网关按前缀反代上游内置 Web UI（2.6.1+） | 修改/重新打包上游 UI 资源 |
+| 按架构 staging 打包 x86/arm（2.1.0+） | 修改上游二进制/标注错误架构 |
 
 ## 上游支持的扩展点（我们只使用这些）
 
 - 环境变量：`OPENCODE_PASSWORD`、`OPENCODE_CONFIG_CONTENT`、`OPENCODE_DISABLE_AUTOUPDATE`、XDG 目录、`TMPDIR` 等；
-- 配置注入：`OPENCODE_CONFIG_CONTENT` 为 `{"update":"disable","experimental":{"session_asset":true}}`（上游支持的配置项：禁用自更新；2.0.3 起启用实验性会话资产索引，供会话媒体面板；权限/模型一律用应用内原生配置）；
+- 配置注入：`OPENCODE_CONFIG_CONTENT` 为 `{"update":"disable","experimental":{"session_asset":true}}`（上游支持的配置项：禁用自更新；2.0.3 起启用实验性会话资产索引，供会话媒体面板；2.1.0 保留；权限/模型一律用应用内原生配置）；
 - 启动参数：`opencode serve --hostname --port`；2.6.1 起其内置 Rune Web UI 由上游自己在 `/` 提供；
 - 反向代理其 UI/HTTP/WS/SSE：网关适配层（按 `/app/opencode-fnos` 前缀反代；无尾斜杠挂载 308 重定向）；
 - 实验性会话资产索引（`session_asset`，2.0.3）：通过上游支持配置启用，媒体列表/内容仍由上游原生 API 提供；
-- 设置同步桥 + 同源凭据 shim（例外 2）：上游源码/二进制/内置 UI 文件不改，仅网关在代理 HTML 响应中注入同源脚本：按用户恢复/保存 UI 偏好快照，并对同源 `fetch` 强制同源凭据（fnOS 会话 Cookie 生效）；跨源请求不变。
+- 设置同步桥 + 写入校验头（例外 2）：上游源码/二进制/内置 UI 文件不改，仅网关在代理 HTML 响应中注入同源脚本：按用户恢复/保存 UI 偏好快照，并在保存请求带 `X-Fnos-Adapter` 头供 fnOS Host 改写场景的同源校验；2.6.3 起同源凭据由上游原生发送（#72149），2.1.0 已移除 旧 fetch shim。
 
 ## 由此确定的方案
 
@@ -38,5 +39,5 @@
 - [ ] `git diff` 仅涉及允许清单内文件；
 - [ ] 未修改 `packages/` 下的上游代码（`packages/opencode-gateway` 除外）；
 - [ ] 未对 opencode 二进制/DB 做补丁；
-- [ ] 上游版本升级只使用官方发行物（不改上游代码、不重建/改写 UI；2.6.1 起内置于二进制）；
-- [ ] `dev-check.sh`、`verify-upstream-integrity.sh`、`verify-fpk.sh` 全部通过（二进制 SHA256/版本、无 `server/ui`、无 patch、元数据一致）。
+- [ ] 上游版本升级只使用官方发行物（不改上游代码、不重建/改写 UI；2.6.1 起内置于二进制）；x86/arm 归档与二进制哈希均按官方 SHA256SUMS 校验；
+- [ ] `dev-check.sh`、`verify-upstream-integrity.sh "" x86|arm`、`verify-fpk.sh` 全部通过（分架构二进制 SHA256/版本、无 `server/ui`、无 patch、元数据一致）。

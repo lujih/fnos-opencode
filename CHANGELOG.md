@@ -3,6 +3,21 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.6.1**。
 完整技术细节见 `docs/` 与 git 历史；历史逐版本验证记录已合并到 [docs/VALIDATION.md](docs/VALIDATION.md)。
 
+## [2.1.0] - 2026-12-18
+
+### Added
+- **x86 + ARM64 双架构打包**：`fetch-upstream.sh` 支持 `all|x86|arm`（优先校验 `.cache/` 官方归档）；新增 `scripts/stage-app.sh` 按架构 staging（manifest `platform=x86/arm`、对应上游二进制与 `UPSTREAM-INFO.json`）；`build-fpk.sh --arch x86|arm|all`、`verify-fpk.sh`、`clean.sh`、`sign.sh`、CI/Release workflow 全部支持两个架构；产出 `opencode-fnos-{x86,arm}-*-unsigned/signed.fpk`。
+- 同步 OpenCode **2.6.3**：x86 归档 `26959fd6…` / 二进制 `ad17f724…`、arm64 归档 `f540910c…` / 二进制 `66fcf3d8…`（与官方 `SHA256SUMS` 一致）。
+
+### Fixed
+- **Web UI 运行时 panic（`OpenCode ran into a problem`，`range end index 317 out of range for slice of length 316`）**：2.6.1 Rune 运行时越界崩溃；OpenCode 2.6.3 已更新 Rune 运行时（#72160，同类 #72121 panic 修复）并加固启动 Wasm 预热（#72165）。
+- 2.6.3 上游原生发送同源凭据（#72149/#72181），修复会话 Cookie 反向代理；**移除 2.0.1 的 `window.fetch` 凭据 shim**（不再包装 fetch，无 `__FNOS_UI_CREDENTIAL_SHIM__`）；2.6.3 经模拟 fnOS 网关验证页面/API/WS 全部携带 Cookie。
+- 保留 2.0.2 设置跨地址同步（Host 改写 CSRF 修复、dirtyAt 冲突）与 2.0.3 `experimental.session_asset` 默认启用（2.6.3 下仍默认关闭，需继续开启）。
+
+### Changed
+- `apps/opencode-fnos/app/server/UPSTREAM-INFO.json` 改为 staging 时生成、不再由仓库跟踪；`sign-build/apps/` 签名输入缓存废弃；`sign.sh` 默认一次签 x86 + arm。
+- 文档/上架材料更新为 2.1.0 / 2.6.3 / 双架构；ARM64 包待 ARM 真机运行验证。
+
 ## [2.0.3] - 2026-12-18
 
 ### Fixed
@@ -33,6 +48,7 @@
 ### Changed
 - 文档/审核材料更新为 2.0.1；未修改上游 OpenCode 源码/二进制/内置 UI。
 
+[2.1.0]: https://github.com/lujih/fnos-opencode/releases/tag/v2.1.0
 [2.0.3]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.3
 [2.0.2]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.2
 [2.0.1]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.1

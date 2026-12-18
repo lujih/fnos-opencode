@@ -1,17 +1,21 @@
-# 签名构建目录
+# 签名构建（sign-build）
 
-当前版本：**2.0.3**（上游 OpenCode 2.6.1；Web UI 内置于上游二进制，由网关反代）。本目录保存：
-- `sign.sh`：刷新签名输入 → 校验上游二进制 SHA256 / i18n 占位符 / 网关能力 → 导入证书 → 签名构建 → 自动跑 `verify-fpk.sh`；
-- `developer.crt`：开发者证书（公钥；私钥仅在 `/root` 或显式传入，不入库）；
-- `apps/`：签名输入缓存（上游二进制、应用骨架；**不包含**静态 UI；由 `sign.sh` 从仓库构建产物初始化）；
-- `opencode-fnos-x86-v<版本>-oc-2.6.1-signed.fpk`：当前签名包；
-- `SHA256SUMS.txt`：签名包校验。
+当前版本：**2.1.0** / OpenCode **2.6.3**（x86 + ARM64）。本目录保存：
 
-## 签名（Root 终端，推荐私钥不出 /root）
+- `sign.sh`：签名脚本；从仓库两个架构二进制通过 `scripts/stage-app.sh` staging 后调用 `fnpack` 签名构建；
+- `developer.crt`：fnOS 开发者公钥证书（可公开；私钥默认仅在 Root 的 `/root/developer.key`，**绝不入库**）；
+- 签名产物：`opencode-fnos-x86-v2.1.0-oc-2.6.3-signed.fpk` 与 `opencode-fnos-arm-v2.1.0-oc-2.6.3-signed.fpk`（生成后本目录出现，不入 git）。
+
+## 用法
+
+Root 终端（默认私钥 `/root/developer.key`、证书本目录 `developer.crt`，默认签 x86 + arm）：
 
 ```bash
 bash /vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode/sign-build/sign.sh
 ```
 
-先运行 `./scripts/build-fpk.sh` 生成 unsigned 包（同时生成仓库内 `apps/opencode-fnos/app/server/opencode`）；`sign.sh` 会从仓库刷新二进制与元数据。可用 `sign.sh /path/to/developer.key` 指定私钥路径；不要复制/提交/外发私钥。
-签名包产出后上传开发者中心 → 解析 → 审核。旧签名包由 `scripts/clean.sh` 清理，只保留当前版本。
+可选参数：`sign.sh [私钥路径] [all|x86|arm] [证书路径]`。脚本先校验 key/cert 是否配对，再分别 staging、签名、`verify-fpk.sh` 校验并输出 SHA256；失败会以非 0 退出。签名前请先确保二进制存在（`./scripts/fetch-upstream.sh 2.6.3 all` 或已有 `.cache` + 已运行）。
+
+- 旧的 `sign-build/apps/` 签名输入缓存已在 2.1.0 移除；不要再把缓存二进制放这里；
+- 只签一个架构：`bash sign-build/sign.sh /root/developer.key arm`；
+- 产物校验：`./scripts/verify-fpk.sh sign-build/opencode-fnos-{x86,arm}-v2.1.0-oc-2.6.3-signed.fpk`。

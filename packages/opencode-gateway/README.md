@@ -14,7 +14,7 @@ fnOS 统一网关适配层（单文件零依赖 ESM）。源文件：`gateway-pr
 | 设置同步桥 | 在**代理返回的 HTML 响应**中注入同源 `<script src="…/__gateway/ui-settings-bootstrap.js">`（不改磁盘/包内任何上游文件）；启动前从 NAS 按用户快照恢复 UI 偏好，运行中自动回写；`PUT /__gateway/ui-settings` 管理员 + 同源 + 合并写入；`/__gateway/ui-settings-bootstrap.js` 动态返回快照 |
 | 会话媒体实验开关（2.0.3） | 默认 `OPENCODE_CONFIG_CONTENT` 增加 `experimental.session_asset:true`，修复上游 2.6.1 会话媒体面板 `session_asset` 503；纯上游官方配置项 |
 | 设置写入同源校验（2.0.2） | fnOS 网关会改写 Host（`Host $host` 丢端口）；`PUT /__gateway/ui-settings`、`POST /__gateway/restart` 接受 `Sec-Fetch-Site: same-origin`、脚本的 `X-Fnos-Adapter` 头（跨源需 CORS 预检而网关不授权）、或 Origin/Referer 同源且 Referer 在应用前缀下；跨站/同站异源 403 并记录 WARN |
-| 同源凭据 shim（2.0.1） | 同一注入脚本在页面启动前包装 `window.fetch`：上游 2.6.1 Rune UI 的同源 API fetch 使用 `credentials: "omit"`，而 fnOS 统一网关依赖 NAS 会话 Cookie 注入 `X-Trim-*`；shim 仅对**同源**请求强制 `credentials: "same-origin"`（跨源请求保持原样），使网关会话生效；页面不读取/不转发 Cookie 内容 |
+| 同源凭据（2.6.3 原生） | 上游 2.6.3 起 Rune Web UI 原生发送 `credentials: same-origin`（#72149）；2.1.0 已移除 2.0.1 的 `window.fetch` shim（无 `__FNOS_UI_CREDENTIAL_SHIM__`）；网关仅保留设置同步与 `X-Fnos-Adapter` 写入校验头 |
 | 同步范围 | `settings.v*`（含旧版裸键，供上游 2.6.x 迁移）、`opencode-color-scheme`、`opencode.global.dat:*`（排除 `server`、`tips.queue`、`prompt-history.v1`、`home.servers`、`plugin.*`、`command.catalog.*`、`rune.launch.*`）；不输入 `opencode.settings:*`、`opencode.window.*`、`opencode.tabs.live.*` |
 | 认证 | 对上游所有请求（含 WS upgrade 与 UI 资源）注入 `Authorization: Basic base64("opencode:"+密码)`；浏览器不接触密码 |
 | 管理员 | `X-Trim-Isadmin: true` 才放行（`/__gateway/health` 除外）；重复/异常身份头拒绝；非管理员返回中文 403 |
@@ -34,7 +34,7 @@ fnOS 统一网关适配层（单文件零依赖 ESM）。源文件：`gateway-pr
 | `OPENCODE_PASSWORD_FILE` | 是 | 0600 密码文件 |
 | `OPENCODE_BIN` | 是 | `opencode` 二进制（2.6.1+） |
 | `TRIM_PKGVAR` / `TRIM_PKGTMP` | 是 | 日志/workspace/设置快照/tmp |
-| `GATEWAY_OPENCODE_CONFIG` | 否 | 覆盖 `OPENCODE_CONFIG_CONTENT`（默认 `{"update":"disable","experimental":{"session_asset":true}}`；2.0.3 起启用会话资产实验开关） |
+| `GATEWAY_OPENCODE_CONFIG` | 否 | 覆盖 `OPENCODE_CONFIG_CONTENT`（默认 `{"update":"disable","experimental":{"session_asset":true}}`；2.0.3 起启用会话资产实验开关；2.6.3 仍默认关闭） |
 | `GATEWAY_AUTHORIZED_PATHS` | 否 | `:` 分隔的授权目录（用于诊断与 `PROJECT-PATHS.md`） |
 | `GATEWAY_DEV_BYPASS_ADMIN` | 否 | `1` 仅本地调试时跳过管理员校验 |
 | `GATEWAY_SSE_KEEPALIVE_MS` / `GATEWAY_MAX_RESTARTS` | 否 | 调参 |
@@ -56,10 +56,10 @@ curl -sI -H 'X-Trim-Isadmin: true' http://127.0.0.1:8096/app/opencode-fnos | gre
 
 > ⚠️ 切勿在未显式设置 `GATEWAY_SOCKET` 的情况下从带 fnOS/DSH 环境变量的 shell 启动测试网关：可能占用其他应用的 `app.sock`。
 
-## 已验证（OpenCode 2.6.1，2026-12-17/18）
+## 已验证（OpenCode 2.6.3，2026-12-18）
 
 - 经网关反代加载 Rune UI：`/app/opencode-fnos/` HTML 注入脚本、`boot.js`/`app_bg.wasm`/`snippets`/`sw.js` 正常，无控制台/CSP/资源错误；`app.js`/Wasm 正常启动；
 - 设置同步：`127.0.0.1` 写入 `opencode.global.dat:theme=dark` → 换 `localhost` 自动恢复且 `data-scheme=dark`；清空 localStorage 重载恢复；`settings.v3`（2.5.1 裸键）被上游迁移到 `opencode.global.dat:settings.v3` 并被同步；
-- 同源凭据 shim（2.0.1）：用“仅 Cookie 有效时注入 X-Trim-* 的模拟 fnOS 网关”实测——未加 shim 时 API fetch 全部无 Cookie → 401/403；加 shim 后 API/WebSocket 均带会话 Cookie、200 成功，UI 完整加载（`window.__FNOS_UI_CREDENTIAL_SHIM__=true`）；
-- 设置同源保存（2.0.2）：模拟 fnOS 网关（Cookie 门控 + **Host 去掉端口**）+ Chromium 160 + 双 origin（127.0.0.1 / localhost）：2.0.1 式请求保存 403；2.0.2 脚本带 `X-Fnos-Adapter` 保存 200、`ui settings saved`、快照生成；在 A 改「自动接受权限/显示智能体」→ B 打开 `applied=true` 且开关一致；旧 `dirty=true, dirtyAt=0` 被较新 NAS 快照覆盖；伪造跨站 Origin 403；同站异源 403；
+- 同源凭据（2.6.3 原生，2.1.0）：模拟 fnOS 网关（Cookie 门控 + Host 去端口）+ Chromium 160：99 个请求全部 `cookie=true`、0 失败；页面/API/WS 正常，无凭据 shim；
+- 设置同源保存（2.0.2，2.6.3 回归）：模拟 fnOS 网关 + Chromium 160 + 双 origin：2.6.3 A 改设置 → PUT 200、`ui settings saved`（3 键/2311 B），B 打开 `applied=true`，`settings.v3`/`rune.settings` 一致；伪造跨站 Origin 403；同站异源 403；旧 `dirty=true, dirtyAt=0` 被较新 NAS 快照覆盖；
 - 管理员/跨站校验、健康检查、中文文件名、回环监听等见 `docs/VALIDATION.md`。

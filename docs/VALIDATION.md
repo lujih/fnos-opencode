@@ -1,32 +1,35 @@
-# 验证记录（v2.0.3 / OpenCode 2.6.1，2026-12-18）
+# 验证记录（v2.1.0 / OpenCode 2.6.3，2026-12-18）
 
-> 环境：fnOS 1.2.1202 x86；Node 24（`/var/apps/nodejs_v24/target/bin/node`）；OpenCode 官方 2.6.1 二进制；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。旧版逐次记录已归档为 git 历史，本文件只保留当前版本有效证据。
+> 环境：fnOS 1.2.1202 x86（构建/测试）；Node 24；OpenCode 官方 2.6.3 二进制（x86 + arm64）；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。§3–§10 为 2.0.x/OpenCode 2.6.1 阶段的历史验证记录；当前版本（2.1.0 / 2.6.3）验证见 §11，§1–§2 为当前基线与门禁。
 > 浏览器：Chromium 1259（Chrome for Testing 160，支持 Wasm JSPI），headless；经网关 `/app/opencode-fnos/` 访问。
 
-## 1. 上游基线与官方校验（2.6.1）
+## 1. 上游基线与官方校验（2.6.3，x86 + arm64）
 
 | 项 | 结果 |
 | --- | --- |
-| 官方 Release | `v2.6.1`（2026-12-17T12:59:06Z；资产 25 个） |
-| 官方归档 | `opencode-linux-x64-baseline.tar.gz`，128,270,828 B |
-| 官方 `SHA256SUMS` | 归档 SHA256 `90802c57ae6c1aab322744314812c9ca4c9aee5ea994d3f79d55d48036e5ea02`；下载后 `sha256sum` 一致 |
-| 解包二进制 | `opencode` 269,441,200 B；SHA256 `25c545e46011ddbed9db0bd66c6fd5da406548572e51c74e4b918ed1f02761e6`；`--version` = `opencode v2.6.1` |
-| npm 对照 | `@opencode/cli-linux-x64@2.6.1` 与 `@opencode/cli-linux-x64-baseline@2.6.1` 包内二进制哈希与官方归档解包二进制**完全一致** |
-| 上游结构变化 | 2.6.1 无 `packages/app` 静态 UI 构建；Rune Web UI 由 `packages/desktop` 构建并内置于二进制；由 `opencode serve` 自带提供 |
+| 官方 Release | `v2.6.3`（2026-12-17T20:43:56Z）；资产含 `opencode-linux-x64.tar.gz`、`opencode-linux-arm64.tar.gz`、`SHA256SUMS` |
+| x86 归档 | 128,478,193 B；SHA256 `26959fd66d96c5d9241d308725a98abfdece1937174198f5a400418b2f4a7d30`（缓存归档与官方 `SHA256SUMS` 一致） |
+| x86 二进制 | 269,670,576 B；SHA256 `ad17f7241abb4b8d564e5fd8e494568262d9dc4690054047b572019dae4f302d`；`--version` = `opencode v2.6.3` |
+| arm64 归档 | 126,316,879 B；SHA256 `f540910c70ee7c5e2cc866c2bf7c2877a1f53bdf40e2b110ec0fdc8c643915b0`（缓存归档与官方 `SHA256SUMS` 一致） |
+| arm64 二进制 | 263,179,256 B；SHA256 `66fcf3d8a575e3c49bffe409dfc6b4df77b258897ab3a1083680da54e316bc95`；ELF 64-bit LSB executable, ARM aarch64；x86 主机上未执行（哈希 + ELF AArch64 校验） |
+| 缓存来源 | `.cache/opencode-linux-x64.tar.gz`、`.cache/opencode-linux-arm64.tar.gz`（用户提供的官方归档）；`fetch-upstream.sh 2.6.3 all` 校验并写入 `app/server/opencode`、`opencode-arm` |
+| 上游结构/行为变化 | 2.6.3 #72149：Web UI 原生发送同源凭据（移除 adapter shim 依据）；#72160/#72121：Rune 运行时 PaintKeep/CyclePaint 崩溃修复；#72165：启动 Wasm 预热保护；Home/设置入口等 UI 变化 |
 
-> 参考：2.5.1 时 npm 二进制同样与官方归档二进制一致（历史方法验证）；2.6.1 继续以官方归档为准。
+> 2.6.1 历史基线见 §8–§10（x86 baseline 归档 90802c57…/二进制 25c545e4…）；当前以 2.6.3 为准。
 
-## 2. 构建/打包门禁（v2.0.0）
+## 2. 构建/打包门禁（v2.1.0）
 
 | 项 | 结果 |
 | --- | --- |
 | `scripts/dev-check.sh` | shell 语法、JSON、manifest、i18n 占位符、文档链接全部 OK |
-| `scripts/verify-upstream-integrity.sh` | `[integrity] OK: opencode 2.6.1 sha256=25c545e4… (upstream 2.6.1, archive 90802c57…, UI upstream-bundled via gateway proxy)` |
-| `scripts/build-fpk.sh` | 成功（`fnpack build --nosign`；不再有 UI 构建步骤）；产物 **130,538,891 B**（~124.5 MiB，低于 150 MiB 告警阈值） |
-| `scripts/verify-fpk.sh`（v2.0.3 unsigned） | 成员/体积/不含 `server/ui`/包内二进制 SHA256/`UPSTREAM-INFO.json`/网关特性全部通过 |
-| FPK 内容 | `apps/opencode-fnos/app/server/{opencode,gateway-proxy.mjs,UPSTREAM-INFO.json,BASELINE}`；无 `server/ui` |
-| unsigned 包 | `dist/opencode-fnos-x86-v2.0.3-oc-2.6.1-unsigned.fpk`，130,538,891 B，SHA256 `a69da886f3d163731878a2d27c61f56f9d3730b8204b1c8583eeb52af2950e1a` |
-| 签名包 | 待维护者 Root 执行 `sign-build/sign.sh` 生成（预期 `sign-build/opencode-fnos-x86-v2.0.3-oc-2.6.1-signed.fpk`） |
+| `scripts/verify-upstream-integrity.sh` | x86 与 arm 均通过：x86 `ad17f724…`（v2.6.3 执行校验）；arm `66fcf3d8…`（ELF AArch64 交叉校验） |
+| `scripts/fetch-upstream.sh 2.6.3 all` | 使用 `.cache` 官方归档；归档+二进制 SHA256 校验通过；写入 `BASELINE=2.6.3` |
+| `scripts/stage-app.sh` | x86/arm staging 成功：manifest `platform=x86`/`arm`；`UPSTREAM-INFO.json` 含 arch/platform/归档哈希/二进制哈希/fpkVersion |
+| `scripts/build-fpk.sh --arch all` | 成功（`fnpack build --nosign`；无静态 UI、无 UI 构建步骤） |
+| `scripts/verify-fpk.sh`（两个 unsigned 包） | 成员/体积/`platform`/无 `server/ui`/对应架构二进制哈希/`UPSTREAM-INFO.json`/网关特性（含 `x-fnos-adapter`、`session_asset`；已无 `nativeFetch` 旧 shim）全部通过 |
+| x86 unsigned | `dist/opencode-fnos-x86-v2.1.0-oc-2.6.3-unsigned.fpk`，**130,752,692 B**，SHA256 `807f68d3670c6975988ee35ffc9de6e1328db88752732134858bb4ff82bed1e6` |
+| arm unsigned | `dist/opencode-fnos-arm-v2.1.0-oc-2.6.3-unsigned.fpk`，**129,916,388 B**，SHA256 `cd90c679de7cd8e2a6e136c866c5efb7963d3fb08f452c86cad1e4717866e0cf` |
+| 签名包 | 待维护者 Root 执行 `sign-build/sign.sh` 生成 x86 与 arm 两个 signed 包（默认一次签两架构） |
 
 ## 3. 网关反代 2.6.1 内置 UI（Chromium 160 / headless）
 
@@ -185,3 +188,31 @@
 
 - 2.0.3 解决上游 `session_asset` 默认关闭导致的会话媒体 503；未修改上游文件，仅通过官方配置开启；
 - 2.0.2 设置跨地址同步已真机确认；2.0.3 保留全部既有修复。
+
+
+## 11. v2.1.0：OpenCode 2.6.3 + x86/ARM64 + Web UI panic 修复（2026-12-18 傍晚）
+
+### 11.1 真机问题（2.0.3 / OpenCode 2.6.1）
+
+- 16:59 在 FN Connect HTTPS 打开的会话页出现：
+  “OpenCode ran into a problem / Reload this tab to continue.”，错误文本 **`range end index 317 out of range for slice of length 316`**；
+- 进程与网关无错误日志；UI 由 Rune（Rust/Wasm）渲染，该错误为 UI 错误边界捕获的 **Rust panic（越界切片）**，非网络/数据问题；
+- 上游同类 issue #72121（`range start index 1381 out of range for slice of length 1372`，创建子代理时 Firefox WebUI 崩溃），由 PR #72160（Rune pin → `4c14c01bdb`，`fix(rune-runtime): isolate PaintKeep and CyclePaint across isolated paint walks`）修复；OpenCode 2.6.3 发布说明列出 “Web UI auth and crash fixes”（#72160、#72165 Wasm 预热保护、#72181 原生同源凭据）；Rune 运行时崩溃修复与启动预热保护均在 2.6.3 中；
+- 我们无法在本机复现用户具体会话/浏览器触发条件（无法访问用户浏览器会话）；按上游修复升级 2.6.3。若升级后仍出现，需用户提供 console 日志/复现步骤。
+
+### 11.2 2.6.3 适配验证（本地）
+
+- 已验证 2.6.3 默认 `session_asset` 仍为关闭：临时目录启动 `opencode serve`（默认配置）→ `GET /api/experimental/session/<id>/asset` → **503**；配置 `experimental.session_asset:true` 后 → **200**；
+- 2.1.0 网关 + 2.6.3 x86（隔离临时目录、`env -i`）+ 模拟 fnOS 网关（仅带 `fnos_session=1` Cookie 时注入 `X-Trim-*`；Host 去端口；8150→8151）：Chromium 160 打开 `http://127.0.0.1:8150/app/opencode-fnos/`：
+  - 新 UI（Home）加载；**99 个请求全部 `cookie=true`**、0 失败、0 console 异常；`window.__FNOS_UI_CREDENTIAL_SHIM__` = undefined（shim 已移除）；API `/api/info`、`/api/session/active` 200；
+  - 经模拟网关/网关的 `GET /api/experimental/session/<id>/asset` → **200**；
+- 设置跨地址同步（2.6.3，无 shim）：两个 origin（`127.0.0.1:8150` / `localhost:8150`）：
+  - A 切换「Show agent」等 → `ui settings saved`（3 键/2311 B），`PUT /__gateway/ui-settings` 200；
+  - B 打开 → `__FNOS_UI_SYNC__.applied=true`；`settings.v3`（2163 字符）与 `rune.settings` 在 A/B 完全一致；gateway 无错误；
+  - 注：2.6.3 的 Home/设置页渲染较 2.6.1 慢，CDP 读取 `switches` 时 B 页面尚未完成设置面板渲染，但 localStorage 数据已一致；不影响同步结论；
+- 构建/校验：`fetch-upstream.sh 2.6.3 all`、`stage-app.sh`（x86/arm）、`build-fpk.sh --arch all`、`verify-fpk.sh` 两个包均通过；详见 §2；
+- ARM64：归档/二进制哈希与官方一致，ELF AArch64 校验通过，arm FPK 结构/元数据/体积（129,916,388 B）通过；**未在 ARM 真机运行**。
+
+### 11.3 结论
+
+- 2.1.0 补齐 OpenCode 2.6.3 同步、原生同源凭据（移除 shim）、x86/ARM64 双架构，并以 2.6.3 上游 Rune 崩溃修复应对真机 panic；需升级真机/ARM 真机复验后关闭问题。

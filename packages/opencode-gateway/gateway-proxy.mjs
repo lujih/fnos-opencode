@@ -10,10 +10,9 @@
  *    and served by the upstream binary itself; the gateway no longer hosts static UI files)
  *  - Inject Basic auth; enforce admin-only access via X-Trim-Isadmin
  *  - Restore/sync browser UI settings from a per-user NAS snapshot before the UI boots
- *  - Force same-origin credentials on same-origin `fetch` calls from the upstream Rune UI
- *    (OpenCode 2.6.1 sends API fetches with credentials: "omit"; the fnOS unified gateway
- *    authorizes by NAS session cookie). Implemented in the adapter script injected into the
- *    proxied HTML response; upstream files untouched, cross-origin requests unchanged.
+ *  - Same-origin credentials are sent natively by OpenCode >= 2.6.3 (upstream #72149); the
+ *    earlier adapter fetch shim is removed. The injected adapter script now only carries
+ *    settings sync and the fnOS-specific write-adapter header.
  *  - Local routes: /__gateway/{about,health,restart,diagnostics,ui-settings,...}
  *  - Supervise the upstream process (exponential backoff, recovery page)
  *  - Listen on a Unix socket (production) and/or a loopback TCP port (development)
@@ -595,36 +594,7 @@ function safeJsonForScript(value) {
 function buildSettingsBootstrapScript(uid) {
   const snapshot = readSettingsSnapshot(uid)
   const payload = snapshot ? { savedAt: snapshot.savedAt, values: snapshot.values } : null
-  return `/* Fncode for OpenCode — fnOS UI adapter (credential shim + settings sync; upstream files untouched) */
-(function () {
-  "use strict";
-  // fnOS unified gateway authenticates browser requests with the NAS session cookie and
-  // injects X-Trim-* headers. OpenCode 2.6.1's Rune UI sends same-origin API fetches with
-  // credentials: "omit", so the fnOS gateway would not see a session. Force same-origin
-  // credentials ONLY for same-origin requests; cross-origin requests are left untouched.
-  try {
-    var nativeFetch = window.fetch;
-    if (typeof nativeFetch === "function") {
-      var sameOrigin = function (input) {
-        try {
-          var raw = typeof input === "string" ? input : (input && input.url) || String(input);
-          return new URL(raw, location.href).origin === location.origin;
-        } catch (e) { return false; }
-      };
-      window.fetch = function (input, init) {
-        if (sameOrigin(input)) {
-          var opts = Object.assign({}, init || {});
-          opts.credentials = "same-origin";
-          return nativeFetch.call(this, input, opts);
-        }
-        return nativeFetch.call(this, input, init);
-      };
-      window.__FNOS_UI_CREDENTIAL_SHIM__ = true;
-    }
-  } catch (e) {}
-})();
-
-/* Fncode for OpenCode — fnOS UI settings sync (adapter layer; upstream files untouched) */
+  return `/* Fncode for OpenCode — fnOS UI settings sync (adapter layer; upstream files untouched) */
 (function () {
   "use strict";
   var PREFIX = ${safeJsonForScript(PREFIX)};

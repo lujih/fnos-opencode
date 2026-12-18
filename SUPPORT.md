@@ -20,9 +20,10 @@
 | 信息 | 位置 |
 | --- | --- |
 | FPK 版本 | 应用中心 → 已安装 → 本应用；`manifest` 或 Release 名称 |
-| 上游 OpenCode 版本 | 2.0.3 基线为 2.6.1（`/__gateway/about`） |
+| 上游 OpenCode 版本 | 2.1.0 基线为 2.6.3（`/__gateway/about`） |
 | fnOS 版本 / 平台 | 系统设置/关于；x86 |
 | 安装来源 | 应用中心 / GitHub Release（signed/unsigned）/ 源码 |
+| 架构与设备 | 例如 x86（Intel/AMD）或 ARM64；请确认安装的 FPK 架构与设备一致 |
 | 浏览器与版本 | 例如 Chrome 140 / Edge 137 / Safari 27（2.6.1 上游 UI 需 JSPI 支持） |
 | 复现步骤与期望结果 | — |
 | 脱敏日志 | `gateway.log` 片段、`diagnostics` JSON（去掉个人信息/授权目录路径/凭据） |

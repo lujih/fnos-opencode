@@ -1,6 +1,6 @@
 # 飞牛适配层审查与优化
 
-> 最新：**v2.0.3 / OpenCode 2.6.1**（会话媒体 `session_asset` 配置）审查见 §10；§9 为 v2.0.2、§8 为 v2.0.1、§7 为 v2.0.0 记录；§1–§6 为 v1.0.17–v1.0.20 历史审查记录。
+> 最新：**v2.1.0 / OpenCode 2.6.3**（同步上游、x86/ARM64、移除旧 shim、Rune 崩溃修复）审查见 §11；§10 为 v2.0.3、§9 为 v2.0.2、§8 为 v2.0.1、§7 为 v2.0.0 记录；§1–§6 为 v1.0.17–v1.0.20 历史审查记录。
 
 > 范围：`gateway-proxy.mjs`、`cmd/*`、打包/签名脚本、manifest/wizard/i18n；**不涉及上游 OpenCode 代码/二进制**（见 `UPSTREAM-INTEGRITY.md`）。
 
@@ -190,3 +190,42 @@
 
 - 2.0.2 真机确认：gateway.log 出现 `ui settings saved {"uid":"1000","keys":8,...}`（13:17–13:19 多次），设置写入 NAS 快照成功；2.0.3 保留该修复。
 - 结论：2.0.3 通过上游支持配置启用 `session_asset`，修复会话媒体 503；可签名提交。
+
+
+## 11. v2.1.0：OpenCode 2.6.3 + x86/ARM64 + Web UI panic 修复（当前）
+
+### 问题与上游变化
+
+- 真机 2.0.3（OpenCode 2.6.1）在 FN Connect 会话页出现 “OpenCode ran into a problem”，panic `range end index 317 out of range for slice of length 316`；属上游 Rune Web UI 运行时越界 panic（同 #72121 类），非网关/网络问题；
+- OpenCode 2.6.3 release notes：“Web UI auth and crash fixes”：
+  - #72149/#72181：Web UI 原生以 same-origin 发送 fetch 凭据（支持会话 Cookie 反向代理），原 2.0.1 的 `window.fetch` 凭据 shim 不再需要；
+  - #72160（Rune pin `4c14c01bdb`）：修复 `PaintKeep/CyclePaint` 跨绘制遍历状态导致的越界 panic（关闭 #72121）；
+  - #72165：启动 Wasm 预热在 headless/崩溃循环下的保护；
+- 用户提供的 x86 / arm64 归档在 `.cache/`，与官方 `v2.6.3 SHA256SUMS` 一致。
+
+### 2.1.0 变更
+
+| # | 项 | 修改 |
+| --- | --- | --- |
+| 1 | 基线 | `docs/upstream-baseline.json` 改为分架构：x86 `opencode-linux-x64.tar.gz`（`26959fd6…`）/ 二进制 `ad17f724…`；arm `opencode-linux-arm64.tar.gz`（`f540910c…`）/ 二进制 `66fcf3d8…`；`BASELINE=2.6.3` |
+| 2 | 移除凭据 shim | 网关注入脚本不再包装 `window.fetch`（无 `nativeFetch`/`__FNOS_UI_CREDENTIAL_SHIM__`），仅保留设置同步与 `X-Fnos-Adapter` 写入校验头；`verify-fpk`/`sign.sh` 特性检查同步移除旧标记 |
+| 3 | 分架构构建 | 新增 `scripts/stage-app.sh <x86|arm>`；`fetch-upstream.sh <ver> [all|x86|arm]` 支持 `.cache`；`build-fpk.sh --arch all`；`verify-fpk.sh` 按 manifest `platform` 校验架构化 `UPSTREAM-INFO.json` 与二进制；`sign.sh` 一次签两架构；`clean.sh`/CI/Release 双架构 |
+| 4 | 保留修复 | 设置跨地址同步（Sec-Fetch-Site/适配器头/Origin-Referer、dirtyAt 冲突）、`experimental.session_asset` 默认启用（2.6.3 仍默认关闭）、无静态 UI、上游配置/注入两例外 |
+| 5 | 版本/文档 | FPK 2.1.0；manifest/i18n/README/架构/安全/隐私/用户手册/开发/发布/上架材料/图表/CI 更新；`UPSTREAM-INFO.json` 不再由仓库跟踪 |
+
+### 验证
+
+| 项 | 结果 |
+| --- | --- |
+| 官方归档/二进制 | x86/arm64 归档均与官方 SHA256SUMS 一致；x86 二进制 `opencode v2.6.3`；arm64 ELF AArch64；`fetch-upstream.sh 2.6.3 all` 通过 |
+| 构建/校验 | `stage-app.sh`、`build-fpk.sh --arch all`、`verify-fpk.sh` 两包通过；x86 130,752,692 B（SHA `807f68d3…`）、arm 129,916,388 B（SHA `cd90c679…`） |
+| 2.6.3 + 无 shim 反代 | 模拟 fnOS 网关（Cookie 门控 + Host 去端口）+ Chromium 160：UI（Home）完整加载，99 个请求全部 `cookie=true`、0 失败；`__FNOS_UI_CREDENTIAL_SHIM__` undefined；`/api/session/active`、`/api/info` 200 |
+| 设置同步 | 两个 origin（127.0.0.1/localhost）：A 改设置 → PUT 200、`ui settings saved`（3 键/2311 B）；B `applied=true`；`settings.v3`（2163 字符）/`rune.settings` 一致；无错误 |
+| 会话媒体 | 2.6.3 默认配置 asset 接口 503；2.1.0 网关配置（`experimental.session_asset:true`）经模拟网关/网关 200 |
+| Web UI panic | 无法本地复现用户具体触发；依据上游 #72160（同类 #72121）与 2.6.3 release notes；需真机升级复验 |
+| ARM64 | 归档/二进制哈希、ELF AArch64、FPK 结构/元数据/校验通过；**未在 ARM 真机运行** |
+| 未完成 | 真机 x86 2.1.0 升级复验、ARM 真机运行、签名/商店上传 |
+
+### 结论
+
+2.1.0 同步 OpenCode 2.6.3 并移除过时 shim（更贴近上游原生行为）；x86/ARM64 分架构打包链路完成；真机 panic 由 2.6.3 上游运行时修复覆盖，仍需真机复验。可签名提交；ARM 需真机验证。

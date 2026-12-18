@@ -1,26 +1,58 @@
 #!/bin/bash
-# 下载并校验 opencode release，解压到 apps/opencode-fnos/app/server/opencode
-# 用法: ./scripts/fetch-upstream.sh <版本,如 2.6.1> [x64-baseline|arm64]
+# 获取并校验 OpenCode 官方 release 二进制（支持 x86 / arm），写入 apps/opencode-fnos/app/server/
+# 用法: ./scripts/fetch-upstream.sh <版本,如 2.6.3> [all|x86|arm]
+#   - 优先使用 .cache/ 中已下载的官方归档（校验 SHA256 与 docs/upstream-baseline.json 一致）
+#   - 否则从 GitHub Release 下载；归档与二进制 SHA256 均须与 baseline 一致
+#   - 输出: app/server/opencode (x86)、app/server/opencode-arm (arm)
 set -euo pipefail
-VER="${1:?usage: $0 <version> [x64-baseline|arm64]}"
-TARGET="${2:-x64-baseline}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="${ROOT}/apps/opencode-fnos/app/server/opencode"
+VER="${1:?usage: $0 <version> [all|x86|arm]}"
+TARGET="${2:-all}"
+case "$TARGET" in
+  all) ARCHES="x86 arm" ;;
+  x86|x64-baseline) ARCHES="x86" ;;
+  arm|arm64) ARCHES="arm" ;;
+  *) echo "FAIL: unsupported target '$TARGET' (all|x86|arm)" >&2; exit 1 ;;
+esac
+BASE="$ROOT/docs/upstream-baseline.json"
+read -r BASE_VER RELEASE < <(python3 - "$BASE" <<'PY'
+import json,sys
+d=json.load(open(sys.argv[1])); print(d["upstream"], d["release"])
+PY
+)
+[ "$VER" = "$BASE_VER" ] || { echo "FAIL: version $VER != baseline upstream $BASE_VER (update docs/upstream-baseline.json first)" >&2; exit 1; }
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
-BASE="https://github.com/anomalyco/opencode/releases/download/v${VER}"
-ASSET="opencode-linux-${TARGET}.tar.gz"
-echo "[fetch] downloading ${ASSET}"
-curl -fSL --retry 3 -o "$TMP/${ASSET}" "${BASE}/${ASSET}"
-curl -fSL --retry 3 -o "$TMP/SHA256SUMS" "${BASE}/SHA256SUMS"
-(cd "$TMP" && grep " ${ASSET}$" SHA256SUMS | sha256sum -c -)
-tar -xzf "$TMP/${ASSET}" -C "$TMP"
-BIN="$(find "$TMP" -maxdepth 3 -type f -name opencode | head -1)"
-[ -n "$BIN" ] || { echo "[fetch] opencode binary not found in archive"; exit 1; }
-mkdir -p "$(dirname "$OUT")"
-cp -f "$BIN" "$OUT"
-chmod +x "$OUT"
-mkdir -p "${ROOT}/apps/opencode-fnos/app/server"
-printf '%s\n' "$VER" > "${ROOT}/apps/opencode-fnos/app/server/BASELINE"
-echo "[fetch] $(stat -c%s "$OUT") bytes -> $OUT (baseline $VER)"
-sha256sum "$OUT"
+cleanup(){ rm -rf "$TMP"; }
+trap cleanup EXIT
+ok=1
+for ARCH in $ARCHES; do
+  read -r ASSET ARCHIVE_SHA BINARY_SHA REL PLATFORM < <(python3 - "$BASE" "$ARCH" <<'PY'
+import json,sys
+d=json.load(open(sys.argv[1])); a=d["architectures"][sys.argv[2]]
+rel="opencode" if sys.argv[2]=="x86" else "opencode-arm"
+print(a["asset"], a["archiveSha256"], a["binarySha256"], rel, a["platform"])
+PY
+)
+  ARCHIVE="$ROOT/.cache/$ASSET"
+  if [ -f "$ARCHIVE" ]; then
+    echo "[fetch] $ARCH: using cached .cache/$ASSET"
+  else
+    mkdir -p "$ROOT/.cache"
+    echo "[fetch] $ARCH: downloading $ASSET"
+    curl -fSL --retry 3 --retry-delay 2 -o "$ARCHIVE" "$RELEASE/download/$ASSET"
+  fi
+  ACTUAL_ARCHIVE_SHA="$(sha256sum "$ARCHIVE" | awk '{print $1}')"
+  [ "$ACTUAL_ARCHIVE_SHA" = "$ARCHIVE_SHA" ] || { echo "FAIL: $ASSET archive sha256 mismatch: expected $ARCHIVE_SHA, got $ACTUAL_ARCHIVE_SHA" >&2; exit 1; }
+  mkdir -p "$TMP/$ARCH"
+  tar -xzf "$ARCHIVE" -C "$TMP/$ARCH"
+  BIN="$(find "$TMP/$ARCH" -maxdepth 3 -type f -name opencode | head -1)"
+  [ -n "$BIN" ] || { echo "FAIL: opencode binary not found in $ASSET" >&2; exit 1; }
+  ACTUAL_BIN_SHA="$(sha256sum "$BIN" | awk '{print $1}')"
+  [ "$ACTUAL_BIN_SHA" = "$BINARY_SHA" ] || { echo "FAIL: extracted binary sha256 mismatch for $ARCH: expected $BINARY_SHA, got $ACTUAL_BIN_SHA" >&2; exit 1; }
+  OUT="$ROOT/apps/opencode-fnos/app/server/$REL"
+  mkdir -p "$(dirname "$OUT")"
+  cp -f "$BIN" "$OUT"; chmod +x "$OUT"
+  printf '%s\n' "$VER" > "$ROOT/apps/opencode-fnos/app/server/BASELINE"
+  echo "[fetch] $ARCH -> $OUT ($(stat -c%s "$OUT") bytes, baseline $PLATFORM/$VER)"
+  echo "$ACTUAL_BIN_SHA  $OUT"
+done

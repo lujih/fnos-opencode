@@ -4,14 +4,14 @@
 
 ## 先读这三件事
 
-1. **上游一致性绝对守则**：[UPSTREAM-INTEGRITY.md](docs/UPSTREAM-INTEGRITY.md)。不改 OpenCode 源码/二进制/数据库/UI 文件；仅保留两个已记录的打包/适配例外（禁用自更新、网关 HTML 响应注入设置同步脚本）。2.6.1 起上游 Web UI（Rune）内置于二进制，由网关反代，不再构建静态 UI。
+1. **上游一致性绝对守则**：[UPSTREAM-INTEGRITY.md](docs/UPSTREAM-INTEGRITY.md)。不改 OpenCode 源码/二进制/数据库/UI 文件；仅保留两个已记录的打包/适配例外（上游运行时配置 `update:disable` + `experimental.session_asset`、网关 HTML 响应注入设置同步脚本）。2.6.1 起上游 Web UI（Rune）内置于二进制，由网关反代；2.6.3 起上游原生发送同源凭据（旧凭据 shim 已移除）；x86/arm 分架构打包。
 2. **适配边界**：[ADAPTER-BOUNDARY.md](docs/ADAPTER-BOUNDARY.md)。改动应落在 `apps/opencode-fnos/`、`packages/opencode-gateway/`、`scripts/`、`docs/`。
 3. **不提交敏感信息**：私钥、API Key、`/vol1` 个人文件、含个人路径/会话的截图、设置备份 JSON 都不要提交或贴到 Issue。
 
 ## 开发环境
 
 - Linux x86_64（推荐 fnOS 或 Debian 系）；`bash`、`curl`、`tar`、`python3`、`openssl`
-- Node.js 24+、`fnpack` 1.3.3（2.6.1 起无需 Bun/UI 构建）
+- Node.js 24+、`fnpack` 1.3.3（2.6.1 起无需 Bun/UI 构建；ARM64 包可交叉打包，但需 ARM 真机验证）
 - 详细构建/联调步骤见 [DEVELOPMENT.md](docs/DEVELOPMENT.md)
 
 ## 本地检查
@@ -24,7 +24,7 @@ node --check packages/opencode-gateway/gateway-proxy.mjs
 
 - 修改网关/脚本后再跑一次 `dev-check`；涉及构建/发布的改动请在 PR 中贴出构建与校验输出；
 - 修改行为/修复 bug 时，请同步更新 [docs/VALIDATION.md](docs/VALIDATION.md) 或说明验证方式；
-- 不要把构建产物（`app/server/opencode`、`*.fpk`、`sign-build/apps/`、`dist/`）提交到 git；2.6.1 起不存在 `app/server/ui`。
+- 不要把构建产物（`app/server/opencode`、`app/server/opencode-arm`、`*.fpk`、`dist/`）提交到 git；2.6.1 起不存在 `app/server/ui`。
 
 ## 分支与提交
 

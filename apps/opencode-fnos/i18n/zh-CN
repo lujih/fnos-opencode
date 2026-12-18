@@ -1,7 +1,7 @@
 [common]
 displayName="Fncode for OpenCode"
-desc="应用免费；不含模型服务，需自备模型 API Key，模型费用由第三方模型服务商收取，本应用不代收任何费用。<br /><br />社区维护的 fnOS 原生 OpenCode 打包版：在 NAS 上运行 AI 编码代理，通过统一网关访问 Web 界面。<br /><br /><strong>说明</strong><br />1. 非官方应用，与 Anomaly 无隶属或背书关系；OpenCode 商标归 Anomaly 所有。<br />2. AI 会按你的授权执行命令、读写文件，并可能把相关内容发送给你配置的模型服务商，请仅在授权范围内使用。<br />3. 需要外网访问模型服务；默认仅监听本机，通过 fnOS 统一网关访问；权限遵循 OpenCode 原生模型（敏感操作由 OpenCode 请求确认）。"
-changelog="2.0.3：修复会话媒体面板“无法加载会话媒体，请检查连接和服务器的 session_asset 设置”：启动 OpenCode 时通过上游支持的配置启用 experimental.session_asset（会话资产索引；上游 2.6.1 默认关闭的实验功能）；含 2.0.2 设置跨地址同步修复与既有更新。"
+desc="应用免费；不含模型服务，需自备模型 API Key，模型费用由第三方模型服务商收取，本应用不代收任何费用。<br /><br />社区维护的 fnOS 原生 OpenCode 打包版：在 NAS 上运行 AI 编码代理，通过统一网关访问 Web 界面（支持 x86 与 ARM64，按设备架构分别安装）。<br /><br /><strong>说明</strong><br />1. 非官方应用，与 Anomaly 无隶属或背书关系；OpenCode 商标归 Anomaly 所有。<br />2. AI 会按你的授权执行命令、读写文件，并可能把相关内容发送给你配置的模型服务商，请仅在授权范围内使用。<br />3. 需要外网访问模型服务；默认仅监听本机，通过 fnOS 统一网关访问；权限遵循 OpenCode 原生模型（敏感操作由 OpenCode 请求确认）。"
+changelog="2.1.0：同步上游 OpenCode 2.6.3（Web UI 原生同源凭据、Rune 运行时崩溃修复、启动预热保护）；新增 ARM64（arm）平台包，与 x86 分架构发布；继续默认启用实验性 session_asset；移除已由上游原生支持的凭据 shim；保留设置跨地址同步与网关 Host 改写 CSRF 修复。"
 [entry]
 title="Fncode for OpenCode"
 desc="NAS 上的 AI 编码代理"

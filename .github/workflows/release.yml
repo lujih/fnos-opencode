@@ -1,8 +1,8 @@
 name: release
 
 # 推送 v* tag（或手动指定 tag）后：
-# 1) 下载并校验上游 OpenCode 二进制（2.6.1 起 Web UI 内置于二进制，由 opencode serve 提供，无需构建静态 UI）；
-# 2) 构建 unsigned FPK；若配置了 FNPACK_DEVELOPER_KEY / FNPACK_DEVELOPER_CERT secrets，则再签名；
+# 1) 下载并校验上游 OpenCode 2.6.3 二进制（x86 与 arm64；Web UI 内置于二进制，由 opencode serve 提供）；
+# 2) 分别构建 x86 / arm 的 unsigned FPK；若配置了 FNPACK_DEVELOPER_KEY / FNPACK_DEVELOPER_CERT secrets，则全部签名；
 # 3) 将产物（signed 或 unsigned）+ SHA256SUMS.txt 上传到 GitHub Release。
 #
 # Secrets（仅仓库维护者配置；绝不入库）：
@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to build and publish (e.g. v2.0.3)"
+        description: "Existing tag to build and publish (e.g. v2.1.0)"
         required: true
         type: string
 
@@ -25,7 +25,7 @@ permissions:
 
 env:
   FNPACK_VERSION: "1.3.3"
-  UPSTREAM_VERSION: "2.6.1"
+  UPSTREAM_VERSION: "2.6.3"
 
 jobs:
   build-release:
@@ -61,48 +61,54 @@ jobs:
           sudo ln -sf ~/.cache/fnpack-bin/fnpack /usr/local/bin/fnpack
           fnpack --help >/dev/null
 
-      - name: Fetch upstream binary (checksum verified)
-        run: ./scripts/fetch-upstream.sh "${UPSTREAM_VERSION}" x64-baseline
+      - name: Fetch upstream binaries (checksum verified, x86 + arm)
+        run: ./scripts/fetch-upstream.sh "${UPSTREAM_VERSION}" all
 
-      - name: Build unsigned FPK
-        run: ./scripts/build-fpk.sh
+      - name: Build unsigned FPKs (x86 + arm)
+        run: ./scripts/build-fpk.sh --arch all
 
-      - name: Sign FPK when signing secrets are configured
+      - name: Sign FPKs when signing secrets are configured
         id: sign
         env:
           FNPACK_DEVELOPER_KEY: ${{ secrets.FNPACK_DEVELOPER_KEY }}
           FNPACK_DEVELOPER_CERT: ${{ secrets.FNPACK_DEVELOPER_CERT }}
         run: |
           set -euo pipefail
+          shopt -s nullglob
           if [ -n "${FNPACK_DEVELOPER_KEY:-}" ] && [ -n "${FNPACK_DEVELOPER_CERT:-}" ]; then
             printf '%s' "$FNPACK_DEVELOPER_KEY" > "$RUNNER_TEMP/developer.key"
             printf '%s' "$FNPACK_DEVELOPER_CERT" > "$RUNNER_TEMP/developer.crt"
             chmod 600 "$RUNNER_TEMP/developer.key"
             cp "$RUNNER_TEMP/developer.crt" sign-build/developer.crt
-            bash sign-build/sign.sh "$RUNNER_TEMP/developer.key"
+            bash sign-build/sign.sh "$RUNNER_TEMP/developer.key" all "$RUNNER_TEMP/developer.crt"
             rm -f "$RUNNER_TEMP/developer.key" "$RUNNER_TEMP/developer.crt"
-            ASSET="$(ls sign-build/opencode-fnos-x86-*-signed.fpk | head -1)"
+            FILES=(sign-build/opencode-fnos-x86-*-signed.fpk sign-build/opencode-fnos-arm-*-signed.fpk)
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
-            echo "No signing secrets configured — publishing unsigned package only."
-            ASSET="$(ls dist/opencode-fnos-x86-*-unsigned.fpk | head -1)"
+            echo "No signing secrets configured — publishing unsigned packages only."
+            FILES=(dist/opencode-fnos-x86-*-unsigned.fpk dist/opencode-fnos-arm-*-unsigned.fpk)
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
-          echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
-          echo "ASSET=$ASSET"
-          ls -la "$ASSET"
-          sha256sum "$ASSET" > SHA256SUMS.txt
+          [ "${#FILES[@]}" -gt 0 ] || { echo "no packages to publish"; exit 1; }
+          sha256sum "${FILES[@]}" > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag || github.ref_name }}
+          SIGNED: ${{ steps.sign.outputs.signed }}
         run: |
           set -euo pipefail
-          ASSET="${{ steps.sign.outputs.asset }}"
+          shopt -s nullglob
+          if [ "$SIGNED" = "true" ]; then
+            FILES=(sign-build/opencode-fnos-x86-*-signed.fpk sign-build/opencode-fnos-arm-*-signed.fpk)
+          else
+            FILES=(dist/opencode-fnos-x86-*-unsigned.fpk dist/opencode-fnos-arm-*-unsigned.fpk)
+          fi
+          [ "${#FILES[@]}" -gt 0 ] || { echo "no packages to publish"; exit 1; }
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag
           fi
-          gh release upload "$TAG" "$ASSET" SHA256SUMS.txt --clobber
+          gh release upload "$TAG" "${FILES[@]}" SHA256SUMS.txt --clobber
           gh release view "$TAG" --json url,assets --jq '{url, assets: [.assets[].name]}'

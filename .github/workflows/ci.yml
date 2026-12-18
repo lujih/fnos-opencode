@@ -18,9 +18,13 @@ jobs:
           python3 - <<'PY'
           import json, re
           d=json.load(open('docs/upstream-baseline.json'))
-          assert d['upstream']=='2.6.1', d.get('upstream')
-          assert re.fullmatch(r'[0-9a-f]{64}', d['archiveSha256']), 'bad archiveSha256'
-          assert re.fullmatch(r'[0-9a-f]{64}', d['binarySha256']), 'bad binarySha256'
+          assert d['upstream']=='2.6.3', d.get('upstream')
+          assert set(d.get('architectures',{}))=={'x86','arm'}, d.get('architectures',{}).keys()
+          for arch in ('x86','arm'):
+              a=d['architectures'][arch]
+              assert a['platform']==arch
+              assert re.fullmatch(r'[0-9a-f]{64}', a['archiveSha256']), f'bad archiveSha256 for {arch}'
+              assert re.fullmatch(r'[0-9a-f]{64}', a['binarySha256']), f'bad binarySha256 for {arch}'
           assert d.get('ui',{}).get('mode')=='upstream-bundled'
-          print('baseline ok:', d['upstream'], d['binarySha256'][:12], d['ui']['mode'])
+          print('baseline ok:', d['upstream'], ', '.join(f"{a}:{d['architectures'][a]['binarySha256'][:12]}" for a in ('x86','arm')), d['ui']['mode'])
           PY

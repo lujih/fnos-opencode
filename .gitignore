@@ -2,7 +2,9 @@
 dist/
 *.fpk
 apps/opencode-fnos/app/server/opencode
+apps/opencode-fnos/app/server/opencode-arm
 apps/opencode-fnos/app/server/ui/
+apps/opencode-fnos/app/server/UPSTREAM-INFO.json
 apps/opencode-fnos/app/server/gateway-proxy.mjs
 apps/opencode-fnos/app/server/BUILD-INFO.json
 sign-build/apps/

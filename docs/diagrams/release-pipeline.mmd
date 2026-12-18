@@ -1,11 +1,11 @@
 flowchart LR
-  FETCH["fetch-upstream.sh 2.6.1<br/>官方归档 + SHA256SUMS 校验"] --> BIN["server/opencode<br/>SHA256 25c545e4…<br/>（内置 Rune Web UI）"]
-  GW["packages/opencode-gateway/gateway-proxy.mjs"] --> ASM
-  SKEL["apps/opencode-fnos 骨架"] --> ASM
-  BIN --> ASM["组装 app/server<br/>（无静态 UI）"]
-  ASM --> CHECK["dev-check + verify-upstream-integrity<br/>+ UPSTREAM-INFO.json"]
-  CHECK --> BUILD["fnpack build --nosign"]
-  BUILD --> UNSIGNED["dist/*-unsigned.fpk"]
-  UNSIGNED --> SIGN["sign-build/sign.sh<br/>SHA256/i18n/能力校验 → 证书导入 + build"]
-  SIGN --> SIGNED["sign-build/*-signed.fpk"]
-  SIGNED --> UPLOAD["开发者中心上传 → 解析 → 审核 → 发布上线"]
+  FETCH["fetch-upstream.sh 2.6.3 all<br/>官方归档 x64+arm64 + SHA256SUMS 校验"] --> STAGE
+  BIN["server/opencode（x86）/ opencode-arm（arm64）"] --> STAGE
+  GW["packages/opencode-gateway/gateway-proxy.mjs"] --> STAGE
+  SKEL["apps/opencode-fnos 骨架"] --> STAGE["stage-app.sh x86/arm<br/>manifest platform + 二进制 + UPSTREAM-INFO"]
+  STAGE --> CHECK["dev-check + verify-upstream-integrity"]
+  CHECK --> BUILD["fnpack build --nosign ×2"]
+  BUILD --> UNSIGNED["dist/opencode-fnos-{x86,arm}-*-unsigned.fpk"]
+  UNSIGNED --> SIGN["sign-build/sign.sh（默认双架构）<br/>key/cert 校验 → 证书导入 → build → verify-fpk"]
+  SIGN --> SIGNED["sign-build/opencode-fnos-{x86,arm}-*-signed.fpk"]
+  SIGNED --> UPLOAD["开发者中心上传 x86/arm → 解析 → 审核 → 发布"]

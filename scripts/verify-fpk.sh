@@ -1,5 +1,5 @@
 #!/bin/bash
-# FPK 产物门禁：存在性/成员/体积/签名（可选）/上游二进制与元数据
+# FPK 产物门禁：存在性/成员/体积/签名（可选）/上游架构、二进制与元数据
 # 注意: fnpack 失败时退出码仍可能为 0，因此必须以产物与内容断言为准。
 set -euo pipefail
 FPK="${1:?usage: $0 <file.fpk>}"
@@ -21,30 +21,40 @@ for m in server/opencode server/gateway-proxy.mjs server/UPSTREAM-INFO.json serv
   grep -qx "$m" <<<"$APP_LIST" || { echo "FAIL: missing app member $m"; exit 1; }
 done
 if grep -qE '^server/ui(/|$)' <<<"$APP_LIST"; then
-  echo "FAIL: package bundles static UI under server/ui (2.6.1 serves UI from the upstream binary)"; exit 1
+  echo "FAIL: package bundles static UI under server/ui (2.6.1+ serves UI from the upstream binary)"; exit 1
 fi
 tar -xzf "$TMP/app.tgz" -C "$TMP" server/UPSTREAM-INFO.json server/opencode server/gateway-proxy.mjs
 python3 - "$TMP/server/UPSTREAM-INFO.json" "$BASELINE" "$TMP/server/opencode" "$TMP/manifest" <<'PY'
-import json,sys,hashlib
-info=json.load(open(sys.argv[1]))
-base=json.load(open(sys.argv[2]))
+import json,sys,hashlib,os
+info=json.load(open(sys.argv[1])); base=json.load(open(sys.argv[2]))
 binp=sys.argv[3]; manifest=open(sys.argv[4],encoding='utf-8').read()
+def field(name):
+    vals=[l.split('=',1)[1].strip() for l in manifest.splitlines() if l.strip().startswith(name) and l.split('=',1)[0].strip()==name]
+    assert vals, f"manifest missing {name}"
+    return vals[0]
+platform=field('platform'); ver=field('version')
+assert platform in ('x86','arm'), f"unsupported manifest platform {platform}"
+assert platform in base.get('architectures',{}), f"baseline has no architecture {platform}"
+a=base['architectures'][platform]
 assert info.get("upstream")==base.get("upstream"), f"UPSTREAM-INFO upstream {info.get('upstream')} != baseline {base.get('upstream')}"
-assert info.get("binarySha256")==base.get("binarySha256"), "UPSTREAM-INFO binarySha256 != baseline"
+assert info.get("arch")==platform, f"UPSTREAM-INFO arch {info.get('arch')} != manifest platform {platform}"
+assert info.get("platform")==platform, f"UPSTREAM-INFO platform {info.get('platform')} != manifest platform {platform}"
+assert info.get("binarySha256")==a["binarySha256"], "UPSTREAM-INFO binarySha256 != baseline for arch"
+assert info.get("archiveSha256")==a["archiveSha256"], "UPSTREAM-INFO archiveSha256 != baseline for arch"
 assert (info.get("ui") or {}).get("mode")=="upstream-bundled", "UPSTREAM-INFO ui.mode != upstream-bundled"
 actual=hashlib.sha256(open(binp,'rb').read()).hexdigest()
-assert actual==base["binarySha256"], "packaged opencode binary sha256 != upstream baseline"
-ver=[l.split('=')[1].strip() for l in manifest.splitlines() if l.strip().startswith('version')][0]
+assert actual==a["binarySha256"], "packaged opencode binary sha256 != upstream baseline for arch"
 assert info.get("fpkVersion")==ver, f"UPSTREAM-INFO fpkVersion {info.get('fpkVersion')} != manifest {ver}"
-print("[verify] upstream metadata ok:", info.get("upstream"), info.get("binarySha256")[:12])
+print(f"[verify] upstream metadata ok: {info.get('upstream')} {platform} binary={info.get('binarySha256')[:12]}")
 PY
 python3 - "$TMP/server/gateway-proxy.mjs" <<'PY'
 import sys
 s=open(sys.argv[1],encoding='utf-8').read()
-for feature in ("ui-settings-bootstrap","injectSettingsSync","upstream-bundled","FNOS_UI_CREDENTIAL_SHIM","x-fnos-adapter","session_asset"):
+for feature in ("ui-settings-bootstrap","injectSettingsSync","upstream-bundled","x-fnos-adapter","session_asset"):
     assert feature in s, f"gateway missing expected feature: {feature}"
 assert "OPENCODE_UI_DIR" not in s, "gateway still expects static UI directory"
-print("[verify] gateway proxy ok (upstream UI proxy + credential shim + settings sync/CSRF adapter)")
+assert "nativeFetch" not in s, "gateway still carries the removed credential shim"
+print("[verify] gateway proxy ok (upstream UI proxy + settings sync/CSRF adapter)")
 PY
 echo "[verify] app members ok"
 echo "$LIST" | grep -q '^META-INF/signature.json$' && echo "[verify] signed package" || echo "[verify] unsigned package (local/CI only)"

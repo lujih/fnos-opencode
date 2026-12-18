@@ -1,70 +1,45 @@
 #!/bin/bash
-# 组装并打包 FPK（本地/CI 内测：--nosign；上架需先导入开发者证书）
-# OpenCode 2.6.1 起 Web UI（Rune）内置于上游二进制并由 opencode serve 提供，网关按前缀反代；
-# 包内不再构建/包含静态 UI。
-# 用法: ./scripts/build-fpk.sh [--sign]
+# 组装并打包 FPK（本地/CI 内测：--nosign；上架需使用 sign-build/sign.sh 签名）
+# OpenCode 2.6.1+ Web UI（Rune）内置于上游二进制并由 opencode serve 提供，网关按前缀反代；
+# 包内不构建/不包含静态 UI。2.1.0+ 支持 x86 与 arm（ARM64）分架构打包。
+# 用法: ./scripts/build-fpk.sh [--arch x86|arm|all]   （默认 all）
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/apps/opencode-fnos"
+ARCH_ARG="${ARCH:-all}"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --arch) ARCH_ARG="${2:-}"; shift 2 ;;
+    --arch=*) ARCH_ARG="${1#*=}"; shift ;;
+    -h|--help) echo "usage: $0 [--arch x86|arm|all]"; exit 0 ;;
+    *) echo "FAIL: unknown argument: $1" >&2; exit 1 ;;
+  esac
+done
+case "$ARCH_ARG" in
+  all) ARCH_LIST="x86 arm" ;;
+  x86|arm) ARCH_LIST="$ARCH_ARG" ;;
+  *) echo "FAIL: unsupported --arch '$ARCH_ARG' (x86|arm|all)" >&2; exit 1 ;;
+esac
 VERSION="$(awk -F'=' '/^version/{gsub(/ /,"",$2);print $2}' "$APP/manifest")"
-mkdir -p "$ROOT/dist"
-cd "$ROOT"
-# 上游基线（可选：UPSTREAM=2.6.1 时写入）
 if [ -n "${UPSTREAM:-}" ]; then
   printf '%s\n' "$UPSTREAM" > "$APP/app/server/BASELINE"
 fi
-UPSTREAM_VER="$(cat "$APP/app/server/BASELINE" 2>/dev/null || echo 2.6.1)"
-
-# 构建产物按需从 sign-build 引导（仓库不保留 269MB 重复二进制；sign-build/apps 为签名输入缓存）
-ART="$ROOT/sign-build/apps/opencode-fnos/app/server"
-if [ ! -f "$APP/app/server/opencode" ]; then
-  if [ -f "$ART/opencode" ]; then
-    mkdir -p "$APP/app/server"
-    cp -f "$ART/opencode" "$APP/app/server/opencode"
-    chmod +x "$APP/app/server/opencode"
-    echo "[build] binary bootstrapped from sign-build/apps"
-  else
-    echo "[build] missing app/server/opencode (run scripts/fetch-upstream.sh $UPSTREAM_VER x64-baseline, or keep sign-build/apps available)"; exit 1
-  fi
-fi
-# 2.6.1 起不再打包静态 UI；清理旧版本残留
-rm -rf "$APP/app/server/ui" "$APP/app/server/BUILD-INFO.json"
-
-# 网关适配层（零依赖单文件 ESM，直接复制）
-GW_SRC="$ROOT/packages/opencode-gateway/gateway-proxy.mjs"
-[ -f "$GW_SRC" ] || { echo "[build] missing $GW_SRC"; exit 1; }
-mkdir -p "$APP/app/server"
-cp -f "$GW_SRC" "$APP/app/server/gateway-proxy.mjs"
-node --check "$APP/app/server/gateway-proxy.mjs" || { echo "[build] gateway syntax error"; exit 1; }
-echo "[build] gateway copied"
-# 静态检查（含 i18n 占位符：防止向导出现 ${upgrade.x} 字面量）
-"$ROOT/scripts/dev-check.sh" >/dev/null || { echo "[build] dev-check failed (i18n/wizard/script)"; exit 1; }
-
-# 上游一致性元数据 + 门禁
-python3 - "$APP" "$ROOT/docs/upstream-baseline.json" <<'PY'
-import json,sys,hashlib,os,time
-app, base = sys.argv[1], sys.argv[2]
-d=json.load(open(base))
-binp=os.path.join(app,"app/server/opencode")
-sha=hashlib.sha256(open(binp,'rb').read()).hexdigest()
-if sha!=d["binarySha256"]:
-    raise SystemExit(f"FAIL: binary sha256 {sha} != baseline {d['binarySha256']}")
-d["binarySha256"]=sha
-d["fpkVersion"]=open(os.path.join(app,"manifest")).read().split("version")[1].split("=")[1].split()[0]
-d["builtAt"]=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-json.dump(d,open(os.path.join(app,"app/server/UPSTREAM-INFO.json"),"w"),ensure_ascii=False,indent=2)
-PY
-"$ROOT/scripts/verify-upstream-integrity.sh" "$APP/app/server/opencode"
-
-# fnpack
-if [ "${1:-}" = "--sign" ]; then
-  fnpack build -d "$APP"
-else
-  fnpack build -d "$APP" --nosign
-fi
-OUT="$ROOT/${APP##*/}.fpk"
-[ -f "$OUT" ] || { echo "[build] fnpack did not produce $OUT"; exit 1; }
-NAME="opencode-fnos-x86-v${VERSION}-oc-${UPSTREAM_VER}-unsigned.fpk"
-mv -f "$OUT" "$ROOT/dist/$NAME"
-"$ROOT/scripts/verify-fpk.sh" "$ROOT/dist/$NAME"
-echo "[build] done: dist/$NAME"
+UPSTREAM_VER="$(tr -d '[:space:]' < "$APP/app/server/BASELINE" 2>/dev/null || true)"
+[ -n "$UPSTREAM_VER" ] || { echo "FAIL: missing apps/opencode-fnos/app/server/BASELINE" >&2; exit 1; }
+BASE_UPSTREAM="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["upstream"])' "$ROOT/docs/upstream-baseline.json")"
+[ "$UPSTREAM_VER" = "$BASE_UPSTREAM" ] || { echo "FAIL: BASELINE $UPSTREAM_VER != baseline upstream $BASE_UPSTREAM" >&2; exit 1; }
+cd "$ROOT"
+"$ROOT/scripts/dev-check.sh" >/dev/null || { echo "[build] dev-check failed (i18n/wizard/script/docs)"; exit 1; }
+mkdir -p "$ROOT/dist"
+TMPROOT="$(mktemp -d)"; trap 'rm -rf "$TMPROOT"' EXIT
+for ARCH in $ARCH_LIST; do
+  STAGE="$TMPROOT/$ARCH"
+  mkdir -p "$STAGE"
+  "$ROOT/scripts/stage-app.sh" "$ARCH" "$STAGE/opencode-fnos"
+  ( cd "$STAGE" && fnpack build -d "$STAGE/opencode-fnos" --nosign )
+  [ -f "$STAGE/opencode-fnos.fpk" ] || { echo "[build] fnpack did not produce output for $ARCH"; exit 1; }
+  NAME="opencode-fnos-${ARCH}-v${VERSION}-oc-${UPSTREAM_VER}-unsigned.fpk"
+  mv -f "$STAGE/opencode-fnos.fpk" "$ROOT/dist/$NAME"
+  "$ROOT/scripts/verify-fpk.sh" "$ROOT/dist/$NAME"
+  echo "[build] done: dist/$NAME"
+done

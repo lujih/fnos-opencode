@@ -26,10 +26,9 @@ body:
       label: FPK 版本
       description: 应用中心 → 已安装 → 本应用，或 Release 名称
       options:
-        - 2.0.3（当前，OpenCode 2.6.1）
-        - 2.0.2（已知会话媒体 session_asset 问题，请升级 2.0.3）
-        - 2.0.1（已知设置跨地址同步问题，请升级 2.0.3）
-        - 2.0.0 或更早
+        - 2.1.0（当前，OpenCode 2.6.3）
+        - 2.0.3（OpenCode 2.6.1；已知 Web UI 运行时 panic，请升级 2.1.0）
+        - 2.0.2 或更早
         - 源码/本地构建
     validations:
       required: true
@@ -38,7 +37,7 @@ body:
     id: upstream-version
     attributes:
       label: 上游 OpenCode 版本
-      description: 2.0.3 基线为 2.6.1；管理员访问 /__gateway/about 可看 upstreamVersion
+      description: 2.1.0 基线为 2.6.3；管理员访问 /__gateway/about 可看 upstreamVersion
       placeholder: 例：2.6.1
 
   - type: input
@@ -80,6 +79,17 @@ body:
         - 文档 / 其他
     validations:
       required: true
+
+  - type: dropdown
+    id: arch
+    attributes:
+      label: 设备架构 / 安装包
+      options:
+        - x86（Intel/AMD）
+        - arm（ARM64）
+        - 不确定
+    validations:
+      required: false
 
   - type: input
     id: browser
