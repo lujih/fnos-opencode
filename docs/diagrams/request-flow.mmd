@@ -3,12 +3,12 @@ sequenceDiagram
   participant U as 浏览器（fnOS 桌面）
   participant N as fnOS 统一网关
   participant G as gateway-proxy.mjs
-  participant O as opencode serve 2.6.3
+  participant O as opencode serve 2.6.5
 
   U->>N: GET /app/opencode-fnos/...
   N->>N: 校验 NAS 会话，注入 X-Trim-*
   N->>G: 转发（X-Trim-Userid / Isadmin / Username）
-  Note over U,G: 2.6.3 上游 Web UI 原生以 same-origin 发送 Cookie（无适配层 fetch shim）
+  Note over U,G: 2.6.3+ 上游 Web UI 原生以 same-origin 发送 Cookie；2.6.4+ 使用标准 async WebAssembly（无 JSPI 要求）
   G->>G: 校验 X-Trim-Isadmin=true（health 除外）
   alt 本地管理路由 /__gateway/*
     G-->>U: health / about / diagnostics / restart / settings

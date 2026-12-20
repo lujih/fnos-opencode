@@ -1,6 +1,6 @@
 flowchart LR
-  FETCH["fetch-upstream.sh 2.6.3 all<br/>官方归档 x64+arm64 + SHA256SUMS 校验"] --> STAGE
-  BIN["server/opencode（x86）/ opencode-arm（arm64）"] --> STAGE
+  FETCH["fetch-upstream.sh 2.6.5 all<br/>官方归档 x64+arm64 + SHA256SUMS 校验"] --> STAGE
+  BIN["x86 e28957f7… / arm64 c8781f96…"] --> STAGE
   GW["packages/opencode-gateway/gateway-proxy.mjs"] --> STAGE
   SKEL["apps/opencode-fnos 骨架"] --> STAGE["stage-app.sh x86/arm<br/>manifest platform + 二进制 + UPSTREAM-INFO"]
   STAGE --> CHECK["dev-check + verify-upstream-integrity"]

@@ -3,6 +3,23 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.6.1**。
 完整技术细节见 `docs/` 与 git 历史；历史逐版本验证记录已合并到 [docs/VALIDATION.md](docs/VALIDATION.md)。
 
+## [2.2.0] - 2026-12-20
+
+### Changed — 上游同步（OpenCode 2.6.3 → 2.6.5）
+- 同步 **OpenCode 2.6.5**：x86 归档 `cf5c9430…` / 二进制 `e28957f7…`；arm64 归档 `4e0eff93…` / 二进制 `c8781f96…`（与官方 `SHA256SUMS` 一致）；`.cache` 官方归档校验通过。
+- **浏览器要求降低（2.6.4）**：Web UI 改用标准 async WebAssembly，不再要求 JSPI；最低 Chrome/Edge 114+、Firefox 112+、Safari 17.4+（iPhone/iPad 需 iOS 17.4+）。相关文档/上架材料同步更新。
+- 上游 2.6.4 修复同源反向代理/SSO 会话过期后 Web 卡在 “Connect to a server”；Web 粘贴不再依赖 `clipboard-read`；Rune IME/焦点改进。
+- 上游 2.6.5 新增可配置发送/换行快捷键、项目侧栏操作、Markdown/HTML 全宽预览、Gemini Helium 默认等。
+- 保留 2.6.3 的上游原生同源凭据（旧 shim 已移除）、Rune 运行时越界 panic 修复（2.6.3）、`experimental.session_asset` 默认启用（2.6.5 仍默认关闭；已验证默认 503 → 启用后 200）与设置跨地址同步。
+
+### Changed — 构建/发布
+- `docs/upstream-baseline.json`、`BASELINE`、CI/Release 环境更新为 2.6.5；x86/arm 分架构包：x86 132,175,736 B（SHA `56e1d52c…`）、arm 131,332,832 B（SHA `425b93ec…`）。
+- 评估“启动器 + 运行期更新上游 runtime”方案后，决定继续**一包一版**（每次上游同步发布新 FPK）；启动器方案暂不实施。
+- 适配层（网关/注入脚本）无需功能改动；继续使用 2.1.0/2.6.3 起方案。
+
+### Verification
+- 2.6.5 经模拟 fnOS 网关（Cookie 门控 + Host 去端口）+ Chromium 160：UI 正常，237 个请求全部带 Cookie、0 失败；双 origin 设置同步一致；会话资产接口 200；`verify-fpk`/`dev-check`/`verify-upstream-integrity` 通过。ARM64 仍仅交叉校验（哈希/ELF/FPK），待 ARM 真机验证。
+
 ## [2.1.0] - 2026-12-18
 
 ### Added
@@ -48,6 +65,7 @@
 ### Changed
 - 文档/审核材料更新为 2.0.1；未修改上游 OpenCode 源码/二进制/内置 UI。
 
+[2.2.0]: https://github.com/lujih/fnos-opencode/releases/tag/v2.2.0
 [2.1.0]: https://github.com/lujih/fnos-opencode/releases/tag/v2.1.0
 [2.0.3]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.3
 [2.0.2]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.2

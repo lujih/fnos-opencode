@@ -15,40 +15,44 @@
 
 **自 2.6.3 起**：上游 Web UI 原生以同源凭据发送 API/SSE/WS 请求（上游 #72149），适配 fnOS 会话 Cookie 反向代理；2.0.1 临时注入的 `window.fetch` 凭据 shim 在 2.1.0 已移除（不再修改任何 fetch 行为）。
 
-## 2. 当前基线与证据（OpenCode 2.6.3 / FPK 2.1.0）
+**自 2.6.4 起**：上游 Web UI 改用标准 async WebAssembly，浏览器最低要求降为 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI（[v2.6.4 notes](https://github.com/anomalyco/opencode/releases/tag/v2.6.4)）。
+
+## 2. 当前基线与证据（OpenCode 2.6.5 / FPK 2.2.0）
 
 ```json
 {
-  "upstream": "2.6.3",
-  "release": "https://github.com/anomalyco/opencode/releases/tag/v2.6.3",
+  "upstream": "2.6.5",
+  "release": "https://github.com/anomalyco/opencode/releases/tag/v2.6.5",
   "architectures": {
     "x86": {
       "platform": "x86",
       "asset": "opencode-linux-x64.tar.gz",
-      "archiveSize": 128478193,
-      "archiveSha256": "26959fd66d96c5d9241d308725a98abfdece1937174198f5a400418b2f4a7d30",
-      "binarySize": 269670576,
-      "binarySha256": "ad17f7241abb4b8d564e5fd8e494568262d9dc4690054047b572019dae4f302d",
-      "binaryVersion": "opencode v2.6.3"
+      "archiveSize": 129894868,
+      "archiveSha256": "cf5c94301005eb2691aa526a1fb5f2295ad87cea960b8c10af1efa3e0857c668",
+      "binarySize": 271182000,
+      "binarySha256": "e28957f7e74e5e4776cfad70361363d436e0b5bbe744f4dc73d8e046604b6662",
+      "binaryVersion": "opencode v2.6.5"
     },
     "arm": {
       "platform": "arm",
       "asset": "opencode-linux-arm64.tar.gz",
-      "archiveSize": 126316879,
-      "archiveSha256": "f540910c70ee7c5e2cc866c2bf7c2877a1f53bdf40e2b110ec0fdc8c643915b0",
-      "binarySize": 263179256,
-      "binarySha256": "66fcf3d8a575e3c49bffe409dfc6b4df77b258897ab3a1083680da54e316bc95",
-      "binaryVersion": "opencode v2.6.3"
+      "archiveSize": 127727622,
+      "archiveSha256": "4e0eff937a94ea45a354ad91b8de361893e339b6dd8ee75551f2f4ced71bcb00",
+      "binarySize": 264686584,
+      "binarySha256": "c8781f96a411b32462ec1593b0e380d8a163d05fb4a4bb88d35f74a44966fa46",
+      "binaryVersion": "opencode v2.6.5"
     }
   },
   "ui": { "mode": "upstream-bundled" }
 }
 ```
 
-- 两份归档均与官方 Release 的 `SHA256SUMS` 逐字节一致（x86 `26959fd6…`、arm64 `f540910c…`）；缓存归档 SHA256 也一致；
-- 解包二进制 SHA256：x86 `ad17f724…`（`opencode v2.6.3`，269,670,576 B）；arm64 `66fcf3d8…`（263,179,256 B，ELF AArch64；x86 主机上通过哈希 + ELF 校验，未执行；归档与官方校验和一致）；
+- 两份归档均与官方 Release v2.6.5 的 `SHA256SUMS` 一致（x86 `cf5c9430…`、arm64 `4e0eff93…`）；`.cache/` 中归档的 SHA256 也一致；
+- 解包二进制 SHA256：x86 `e28957f7…`（`opencode v2.6.5`，271,182,000 B）；arm64 `c8781f96…`（264,686,584 B，ELF AArch64；x86 主机上通过哈希 + ELF 校验，未执行）；
 - 仓库内**没有**任何 `.patch` / `.diff`，也没有上游源码副本（`packages/` 下只有本项目的 `opencode-gateway`）；
-- 上游 2.6.1 起 Web UI 改为 `packages/desktop` 的 Rune WAsm 应用并内置于二进制；本项目不构建/携带 `server/ui` 静态文件，`verify-fpk.sh` 会拒绝包含 `server/ui` 的包；`UPSTREAM-INFO.json` 为每个架构 staging 时生成（含 `arch`/`platform`/归档哈希/二进制哈希），仓库本身不再跟踪它。
+- 上游 2.6.1 起 Web UI 改为 `packages/desktop` 的 Rune WAsm 应用并内置于二进制；本项目不构建/携带 `server/ui` 静态文件，`verify-fpk.sh` 会拒绝包含 `server/ui` 的包；`UPSTREAM-INFO.json` 为每个架构 staging 时生成（含 `arch`/`platform`/归档哈希/二进制哈希），仓库本身不跟踪它；
+- 上游 2.6.4 起 Web UI 支持 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（标准 async WebAssembly，无需 JSPI）；2.6.5 为当前同步基线（包含 2.6.4 的同源反代会话过期修复、2.6.3 的原生同源凭据与 Rune 崩溃修复）；
+- **发布方式决策（2026-12-20）**：评估启动器/运行期更新方案后，继续一包一版（每个上游同步版本一个 FPK）；本文件基线仍要求 FPK 内二进制与官方版本一致。
 
 ## 3. 必须遵守的发布检查清单
 
@@ -75,13 +79,13 @@
 1. **上游运行时配置**：`OPENCODE_DISABLE_AUTOUPDATE=1` + `OPENCODE_CONFIG_CONTENT={"update":"disable","experimental":{"session_asset":true}}` 均为上游支持的运行时配置；`update:"disable"` 防止包内二进制被自更新替换，`experimental.session_asset` 启用上游 2.6.x 默认关闭的会话资产索引（2.0.3 起；会话媒体面板需要）；不改代码/二进制/UI 文件。
 2. **适配脚本注入**（设置同步 + 写入校验头）：网关在代理上游 HTML 响应时插入同源 `<script src=".../__gateway/ui-settings-bootstrap.js">`，用于界面设置的自动恢复/保存；保存请求携带 `X-Fnos-Adapter: ui-sync` 头，网关同源校验接受 `Sec-Fetch-Site: same-origin`、该适配器头、或 Origin/Referer 校验（fnOS 网关会改写 Host）。**上游二进制、源码、内置 UI 文件在磁盘与包内均不修改**；注入仅存在于网关返回的响应中（上游 2.6.x HTML 无显式 `<head>` 时插入在 `<html …>` 之后，先于 `boot.js` 执行）。
 
-> 旧版（2.5.1）的 `--base` UI 构建例外、2.0.1–2.0.3 的凭据 fetch shim 均已移除：2.6.1+ 上游内置 Rune UI，2.6.3 上游原生发送同源凭据。
+> 旧版（2.5.1）的 `--base` UI 构建例外、2.0.1–2.0.3 的凭据 fetch shim 均已移除：2.6.1+ 上游内置 Rune UI，2.6.3 上游原生发送同源凭据，2.6.4+ 使用标准 async WebAssembly、不再要求 JSPI。
 
 ## 5. 上游升级流程
 
 1. 从官方 Release 取 `SHA256SUMS` 与各架构归档（`opencode-linux-x64.tar.gz`、`opencode-linux-arm64.tar.gz`），核对官方哈希；缓存到 `.cache/` 可离线校验（`fetch-upstream.sh` 会验证 `architectures.*`）；
 2. 更新 `docs/upstream-baseline.json`（upstream、release、每个架构的 asset/archiveSize/archiveSha256/binarySize/binarySha256/binaryVersion、ui 信息）与 `apps/opencode-fnos/app/server/BASELINE`；
 3. `./scripts/fetch-upstream.sh <version> all` → `./scripts/build-fpk.sh --arch all` → `./scripts/verify-fpk.sh` 两个包；
-4. 在浏览器中实测网关反代加载新 UI、设置同步（换 origin、清缓存、旧设置迁移）、WS/SSE、API；检查上游 release notes 中与反向代理/同源凭据/Rune 崩溃相关的变更（如已由上游原生支持，移除本项目多余 shim）；
+4. 在浏览器中实测网关反代加载新 UI、设置同步（换 origin、清缓存、旧设置迁移）、WS/SSE、API；检查上游 release notes 中与浏览器要求/反向代理/同源凭据/Rune 崩溃相关的变更（如已由上游原生支持，移除本项目多余 shim）；
 5. 更新 `README.md`/`docs/STATUS.md`/`CHANGELOG.md`/上架材料并记录 [VALIDATION.md](VALIDATION.md)；
 6. 重新签名（`sign-build/sign.sh` 默认签 x86+arm）并发布；ARM 包需在 ARM 真机复验。

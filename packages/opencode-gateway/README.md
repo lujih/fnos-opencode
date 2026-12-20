@@ -2,7 +2,7 @@
 
 fnOS 统一网关适配层（单文件零依赖 ESM）。源文件：`gateway-proxy.mjs`；构建时由 `scripts/build-fpk.sh` 复制到 `apps/opencode-fnos/app/server/gateway-proxy.mjs`，随 FPK 分发。
 
-> 自 OpenCode **2.6.1** 起，上游 Web UI（Rune，Wasm）内置于上游二进制并由 `opencode serve` 自带提供；
+> 自 OpenCode **2.6.1** 起，上游 Web UI（Rune，Wasm）内置于上游二进制并由 `opencode serve` 自带提供；2.6.4+ 使用标准 async WebAssembly（最低 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI）；
 > 网关**不再托管静态 UI**，也不依赖 `OPENCODE_UI_DIR`；所有 UI 路径与 API 均按 `/app/opencode-fnos` 前缀反代到上游。
 
 ## 职责
@@ -34,7 +34,7 @@ fnOS 统一网关适配层（单文件零依赖 ESM）。源文件：`gateway-pr
 | `OPENCODE_PASSWORD_FILE` | 是 | 0600 密码文件 |
 | `OPENCODE_BIN` | 是 | `opencode` 二进制（2.6.1+） |
 | `TRIM_PKGVAR` / `TRIM_PKGTMP` | 是 | 日志/workspace/设置快照/tmp |
-| `GATEWAY_OPENCODE_CONFIG` | 否 | 覆盖 `OPENCODE_CONFIG_CONTENT`（默认 `{"update":"disable","experimental":{"session_asset":true}}`；2.0.3 起启用会话资产实验开关；2.6.3 仍默认关闭） |
+| `GATEWAY_OPENCODE_CONFIG` | 否 | 覆盖 `OPENCODE_CONFIG_CONTENT`（默认 `{"update":"disable","experimental":{"session_asset":true}}`；2.0.3 起启用会话资产实验开关；2.6.5 仍默认关闭） |
 | `GATEWAY_AUTHORIZED_PATHS` | 否 | `:` 分隔的授权目录（用于诊断与 `PROJECT-PATHS.md`） |
 | `GATEWAY_DEV_BYPASS_ADMIN` | 否 | `1` 仅本地调试时跳过管理员校验 |
 | `GATEWAY_SSE_KEEPALIVE_MS` / `GATEWAY_MAX_RESTARTS` | 否 | 调参 |
@@ -56,10 +56,10 @@ curl -sI -H 'X-Trim-Isadmin: true' http://127.0.0.1:8096/app/opencode-fnos | gre
 
 > ⚠️ 切勿在未显式设置 `GATEWAY_SOCKET` 的情况下从带 fnOS/DSH 环境变量的 shell 启动测试网关：可能占用其他应用的 `app.sock`。
 
-## 已验证（OpenCode 2.6.3，2026-12-18）
+## 已验证（OpenCode 2.6.5，2026-12-20）
 
 - 经网关反代加载 Rune UI：`/app/opencode-fnos/` HTML 注入脚本、`boot.js`/`app_bg.wasm`/`snippets`/`sw.js` 正常，无控制台/CSP/资源错误；`app.js`/Wasm 正常启动；
 - 设置同步：`127.0.0.1` 写入 `opencode.global.dat:theme=dark` → 换 `localhost` 自动恢复且 `data-scheme=dark`；清空 localStorage 重载恢复；`settings.v3`（2.5.1 裸键）被上游迁移到 `opencode.global.dat:settings.v3` 并被同步；
-- 同源凭据（2.6.3 原生，2.1.0）：模拟 fnOS 网关（Cookie 门控 + Host 去端口）+ Chromium 160：99 个请求全部 `cookie=true`、0 失败；页面/API/WS 正常，无凭据 shim；
-- 设置同源保存（2.0.2，2.6.3 回归）：模拟 fnOS 网关 + Chromium 160 + 双 origin：2.6.3 A 改设置 → PUT 200、`ui settings saved`（3 键/2311 B），B 打开 `applied=true`，`settings.v3`/`rune.settings` 一致；伪造跨站 Origin 403；同站异源 403；旧 `dirty=true, dirtyAt=0` 被较新 NAS 快照覆盖；
+- 同源凭据（2.6.3+ 原生，2.1.0+）：模拟 fnOS 网关（Cookie 门控 + Host 去端口）+ Chromium 160：2.6.5 下 237 个请求全部 `cookie=true`、0 失败；页面/API/WS 正常，无凭据 shim；
+- 设置同源保存（2.0.2，2.6.5 回归）：模拟 fnOS 网关 + Chromium 160 + 双 origin：2.6.5 A 改设置 → PUT 200、`ui settings saved`（3 键/2324 B），B 打开 `applied=true`，`settings.v3`/`rune.settings` 完全一致（2164 字符）；伪造跨站 Origin 403；同站异源 403；旧 `dirty=true, dirtyAt=0` 被较新 NAS 快照覆盖；
 - 管理员/跨站校验、健康检查、中文文件名、回环监听等见 `docs/VALIDATION.md`。

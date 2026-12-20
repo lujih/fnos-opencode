@@ -1,4 +1,4 @@
-# 设置持久化与自动同步（v2.1.0 / OpenCode 2.6.3）
+# 设置持久化与自动同步（v2.2.0 / OpenCode 2.6.5）
 
 ## 1. 结论
 
@@ -68,7 +68,7 @@ OpenCode 2.6.x 的 Web UI 改为 Rune（内置在二进制中）。它仍使用 
 | --- | --- |
 | 换地址后主题/布局/偏好未恢复（两个网址各管各的） | **2.0.1 已知问题**：保存被网关同源校验误拒（403），快照从未写入；升级 **2.0.2** 后先在你要保留设置的那个地址打开应用并等待 2–3 秒，再打开另一个地址。若仍有问题，查看 gateway.log 是否有 `cross-origin ui-settings rejected` 及 origin/host/site/adapter 字段（2.0.2 起会记录），并确认 diagnostics 的 `settingsSync` 有键 |
 | 换地址后主题/布局未恢复（其他原因） | 先在原地址确认有修改且等待 >1.5s；查看 diagnostics 快照是否含 `opencode.global.dat:theme` 等键；确认两个地址都通过同一网关用户（`X-Trim-Userid`）访问 |
-| 浏览器显示「Update your browser」/空白 | 上游 Rune Web UI 需要 JSPI：升级 Chrome/Edge 137+、Firefox 153+、Safari 27+（iOS 27+）；与应用设置同步无关 |
+| 浏览器显示「Update your browser」/空白 | 上游 Rune Web UI 自 2.6.4 起使用标准 async WebAssembly，最低 Chrome/Edge 114+、Firefox 112+、Safari 17.4+（iOS 17.4+），不再要求 JSPI；与应用设置同步无关 |
 | 显示「无法连接到 OpenCode … 没有响应」 | 2.0.0 的已知问题（同源 API fetch 未带 Cookie → 401/403）；2.0.1 曾用 shim 修复，2.6.3 起上游原生发送同源凭据（2.1.0 已移除 shim）。请升级最新版本；仍出现时检查 fnOS 会话是否有效/网关是否注入 `X-Trim-Isadmin` 与 Cookie |
 | 只有标签页/侧栏未恢复 | 预期：`opencode.window.*` 不参与同步（见上） |
 | 快照含旧 `settings.v3` 且新键缺失 | 打开应用后等待上游迁移与自动保存；或查看 diagnostics 的键数量变化 |

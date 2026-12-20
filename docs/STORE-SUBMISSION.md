@@ -1,6 +1,6 @@
-# 上架提交材料包（v2.1.0 / OpenCode 2.6.3，x86 + ARM64）
+# 上架提交材料包（v2.2.0 / OpenCode 2.6.5，x86 + ARM64）
 
-> 状态：v1.0.0 已通过审核；**本轮为 v2.1.0 更新提交（需分别提交 x86 与 arm 两个架构包）**。真机历史问题 2.0.0/2.0.1/2.0.2/2.0.3 均已修复；2.1.0 同步 OpenCode 2.6.3 并修复 Web UI 运行时越界 panic（“OpenCode ran into a problem / range … index out of range for slice”），新增 ARM64 平台包，移除已被上游原生支持的凭据 shim。签名包由维护者 Root 执行 `sign-build/sign.sh` 生成（预期 `sign-build/opencode-fnos-x86-v2.1.0-oc-2.6.3-signed.fpk` 与 `sign-build/opencode-fnos-arm-v2.1.0-oc-2.6.3-signed.fpk`）。
+> 状态：v1.0.0 已通过审核；**本轮为 v2.2.0 更新提交（需分别提交 x86 与 arm 两个架构包）**。上游同步到 OpenCode 2.6.5：浏览器最低要求降至 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（不再要求 JSPI）；修复同源反向代理/SSO 会话过期后 Web 卡在连接服务器；Web 粘贴不再依赖 clipboard-read；保留 2.6.3 的 Rune 崩溃修复、原生同源凭据、设置跨地址同步与 `session_asset` 默认启用。签名包由维护者 Root 执行 `sign-build/sign.sh` 生成（预期 `sign-build/opencode-fnos-x86-v2.2.0-oc-2.6.5-signed.fpk` 与 `sign-build/opencode-fnos-arm-v2.2.0-oc-2.6.5-signed.fpk`）。
 > 关联：[PRIVACY.md](PRIVACY.md)、[SECURITY.md](SECURITY.md)、[AUTHORIZED-DIRECTORIES.md](AUTHORIZED-DIRECTORIES.md)、[SETTINGS-PERSISTENCE.md](SETTINGS-PERSISTENCE.md)、[UPSTREAM-INTEGRITY.md](UPSTREAM-INTEGRITY.md)、[VALIDATION.md](VALIDATION.md)
 
 ---
@@ -11,16 +11,16 @@
 | --- | --- |
 | 应用名（注册包名） | `opencode-fnos` |
 | 显示名 | `Fncode for OpenCode` |
-| 本次版本 | **2.1.0**（OpenCode 2.6.3 同步 + x86/ARM64 + Web UI 崩溃修复） |
+| 本次版本 | **2.2.0**（同步 OpenCode 2.6.5 + 浏览器兼容扩展） |
 | 平台 | **x86** 与 **arm**（ARM64；两个独立 FPK） |
-| 运行基线 | OpenCode **2.6.3**（x86 归档 SHA256 `26959fd6…`、二进制 `ad17f724…`；arm64 归档 `f540910c…`、二进制 `66fcf3d8…`；均与官方 `SHA256SUMS` 一致） |
-| **签字包（本次提交）** | 预期 `sign-build/opencode-fnos-x86-v2.1.0-oc-2.6.3-signed.fpk`、`sign-build/opencode-fnos-arm-v2.1.0-oc-2.6.3-signed.fpk`（Root 运行 `sign-build/sign.sh` 生成） |
-| unsigned 包 | `dist/opencode-fnos-x86-v2.1.0-oc-2.6.3-unsigned.fpk`：**130,752,692 B**，SHA256 `807f68d3670c6975988ee35ffc9de6e1328db88752732134858bb4ff82bed1e6`<br>`dist/opencode-fnos-arm-v2.1.0-oc-2.6.3-unsigned.fpk`：**129,916,388 B**，SHA256 `cd90c679de7cd8e2a6e136c866c5efb7963d3fb08f452c86cad1e4717866e0cf` |
+| 运行基线 | OpenCode **2.6.5**（x86 归档 `cf5c9430…` / 二进制 `e28957f7…`；arm64 归档 `4e0eff93…` / 二进制 `c8781f96…`；均与官方 `SHA256SUMS` 一致） |
+| **签字包（本次提交）** | 预期 `sign-build/opencode-fnos-x86-v2.2.0-oc-2.6.5-signed.fpk`、`sign-build/opencode-fnos-arm-v2.2.0-oc-2.6.5-signed.fpk`（Root 运行 `sign-build/sign.sh` 生成） |
+| unsigned 包 | `dist/opencode-fnos-x86-v2.2.0-oc-2.6.5-unsigned.fpk`：**132,175,736 B**，SHA256 `56e1d52c15975e0ff1abf5c1e0617857b38b7f7abd5187dda6d480a2135276ed`<br>`dist/opencode-fnos-arm-v2.2.0-oc-2.6.5-unsigned.fpk`：**131,332,832 B**，SHA256 `425b93ec05834ea90de2acb64133e134da0d6e104a410eb21615a1b3fa1c3a49` |
 | 依赖 | `nodejs_v24`（网关）；git/python 为可选自适应，不声明依赖 |
-| 上游一致性 | 上游二进制/内置 Rune UI 未修改；按架构分别校验归档与二进制；包内无 `server/ui`；运行时配置仅用上游支持项（`update:"disable"` + `experimental.session_asset`）；2.1.0 移除了凭据 shim（2.6.3 原生支持同源凭据） |
-| 浏览器要求 | 上游 Rune Web UI 需要 Wasm JSPI：Chrome/Edge 137+、Firefox 153+、Safari 27+（iPhone/iPad 需 iOS 27+） |
+| 上游一致性 | 上游二进制/内置 Rune UI 未修改；按架构分别校验归档与二进制；包内无 `server/ui`；运行时配置仅用上游支持项（`update:"disable"` + `experimental.session_asset`）；2.6.3+ 原生同源凭据（旧 shim 已移除） |
+| 浏览器要求 | 上游 2.6.4+ 使用标准 async WebAssembly，**不再要求 JSPI**；最低 **Chrome/Edge 114+、Firefox 112+、Safari 17.4+（iPhone/iPad 需 iOS 17.4+）** |
 
-**上传步骤**：开发者中心 → 应用 `opencode-fnos` → 分别上传 `x86` 与 `arm` 的 v2.1.0 签名包 → 等待解析（确认版本 2.1.0、架构、签名通过）。如需只更新其中一种架构，请确认商店允许分架构发布；建议两种都提交（ARM 包需先在 ARM 真机验证）。
+**上传步骤**：开发者中心 → 应用 `opencode-fnos` → 分别上传 `x86` 与 `arm` 的 v2.2.0 签名包 → 等待解析（确认版本 2.2.0、架构、签名通过）。ARM 包需先在 ARM 真机验证。
 
 如需重新签名（Root 终端；默认签两个架构）：
 
@@ -36,25 +36,25 @@ bash /vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode/sig
 | 字段 | 填写内容 |
 | --- | --- |
 | 应用名称 | `Fncode for OpenCode` |
-| 版本号 | `2.1.0` |
+| 版本号 | `2.2.0` |
 | 上架类型 | 更新版本 |
 | 开发者 / 发布者 | 与账号/manifest `maintainer`/`distributor` 一致 |
 | 平台 | `x86` 与 `arm`（分别上传对应 FPK） |
-| fpk 文件 | 上述 v2.1.0 x86 / arm 签名包 |
-| 更新说明 | `2.1.0：同步 OpenCode 2.6.3，修复 Web UI 运行时越界崩溃；新增 ARM64 包；含设置同步/会话媒体修复；请安装匹配架构的包` |
+| fpk 文件 | 上述 v2.2.0 x86 / arm 签名包 |
+| 更新说明 | `2.2.0：同步 OpenCode 2.6.5，浏览器要求降低（不再要求 JSPI）；修复同源反代会话过期、Web 粘贴等；保留设置同步/媒体/崩溃修复` |
 
 ### 备注（建议）
 
 ```
 社区维护的 fnOS 原生 OpenCode 打包版（非官方）。
-2.1.0：同步上游 OpenCode 2.6.3（原生同源凭据、Rune Web UI 运行时越界崩溃修复、启动 Wasm 预热保护）；移除不再需要的凭据 shim。
-新增 ARM64（arm）平台包，与 x86 分架构发布，请安装匹配设备架构的包。
-保留：默认启用 experimental.session_asset（会话媒体面板）、设置跨地址自动同步（含 Host 改写 CSRF 修复）。
-同步上游 OpenCode 2.6.3：Web UI（Rune）由上游二进制内置提供、网关按前缀反代；不改上游代码/二进制/内置 UI。
+2.2.0：同步上游 OpenCode 2.6.5。2.6.4 起 Web UI 支持标准 async WebAssembly，最低 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI。
+修复同源反向代理/SSO 会话过期后卡在“连接服务器”；Web 粘贴不再依赖 clipboard-read；新增可配置快捷键/项目侧栏操作/全宽预览等。
+保留：2.6.3 的 Rune 运行时崩溃修复、上游原生同源凭据、experimental.session_asset 默认启用（会话媒体）、设置跨地址自动同步。
+继续一包一版（每次上游同步发布新 FPK）。
 统一网关接入、仅监听 127.0.0.1、无公网端口、非 root、权限遵循 OpenCode 原生模型。
 应用免费，不含模型服务：用户需自备 Key，费用由服务商收取。
 审核验证无需 Key：应用启动、统一网关访问、界面加载、应用设置、授权目录、诊断页、设置同步、会话媒体 API（200）；AI 对话需自备 Key。
-需支持 Wasm JSPI 的现代浏览器（Chrome/Edge 137+、Firefox 153+、Safari 27+；iPhone/iPad 需 iOS 27+）。
+浏览器最低要求：Chrome/Edge 114+、Firefox 112+、Safari 17.4+、iOS 17.4+。
 ```
 
 ---
@@ -67,11 +67,11 @@ bash /vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode/sig
 > 社区维护的 fnOS 原生 OpenCode 打包版：在 NAS 上运行 AI 编码代理，通过统一网关访问 Web 界面（支持 x86 与 ARM64，按设备架构分别安装）。
 > 说明：1）非官方应用，与 Anomaly 无隶属或背书关系；OpenCode 商标归 Anomaly 所有；2）AI 会按授权执行命令、读写文件，并可能把相关内容发送给你配置的模型服务商；3）需要外网访问模型服务；默认仅监听本机、通过统一网关访问；权限遵循 OpenCode 原生模型。
 
-> 商店详情页/客服说明建议补充：2.0.0/2.0.1/2.0.2 的问题请升级 2.1.0；如遇 “OpenCode ran into a problem / range … index … out of range for slice…” Web UI 崩溃请升级 2.1.0；x86 与 ARM 设备请下载/安装对应架构；浏览器要求（Chrome/Edge 137+、Firefox 153+、Safari 27+、iOS 27+）。
+> 商店详情页/客服说明建议补充：2.2.0 将浏览器最低要求放宽至 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（无需 JSPI）；旧浏览器不兼容仍会显示上游提示。x86 与 ARM 设备请下载/安装对应架构。
 
 ### 本次更新说明（manifest changelog）
 
-> 2.1.0：同步上游 OpenCode 2.6.3（Web UI 原生同源凭据、Rune 运行时崩溃修复、启动预热保护）；新增 ARM64（arm）平台包，与 x86 分架构发布；继续默认启用实验性 session_asset；移除已由上游原生支持的凭据 shim；保留设置跨地址同步与网关 Host 改写 CSRF 修复。
+> 2.2.0：同步上游 OpenCode 2.6.5（2.6.4 起 Web UI 扩大浏览器支持：Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI；同源反向代理会话过期修复；Web 粘贴不再依赖 clipboard-read 等）；保留设置跨地址同步、会话媒体 session_asset 默认启用与上游原生同源凭据；x86/ARM64 分架构包。
 
 ### 非官方声明与费用声明
 
@@ -83,18 +83,18 @@ bash /vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode/sig
 
 ## 4. 审核说明（≤500 字，直接复制）
 
-### 4.1 完整版（486 字，含标点）
+### 4.1 完整版（472 字，含标点）
 
 ```
-【更新内容】2.1.0：同步上游 OpenCode 2.6.3：上游原生发送同源凭据、修复 Rune Web UI 运行时越界崩溃（“OpenCode ran into a problem / range … index out of range for slice”同类 panic）；移除不再需要的凭据 shim。新增 ARM64（arm）平台包，与 x86 分架构发布，请安装匹配设备架构的包。继续默认启用 experimental.session_asset（会话媒体）与设置跨地址自动同步。
-【验证】x86 经模拟 fnOS 网关/Chromium 验证 UI、设置同步、会话资产；ARM64 完成归档/二进制哈希与 ELF/FPK 校验（待 ARM 真机复验）；需支持 Wasm JSPI 的现代浏览器（Chrome/Edge 137+、Firefox 153+、Safari 27+）。
-【安全】非 root、仅 127.0.0.1、统一网关、仅管理员；授权目录/ACL；上游代码/二进制/内置 UI 未改；仅通过上游配置项启用 session_asset。
+【更新内容】2.2.0：同步上游 OpenCode 2.6.5。①Web UI 浏览器兼容扩大：2.6.4 起支持标准 async WebAssembly，不再要求 JSPI，最低 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+；②修复同源反向代理或 SSO 会话过期后 Web 卡在“连接服务器”；③Web 粘贴不再需要 clipboard-read 权限；④新增可配置发送/换行快捷键、项目侧栏操作、文件预览全宽、Gemini Helium 默认等；保留 2.6.3 的 Rune 运行时崩溃修复、原生同源凭据、设置跨地址同步与 experimental.session_asset 默认启用。
+【验证】x86 经模拟 fnOS 网关/Chromium 验证 UI、设置同步、会话媒体；ARM64 完成归档/哈希/ELF/FPK 校验（待 ARM 真机）；浏览器要求见上。
+【安全】非 root、仅 127.0.0.1、统一网关、仅管理员；授权目录/ACL；上游代码/二进制/内置 UI 未改。
 ```
 
-### 4.2 极简版（398 字）
+### 4.2 极简版（362 字）
 
 ```
-【更新说明】2.1.0：同步上游 OpenCode 2.6.3（原生同源凭据、修复 Rune Web UI 运行时越界崩溃：OpenCode ran into a problem / range … index out of range for slice，并加固启动 Wasm 预热）；移除不再需要的凭据 shim。新增 ARM64（arm）平台包，与 x86 分架构发布，请安装匹配设备架构的包。继续默认启用 experimental.session_asset 与设置跨地址自动同步。验证：x86 经模拟 fnOS 网关/Chromium 验证 UI、设置同步、会话资产；ARM64 完成归档/二进制哈希、ELF 与 FPK 校验（待 ARM 真机复验）。需支持 Wasm JSPI 的现代浏览器。安全：非 root、仅 127.0.0.1、统一网关、仅管理员；授权目录/ACL；上游未改。
+【更新说明】2.2.0：同步上游 OpenCode 2.6.5：Web UI 浏览器兼容扩大（2.6.4 起不再要求 JSPI，最低 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+）；修复同源反向代理/SSO 会话过期后卡在连接服务器；Web 粘贴不再依赖 clipboard-read；新增可配置快捷键/项目侧栏操作/全宽预览等；保留 Rune 崩溃修复、原生同源凭据、设置跨地址同步与 session_asset 默认启用。验证：x86 经模拟 fnOS 网关/Chromium 验证 UI、设置同步、会话媒体；ARM64 完成归档/哈希/ELF/FPK 校验（待 ARM 真机）。安全：非 root、仅 127.0.0.1、统一网关、仅管理员；授权目录/ACL；上游未改。
 ```
 
 ### 4.3 首次安装审核说明（v1.0.0 历史沿用）
@@ -113,12 +113,12 @@ bash /vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode/sig
 | --- | --- | --- |
 | 1 | root 应用无法上架 | `config/privilege`: `run-as=package`；进程属主 `opencode-fnos` |
 | 2 | 鉴权优先统一网关、不监听公网端口 | `app/ui/config`: iframe + gatewayPrefix `/app/opencode-fnos` + gatewaySocket；`checkport=false`；upstream 仅 `127.0.0.1:PORT`；网关仅 Unix Socket；UI/API/WS 均经统一网关反代 |
-| 3 | platform 与提交前自测一致 | x86 包 `platform=x86`（已真机多轮验证）；arm 包 `platform=arm`（构建/校验通过，**待 ARM 真机运行验证**）；manifest 与包内 `UPSTREAM-INFO.json` 的 arch/platform 一致 |
+| 3 | platform 与提交前自测一致 | x86 包 `platform=x86`（已真机多轮验证）；arm 包 `platform=arm`（构建/校验通过，**待 ARM 真机运行验证**）；manifest 与包内 `UPSTREAM-INFO.json` 一致 |
 | 4 | 文件读写路径安全 | 网关路径解码+normalize+拒绝 `..`、转发前 percent-encode；OpenCode 原生权限（敏感操作确认）+ fnOS 授权目录/ACL；`docs/AUTHORIZED-DIRECTORIES.md` |
 | 5 | 付费内容首行声明 | desc 第一句：免费/不含模型服务/需自备 Key/第三方收费；表单备注与审核说明同步 |
-| 6 | 版本号三段式 + 更新升版 | manifest `2.1.0`；2.0.3→2.1.0 同步上游 + 新架构 + 崩溃修复 |
+| 6 | 版本号三段式 + 更新升版 | manifest `2.2.0`；2.1.0→2.2.0 上游同步/兼容性升版 |
 | 7 | 名称不得以「飞牛」开头 | 显示名 `Fncode for OpenCode`；非官方声明五处 |
-| 非 7 条 | 介绍/截图/更新说明一致；依赖/配置错误可预期；签名包真机复验；只暴露必要能力 | 截图用最终 v2.1.0 签名包真机拍摄；新 UI 需现代浏览器（JSPI）明示；未配 Key 时 UI 正常且不请求模型；网关仅暴露反代路径与管理员本地接口；会话资产 API 经统一网关鉴权；ARM 包需 ARM 设备验证 |
+| 非 7 条 | 介绍/截图/更新说明一致；依赖/配置错误可预期；签名包真机复验；只暴露必要能力 | 截图用最终 v2.2.0 签名包真机拍摄；浏览器最低要求与新兼容性说明已更新；未配 Key 时 UI 正常且不请求模型；网关仅暴露反代路径与管理员本地接口；会话资产 API 经统一网关鉴权；ARM 包需 ARM 设备验证 |
 
 ---
 
@@ -130,26 +130,27 @@ bash /vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode/sig
 | 2 | 会话对话 | 显示模型名与流式回复；**不得出现 API Key、密码、个人目录/隐私内容** |
 | 3 | 终端或文件树 | 展示 PTY/项目文件能力；路径用示例目录（如 workspace），不要暴露个人路径 |
 | 4 | 应用设置（授权目录） | 展示授权目录与说明（端口/模型不在向导中）；目录名可打码 |
-| 附 | 应用详情页截图 | 应用中心 → 本应用详情页（应用名/版本 2.1.0/平台可见） |
+| 附 | 应用详情页截图 | 应用中心 → 本应用详情页（应用名/版本 2.2.0/平台可见） |
 
-> 截图必须用**最终 v2.1.0 签名包**在真机拍摄（2.0.0/2.0.1/2.0.2/2.0.3 有已知问题，勿用旧包）。ARM 版如需商店截图，请在 ARM 真机用 arm 包拍摄。
+> 截图必须用**最终 v2.2.0 签名包**在真机拍摄（旧版本存在已知问题或已过时，勿用旧包）。ARM 版如需商店截图，请在 ARM 真机用 arm 包拍摄。
 
 ---
 
 ## 7. 提交流程
 
-1. 维护者 Root 运行 `sign-build/sign.sh`，生成 x86 与 arm 两个签名包并各自通过 `verify-fpk.sh`；
-2. 开发者中心 → 应用 `opencode-fnos` → 上传 v2.1.0 签名包（x86、arm 分别提交）→ 等待解析（确认版本 2.1.0、platform、签名通过）；
-3. 更新商店截图与更新说明；旧 2.0.0/2.0.1/2.0.2/2.0.3 如已上传/发布，标记被 2.1.0 替代；
+1. 维护者 Root 运行 `sign-build/sign.sh`，生成 x86 与 arm 两个 v2.2.0 签名包并各自通过 `verify-fpk.sh`；
+2. 开发者中心 → 应用 `opencode-fnos` → 上传 v2.2.0 签名包（x86、arm 分别提交）→ 等待解析（确认版本 2.2.0、platform、签名通过）；
+3. 更新商店截图与更新说明；旧 2.0.0–2.1.0 如已上传/发布，标记被 2.2.0 替代；
 4. 粘贴审核说明（§4.1 或 §4.2）→ 提交审核；
 5. 审核通过 → 待发布 → **发布上线**；
-6. 上线后真机复验（x86）：升级、界面加载、API/WS、终端、多地址设置同步、会话媒体面板、**长时间/子代理会话无崩溃**、旧设置迁移、授权目录、中文文件；ARM 设备复验安装与启动/核心流程。
+6. 上线后真机复验（x86）：升级、浏览器兼容（含旧手机浏览器）、界面加载、API/WS、终端、多地址设置同步、会话媒体、同源反代会话过期修复、旧设置迁移、授权目录、中文文件；ARM 设备复验安装与启动/核心流程。
 
 ---
 
 ## 8. 后续更新节奏
 
 - 商店只跟里程碑（4–8 周/版或上游基线变化），不跟上游每周版本；
+- 继续一包一版（2026-12-20 评估启动器方案后决定暂不实施）；
 - 每次更新：改 manifest `version`/changelog → `dev-check` → `fetch-upstream.sh`/`build-fpk.sh --arch all` → 签名 → 上传解析 → 审核；
-- 上游基线变更按变更级别更新 baseline（`docs/upstream-baseline.json` 分架构）、`BASELINE`、desc/changelog；
+- 上游 baseline 变更按变更级别更新 baseline（`docs/upstream-baseline.json` 分架构）、`BASELINE`、desc/changelog；
 - 更新后清理旧包：`scripts/clean.sh`。

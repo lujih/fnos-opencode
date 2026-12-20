@@ -1,5 +1,5 @@
 flowchart LR
-  subgraph Client["用户侧（需支持 Wasm JSPI 的现代浏览器）"]
+  subgraph Client["用户侧（Chrome/Edge 114+、Firefox 112+、Safari 17.4+；iOS 17.4+）"]
     B["fnOS 桌面 / 浏览器<br/>任意网络/访问地址"]
   end
 
@@ -11,7 +11,7 @@ flowchart LR
   subgraph APP["opencode-fnos 应用（run-as: package；x86 或 arm64）"]
     GW["gateway-proxy.mjs<br/>Node 24 · app.sock<br/>UI/API 反代 + 设置同步/CSRF"]
     SNAP[("UI 设置快照<br/>PKGVAR/settings/ui-uid.json")]
-    OC["opencode serve 2.6.3<br/>Bun 单文件（x86/arm64）· 127.0.0.1:PORT"]
+    OC["opencode serve 2.6.5<br/>Bun 单文件（x86/arm64）· 127.0.0.1:PORT"]
     UI["内置 Rune Web UI<br/>boot.js · app_bg.wasm · snippets · sw.js"]
     DB[("SQLite / XDG<br/>TRIM_PKGVAR")]
     WS["私有 workspace<br/>TRIM_PKGVAR/workspace"]
@@ -23,7 +23,7 @@ flowchart LR
   B -->|HTTPS| NG
   NG -->|"Unix Socket + X-Trim-*"| GW
   AC -->|start/stop/status| GW
-  GW <-->|"UI/API + Basic；2.6.3 原生同源凭据；HTML 注入同步脚本"| OC
+  GW <-->|"UI/API + Basic；2.6.3+ 原生同源凭据；HTML 注入同步脚本"| OC
   GW <-->|按用户快照恢复/保存| SNAP
   OC --- UI
   OC --> DB

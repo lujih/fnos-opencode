@@ -1,6 +1,6 @@
 # 飞牛适配层审查与优化
 
-> 最新：**v2.1.0 / OpenCode 2.6.3**（同步上游、x86/ARM64、移除旧 shim、Rune 崩溃修复）审查见 §11；§10 为 v2.0.3、§9 为 v2.0.2、§8 为 v2.0.1、§7 为 v2.0.0 记录；§1–§6 为 v1.0.17–v1.0.20 历史审查记录。
+> 最新：**v2.2.0 / OpenCode 2.6.5**（上游同步、浏览器兼容扩展、反向代理修复）审查见 §12；§11 为 v2.1.0/2.6.3、§10 为 v2.0.3、§9 为 v2.0.2、§8 为 v2.0.1、§7 为 v2.0.0 记录；§1–§6 为 v1.0.17–v1.0.20 历史审查记录。
 
 > 范围：`gateway-proxy.mjs`、`cmd/*`、打包/签名脚本、manifest/wizard/i18n；**不涉及上游 OpenCode 代码/二进制**（见 `UPSTREAM-INTEGRITY.md`）。
 
@@ -229,3 +229,43 @@
 ### 结论
 
 2.1.0 同步 OpenCode 2.6.3 并移除过时 shim（更贴近上游原生行为）；x86/ARM64 分架构打包链路完成；真机 panic 由 2.6.3 上游运行时修复覆盖，仍需真机复验。可签名提交；ARM 需真机验证。
+
+
+## 12. v2.2.0：OpenCode 2.6.5 同步与浏览器兼容扩展（当前）
+
+### 上游变化（2.6.3 → 2.6.5）
+
+| 变化 | 说明 |
+| --- | --- |
+| 浏览器支持扩展（2.6.4，重点） | Web UI 改用 standard async WebAssembly，不再要求 JSPI；最低 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（此前 2.6.1–2.6.3 要求 Chrome/Edge 137+/Firefox 153+/Safari/iOS 27+）；不支持浏览器提示本地化 |
+| 同源反向代理会话过期修复（2.6.4） | 顶层页面导航 network-first（3s 超时+缓存回退，认证重定向/登录页不缓存），会话过期后不再卡在 “Connect to a server”；循环保护重载 |
+| Web 粘贴（2.6.4） | Rune 运行时支持不依赖 `clipboard-read` 的原生 Web 粘贴、IME 同步/焦点恢复；缓解浏览器 clipboard-read 警告 |
+| 2.6.5 功能 | 可配置发送/换行快捷键、项目侧栏操作、Markdown/HTML 全宽预览、Gemini Helium 默认、会话/终端/性能修复等 |
+| 保留 | 2.6.3 原生同源凭据（#72149）、Rune 越界 panic 修复（#72160/#72165）、旧凭据 shim 移除；`session_asset` 在 2.6.5 仍默认关闭（需继续在配置中启用） |
+
+- 上游归档：x86 `opencode-linux-x64.tar.gz`（129,894,868 B，SHA256 `cf5c9430…`）→ 二进制 `e28957f7…`（271,182,000 B，v2.6.5）；arm64 `opencode-linux-arm64.tar.gz`（127,727,622 B，`4e0eff93…`）→ 二进制 `c8781f96…`（264,686,584 B，ELF AArch64）；缓存归档与官方 `SHA256SUMS` 一致；
+- 发布方式：2026-12-20 评估启动器/运行期更新方案后，继续一包一版（每次上游同步发新 FPK），启动器方案暂不实施。
+
+### 适配层变更
+
+- 网关/适配脚本**无功能改动**（2.6.5 上继续使用 2.6.3/2.6.4 方案：无需凭据 shim、保留设置同步注入 + `X-Fnos-Adapter` 写入校验头、`experimental.session_asset`）；
+- 版本升至 2.2.0；基线 `docs/upstream-baseline.json` 更新为 2.6.5（分架构归档/二进制哈希/大小/版本）；`.cache` 归档校验；`BASELINE=2.6.5`；i18n/文档/CI/Release 环境更新；
+- 浏览器要求文档更新为 2.6.4+ 的新最低版本（移除 JSPI 要求）。
+
+### 验证
+
+| 项 | 结果 |
+| --- | --- |
+| 官方归档/二进制 | x86/arm64 归档 SHA256 与官方 `SHA256SUMS` 一致；x86 `opencode --version` = v2.6.5；arm64 ELF AArch64；`fetch-upstream.sh 2.6.5 all` 通过 |
+| 构建/校验 | `stage-app`/`build-fpk --arch all`/`verify-fpk` 两包通过；x86 132,175,736 B（SHA `56e1d52c…`）、arm 131,332,832 B（SHA `425b93ec…`） |
+| 2.6.5 默认配置 | `GET /api/experimental/session/<id>/asset` → 503（`session_asset` 仍默认关闭） |
+| 2.2.0 网关 + 2.6.5（模拟 fnOS 网关：Cookie 门控 + Host 去端口；Chromium 160） | UI（Home）加载、设置页正常；**237 请求全部 `cookie=true`、0 失败、0 console 异常**；`__FNOS_UI_CREDENTIAL_SHIM__` = undefined |
+| 设置同步 | A 改「自动接受权限/显示智能体」→ PUT 200、`ui settings saved`（3 键/2324 B）；B 打开 `applied=true`，两开关一致；`settings.v3`/`rune.settings` 在 A/B 完全相同（2164 字符） |
+| 会话媒体 | 启用 `experimental.session_asset` 后经模拟网关资产接口 200 |
+| 浏览器兼容 | 2.6.4 上游说明已更新最低版本；本机仅有 Chromium 160，未实际测旧版 Chrome/Firefox/Safari；需真机复验 |
+| ARM64 | 归档/二进制哈希、ELF AArch64、FPK 结构/校验通过；**未在 ARM 真机运行** |
+| 未完成 | 真机 x86 2.2.0 升级与多浏览器复验、ARM 真机、签名/商店上传 |
+
+### 结论
+
+2.2.0 完成 OpenCode 2.6.5 同步；适配层无需新改动，上游 2.6.4 的浏览器兼容与同源反向代理修复降低了旧浏览器/会话过期风险。继续一包一版，可签名提交；浏览器与 ARM 需真机验证。

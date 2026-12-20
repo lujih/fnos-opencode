@@ -18,7 +18,7 @@ jobs:
           python3 - <<'PY'
           import json, re
           d=json.load(open('docs/upstream-baseline.json'))
-          assert d['upstream']=='2.6.3', d.get('upstream')
+          assert d['upstream']=='2.6.5', d.get('upstream')
           assert set(d.get('architectures',{}))=={'x86','arm'}, d.get('architectures',{}).keys()
           for arch in ('x86','arm'):
               a=d['architectures'][arch]

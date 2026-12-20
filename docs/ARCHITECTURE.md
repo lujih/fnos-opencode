@@ -1,7 +1,7 @@
-# 项目架构（v2.1.0 · OpenCode 2.6.3）
+# 项目架构（v2.2.0 · OpenCode 2.6.5）
 
 > 目标：把**原生 OpenCode** 以**飞牛 fnOS 原生应用（FPK）**方式运行。
-> 2.6.1 起上游 Web UI（Rune，Wasm）已内置于上游二进制并由 `opencode serve` 直接提供；本项目网关只做统一前缀反代、鉴权与设置同步适配。2.6.3 起上游原生发送同源凭据，2.1.0 已移除临时凭据 shim；同时支持 x86 与 ARM64 分架构打包。
+> 2.6.1 起上游 Web UI（Rune，Wasm）已内置于上游二进制并由 `opencode serve` 直接提供；本项目网关只做统一前缀反代、鉴权与设置同步适配。2.6.3 起上游原生发送同源凭据，2.1.0 已移除临时凭据 shim；2.6.4 起 Web UI 支持标准 async WebAssembly（Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI）；同时支持 x86 与 ARM64 分架构打包；当前同步 OpenCode 2.6.5。
 > 边界：不改上游源码/二进制/数据库/UI 文件；仅保留两个打包/适配例外（见 [UPSTREAM-INTEGRITY.md](UPSTREAM-INTEGRITY.md)）。
 
 ## 1. 系统总览
@@ -11,7 +11,7 @@
 ```mermaid
 flowchart LR
   subgraph Client["用户侧"]
-    B["fnOS 桌面 / 浏览器<br/>任意网络与访问地址<br/>需支持 Wasm JSPI"]
+    B["fnOS 桌面 / 浏览器<br/>Chrome/Edge 114+ · Firefox 112+ · Safari 17.4+"]
   end
   subgraph FNOS["飞牛 fnOS"]
     NG["fnOS 统一网关<br/>/app/opencode-fnos"]
@@ -20,7 +20,7 @@ flowchart LR
   subgraph APP["opencode-fnos 应用（run-as: package）"]
     GW["gateway-proxy.mjs<br/>Node 24 · app.sock<br/>UI/API 反代 + 设置同步/CSRF"]
     SNAP[("UI 设置快照<br/>PKGVAR/settings/ui-uid.json")]
-    OC["opencode serve 2.6.3<br/>Bun 单文件（x86/arm64）· 127.0.0.1:PORT"]
+    OC["opencode serve 2.6.5<br/>Bun 单文件（x86/arm64）· 127.0.0.1:PORT"]
     UI["内置 Rune Web UI<br/>boot.js / app_bg.wasm / snippets / sw.js"]
     DB[("SQLite / XDG 数据<br/>TRIM_PKGVAR")]
     WS["私有工作区<br/>TRIM_PKGVAR/workspace"]
@@ -51,7 +51,7 @@ flowchart TD
   CHK --> STALE["清理残留 opencode 子进程<br/>upstream.pid + /proc 扫描"]
   STALE --> PORT["端口占用检测<br/>被占则自动切换并持久化"]
   PORT --> GW["启动 gateway-proxy.mjs<br/>监听 target/app.sock"]
-  GW --> SUP["UpstreamSupervisor<br/>spawn opencode serve（2.6.3）"]
+  GW --> SUP["UpstreamSupervisor<br/>spawn opencode serve（2.6.5）"]
   SUP --> READY["就绪检查 /api/info<br/>最多等待 60s"]
   READY -->|200| OK["cmd/main 返回 0"]
   READY -->|失败| REC["恢复页 / 日志 / 非 0 退出"]
@@ -64,12 +64,13 @@ flowchart TD
 | --- | --- | --- |
 | fnOS 统一网关 | NAS 域名 `/app/opencode-fnos` | 校验 NAS 登录态，转发到 `app.sock`（注入 `X-Trim-*`） |
 | gateway-proxy.mjs | `target/app.sock`（0700） | 上游 UI/API/WS 反代 + 设置同步桥 + 本地管理路由 + 守护 |
-| opencode serve | `127.0.0.1:${UPSTREAM_PORT}` | 2.6.3 单文件二进制（x86 或 arm64）；**自带 Rune Web UI**；端口自动管理并持久化于 `PKGETC/settings.env`，升级/重装保留 |
+| opencode serve | `127.0.0.1:${UPSTREAM_PORT}` | 2.6.5 单文件二进制（x86 或 arm64）；**自带 Rune Web UI**；端口自动管理并持久化于 `PKGETC/settings.env`，升级/重装保留 |
 | 上游 Web UI | 由 `opencode serve` 在 `/` 提供，经网关 `/app/opencode-fnos/` 反代 | `boot.js`、`app.js`、`app_bg.wasm`、`snippets/*`、`sw.js` 等；使用相对 URL，适合子路径挂载 |
 
-- **浏览器要求**：上游 Rune Web UI 依赖 WebAssembly JSPI；需要 Chrome/Edge 137+、Firefox 153+、Safari 27+（iPhone/iPad 需 iOS 27+）。不满足时上游 UI 自身显示升级浏览器页面。
+- **浏览器要求**：上游 2.6.4+ Rune Web UI 使用标准 async WebAssembly，不再要求 JSPI；最低 Chrome/Edge 114+、Firefox 112+、Safari 17.4+（iPhone/iPad 需 iOS 17.4+）。低于该版本可能显示上游“不支持的浏览器”提示。
 - **上游运行时配置（2.0.3 起）**：上游进程通过 `OPENCODE_CONFIG_CONTENT` 获得 `{"update":"disable","experimental":{"session_asset":true}}`：禁用自更新；启用 2.6.x 默认关闭的会话资产索引，使会话媒体面板（`/api/experimental/session/:id/asset`）可用（未启用时返回 503“无法加载会话媒体”）。不改上游文件。
-- **同源凭据（2.6.3 原生）**：OpenCode 2.6.3 的 Web UI 原生以 `credentials: same-origin` 发送 API/SSE/WS/媒体请求（上游 #72149），fnOS 会话 Cookie 可被统一网关识别并注入 `X-Trim-*`；2.1.0 移除了 2.0.1 的 `window.fetch` 凭据 shim。
+- **同源凭据（2.6.3 原生，2.6.5 保留）**：Web UI 原生以 `credentials: same-origin` 发送 API/SSE/WS/媒体请求（上游 #72149），fnOS 会话 Cookie 可被统一网关识别并注入 `X-Trim-*`；2.1.0 移除了 2.0.1 的 `window.fetch` 凭据 shim。
+- **反向代理会话过期修复（2.6.4）**：上游修复同源反向代理/SSO 会话过期后 Web UI 卡在连接服务器的问题，并新增页面导航 network-first 策略；对 fnOS 统一网关会话失效/恢复更友好。
 - **分架构打包**：构建脚本对 x86 / arm 各自 staging，manifest `platform` 分别为 `x86` / `arm`，并只携带对应上游二进制；两者共用同一网关与前端适配。
 - **会话媒体**：资产索引列出会话引用的图片/视频/音频/文档；内容由 OpenCode 原生 API 提供，经网关管理员鉴权、Basic 注入后访问。
 - **网关加固**：`/__gateway/health` 公开；`about/diagnostics/restart/settings-*` 需管理员；`restart` 与设置写接口校验同源；`gateway.log` 5MB 轮转；上游子进程剔除 `TRIM_*`/`wizard_*`；`closeAllConnections()` 优雅关闭。
@@ -86,7 +87,7 @@ sequenceDiagram
   participant U as 浏览器（fnOS 桌面）
   participant N as fnOS 统一网关
   participant G as gateway-proxy.mjs
-  participant O as opencode serve 2.6.3
+  participant O as opencode serve 2.6.5
 
   U->>N: GET /app/opencode-fnos/...
   N->>N: 校验 NAS 会话并注入 X-Trim-*
@@ -114,7 +115,7 @@ sequenceDiagram
 
 关键点：
 - **设置写入的同源校验（2.0.2）**：fnOS 统一网关会改写 Host（nginx `Host $host` 会去掉端口）；2.0.1 直接比较 Origin 与 Host 导致设置保存被误拒（403），设置从未写入 NAS。2.0.2 在 `__gateway/ui-settings`/`restart` 接受浏览器无法伪造的 `Sec-Fetch-Site: same-origin`、适配脚本附带的 `X-Fnos-Adapter` 请求头（跨源需 CORS 预检而网关不授权）、或 Origin/Referer 同源且 Referer 位于应用前缀下；跨站/同站异源请求仍拒绝并记录日志；
-- **同源凭据（上游 2.6.3 原生）**：2.6.1 的 Rune UI 曾以 `credentials: "omit"` 发送同源 API 请求，导致 fnOS 会话 Cookie 不生效（我们 2.0.1 曾用注入脚本临时修复）；**OpenCode 2.6.3 已原生改为 `same-origin`（#72149）**，2.1.0 因此移除该 shim。2.6.3 经模拟 fnOS 网关（Cookie 门控 + Host 去端口 + Chromium 160）验证：页面/API/WS 全部带 Cookie 且无失败请求；
+- **同源凭据（上游 2.6.3 原生，2.6.5 回归）**：2.6.1 的 Rune UI 曾以 `credentials: "omit"` 发送同源 API 请求，导致 fnOS 会话 Cookie 不生效（我们 2.0.1 曾用注入脚本临时修复）；**OpenCode 2.6.3 已原生改为 `same-origin`（#72149）**，2.1.0 因此移除该 shim。2.6.5 经模拟 fnOS 网关（Cookie 门控 + Host 去端口 + Chromium 160）验证：237 个请求全部带 Cookie、0 失败；
 - 浏览器不接触 opencode 服务密码；密码由网关注入 Basic（对 UI 资源、API、WebSocket 升级全部适用）；
 - 仅管理员可用：`allUsers=false` + 网关 `X-Trim-Isadmin` 校验；
 - 路径解码校验 + 转发前按段 percent-encode（非 ASCII 路径不再 500）；拒绝 `..`/反斜杠/NUL；
@@ -221,7 +222,7 @@ fnos-opencode/
 
 ```mermaid
 flowchart LR
-  FETCH["fetch-upstream.sh 2.6.3 all<br/>官方归档 x64+arm64 校验"] --> BIN["x86/arm 二进制<br/>SHA256 ad17f724… / 66fcf3d8…"]
+  FETCH["fetch-upstream.sh 2.6.5 all<br/>官方归档 x64+arm64 校验"] --> BIN["x86/arm 二进制<br/>SHA256 e28957f7… / c8781f96…"]
   GW["packages/opencode-gateway/gateway-proxy.mjs"] --> ASM
   SKEL["apps/opencode-fnos 骨架"] --> ASM
   BIN --> ASM["组装 app/server<br/>（无静态 UI）"]
@@ -234,7 +235,7 @@ flowchart LR
 ```
 
 版本与基线：
-- FPK 版本独立三段式（当前 `2.1.0`；OpenCode 2.6.3 + x86/ARM64 + 崩溃修复；保留 2.0.x 连接/设置同步/媒体修复）；上游基线 `2.6.3` 按架构写入 `docs/upstream-baseline.json`，`server/BASELINE` 记录版本；
+- FPK 版本独立三段式（当前 `2.2.0`；OpenCode 2.6.5 同步 + 浏览器兼容扩展；保留 2.1.0 的 x86/ARM64 与崩溃修复、2.0.x 连接/设置同步/媒体修复）；上游基线 `2.6.5` 按架构写入 `docs/upstream-baseline.json`，`server/BASELINE` 记录版本；
 - 每次构建/签名校验二进制 SHA256 与基线一致；包内写入 `server/UPSTREAM-INFO.json`；
 - `--nosign` 仅本地调试；上架必须开发者证书签名；
 - 仓库不保留 269MB 重复二进制；`build-fpk.sh` 在缺少时从 `sign-build/apps/` 引导；`sign.sh` 从仓库构建产物刷新签名输入。
@@ -253,14 +254,14 @@ flowchart LR
 
 ## 10. 关键设计决策
 
-1. **不 fork 上游**：上游是 Bun 单文件发行版；2.6.1 起 Web UI 由其内置提供，我们不再构建/修改 UI；2.6.3 原生支持同源凭据反向代理；
+1. **不 fork 上游**：上游是 Bun 单文件发行版；2.6.1 起 Web UI 由其内置提供，我们不再构建/修改 UI；2.6.3 原生支持同源凭据反向代理；2.6.4 起标准 async WebAssembly 扩大浏览器兼容；
 2. **网关是纯适配层**：统一前缀反代 UI 与 API、鉴权/Basic 注入、管理员校验、设置同步桥、守护与恢复页；
 3. **原生优先**：权限、模型/Provider 配置均使用 OpenCode 原生能力；适配层只补齐 fnOS 统一网关所需的同源会话凭据与设置持久化；
 4. **设置同步桥**：不改上游文件，网关响应注入同源脚本 + NAS 按用户快照，解决 localStorage 按 origin 隔离问题；2.6.3 原生同源凭据取代旧凭据 shim；
 5. **安全默认**：非 root、仅回环、统一网关、仅管理员；文件边界由 fnOS 授权目录 + ACL；无公网端口、无 data-share；
 6. **可恢复**：启动清理残留子进程、端口被占自动切换、恢复页/健康检查、升级前备份 SQLite、日志轮转、进程组安全停止；
 7. **可验证**：上游二进制 SHA256/版本、无 patch/上游源码副本、包内无静态 UI、无 `OPENCODE_UI_DIR` 依赖；
-8. **明示上游要求**：Rune Web UI 需要 JSPI 现代浏览器（Chrome/Edge 137+、Firefox 153+、Safari 27+）。
+8. **明示上游要求**：Rune Web UI 2.6.4+ 使用标准 async WebAssembly，最低 Chrome/Edge 114+、Firefox 112+、Safari 17.4+（iOS 17.4+）；不再要求 JSPI。
 
 ## 11. 相关文档
 
