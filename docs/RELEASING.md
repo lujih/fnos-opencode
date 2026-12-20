@@ -2,14 +2,16 @@
 
 ## 1. 版本约定
 
-- FPK 版本独立三段式（当前 **2.2.0**）；上游 OpenCode 基线（当前 **2.6.5**，按架构记录于 `docs/upstream-baseline.json`）记录在 `manifest` desc/changelog 与 `apps/opencode-fnos/app/server/BASELINE`；
+- **应用/FPK 版本号与上游 OpenCode 版本号同步**（当前 **2.6.5**）：`manifest version = docs/upstream-baseline.json upstream`，由 `scripts/dev-check.sh` 与 `scripts/verify-fpk.sh` 强制校验；上游基线按架构记录于 `docs/upstream-baseline.json`，`manifest` changelog 与 `apps/opencode-fnos/app/server/BASELINE` 同步更新；
+- **开发者 / 发布者**：`maintainer`/`maintainer_url` 指向开发者（上游）`anomalyco/opencode`（https://github.com/anomalyco/opencode）；`distributor`/`distributor_url` 指向发布者（本仓库）`lujih/fnos-opencode`（https://github.com/lujih/fnos-opencode）；打包/上架时必须保持一致；
 - **发布方式决策（2026-12-20）**：评估“启动器 + 运行期更新上游 runtime”方案后，确认继续采用**一包一版**（每次上游同步发布新 FPK）；启动器方案暂不实施；
-- 上游基线重大变化（如 2.5.x → 2.6.x）按 **major** 处理（1.0.20 → 2.0.0）；同基线内修复按 patch（2.0.0→2.0.1 同源凭据、2.0.1→2.0.2 Host 改写设置保存、2.0.2→2.0.3 `session_asset` 媒体）；上游 minor/patch 同步与新平台支持按 minor（2.0.3 → **2.1.0**：OpenCode 2.6.3 + x86/ARM64 双架构，移除已由上游原生支持的凭据 shim；2.1.0 → **2.2.0**：OpenCode 2.6.5 同步 + 浏览器兼容扩展）；
-- Git tag 与 FPK 版本对齐：`v<version>`（当前 `v2.2.0`）。
+- **版本历史**：1.0.20 → 2.0.0（OpenCode 2.6.x 基线）→ 2.0.1/2.0.2/2.0.3（同基线修复）→ 2.1.0（OpenCode 2.6.3 + x86/ARM64）→ 2.2.0（OpenCode 2.6.5 过渡构建，独立打包版本）→ **2.6.5 起应用版本与上游版本对齐**；
+- **仅适配层修复的版本号边界**：若 OpenCode 版本未变而仅需修复适配层，不能重复发布三段式版本 2.6.5；需与 fnOS 开发者中心确认可接受的修订版本形式，或等待下一次上游同步合入修复。请尽量把适配层的必要修复随下一次上游版本同步发布；
+- Git tag 与 FPK 版本对齐：`v<version>`（当前 `v2.6.5`）。
 
 ## 2. 发版前检查清单
 
-1. 更新 `apps/opencode-fnos/manifest` 的 `version`（本次 2.2.0）；
+1. 更新 `apps/opencode-fnos/manifest` 的 `version`（本次 2.6.5，必须等于上游版本；同时核对 `maintainer`/`maintainer_url`/`distributor`/`distributor_url`）；
 2. 更新 `apps/opencode-fnos/i18n/{zh-CN,en-US}` 的 `changelog`（必须引用实际变更）；
 3. 更新 `CHANGELOG.md`、`README.md` 版本、`docs/STATUS.md`、`docs/STORE-SUBMISSION.md`（审核说明/签名包信息）；
 4. 如行为变化：更新 `docs/VALIDATION.md`、必要时更新 `docs/ARCHITECTURE.md`/`docs/USER-GUIDE.md`；
@@ -22,15 +24,15 @@
 bash sign-build/sign.sh                            # 默认 /root/developer.key；同时签 x86 与 arm
 ```
 
-6. 校验签名包（`sign.sh` 会自动调用 `verify-fpk.sh`）：确认版本 2.2.0、x86 与 arm 两个包、`META-INF/{checksums.json,signature.json,cert}`、manifest `platform`、无 `server/ui`、对应架构二进制 SHA256 匹配、`x-fnos-adapter`/`session_asset` 存在且无旧凭据 shim（`nativeFetch`）；记录两个 SHA256；
+6. 校验签名包（`sign.sh` 会自动调用 `verify-fpk.sh`）：确认版本 2.6.5（= 上游 2.6.5）、x86 与 arm 两个包、`META-INF/{checksums.json,signature.json,cert}`、manifest `platform` 与 `maintainer_url`/`distributor_url`、无 `server/ui`、对应架构二进制 SHA256 匹配、`x-fnos-adapter`/`session_asset` 存在且无旧凭据 shim（`nativeFetch`）；记录两个 SHA256；
 7. 在真实 fnOS 上安装/升级并完成 [NEXT-STEPS.md](NEXT-STEPS.md) 的验收项（重点：使用 **Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+** 浏览器打开新 Rune UI（2.6.4+ 不再要求 JSPI）；2.5.1 设置迁移；跨地址同步）；
 8. 提交并推送 `main`，创建并推送 tag：
 
 ```bash
-git add -A && git commit -m "release: v2.2.0 (OpenCode 2.6.5; x86 + arm64)"
-git tag -a v2.2.0 -m "v2.2.0 (OpenCode 2.6.5)"
+git add -A && git commit -m "release: v2.6.5 (OpenCode 2.6.5; x86 + arm64)"
+git tag -a v2.6.5 -m "v2.6.5 (OpenCode 2.6.5)"
 git push origin main
-git push origin v2.2.0
+git push origin v2.6.5
 ```
 
 ## 3. GitHub Release（自动化）
@@ -50,26 +52,26 @@ git push origin v2.2.0
 | `FNPACK_DEVELOPER_KEY` | fnOS 开发者私钥（PEM） | 仅维护者配置；**绝不要提交到仓库** |
 | `FNPACK_DEVELOPER_CERT` | 对应开发者证书（PEM） | 与私钥配对；公开证书也随仓库 `sign-build/developer.crt` 提供 |
 
-- 之前 v1.0.20 的 Release 曾同时包含旧签名包与 CI 产出的 unsigned 包（因当时未配置签名 secrets）；发布 v2.2.0 前建议确认 Secrets 已配置，或手动上传本地 x86/arm 签名包。
+- 之前 v1.0.20 的 Release 曾同时包含旧签名包与 CI 产出的 unsigned 包（因当时未配置签名 secrets）；发布 v2.6.5 前建议确认 Secrets 已配置，或手动上传本地 x86/arm 签名包。
 - 未配置 secrets 时 Release 仍会产出 unsigned 包（仅开发/测试）；**fnOS 应用中心上架必须使用 signed 包**。
 - 私钥一旦泄露请立即在 fnOS 开发者中心吊销/更换，并删除/重发 Release。
 
 ### 手动发布（无 Actions 或 Actions 不可用时）
 
-1. 本地按 §2 构建并签名，得到 `sign-build/opencode-fnos-x86-v2.2.0-oc-2.6.5-signed.fpk` 与 `sign-build/opencode-fnos-arm-v2.2.0-oc-2.6.5-signed.fpk`；
-2. `sha256sum sign-build/opencode-fnos-{x86,arm}-v2.2.0-oc-2.6.5-signed.fpk > SHA256SUMS.txt`；
-3. GitHub 仓库 Releases → Draft a new release → 选择/创建 tag `v2.2.0` → 上传两个 FPK 与 SHA256SUMS → Publish（旧版本 Release Notes 标注 superseded）；
+1. 本地按 §2 构建并签名，得到 `sign-build/opencode-fnos-x86-v2.6.5-oc-2.6.5-signed.fpk` 与 `sign-build/opencode-fnos-arm-v2.6.5-oc-2.6.5-signed.fpk`；
+2. `sha256sum sign-build/opencode-fnos-{x86,arm}-v2.6.5-oc-2.6.5-signed.fpk > SHA256SUMS.txt`；
+3. GitHub 仓库 Releases → Draft a new release → 选择/创建 tag `v2.6.5` → 上传两个 FPK 与 SHA256SUMS → Publish（旧版本 Release Notes 标注 superseded）；
 4. 不要把大文件提交到 git（`.gitignore` 已忽略）。
 
-> 之后发布请以**单一** `SHA256SUMS.txt` 为准；本次发布 v2.2.0 前请核对 Release 附件与本地签名的 SHA256。
+> 之后发布请以**单一** `SHA256SUMS.txt` 为准；本次发布 v2.6.5 前请核对 Release 附件与本地签名的 SHA256。
 
 ## 4. fnOS 应用中心发布
 
-1. 开发者中心 → 应用 `opencode-fnos` → 上传 Release 中 **signed** FPK（x86 与 arm 分别提交/上传对应架构包）→ 解析（确认版本 2.2.0、对应 platform、签名通过）；
+1. 开发者中心 → 应用 `opencode-fnos` → 上传 Release 中 **signed** FPK（x86 与 arm 分别提交/上传对应架构包）→ 解析（确认版本 2.6.5、对应 platform、签名通过）；
 2. 更新商店截图/文案；审核说明见 [STORE-SUBMISSION.md](STORE-SUBMISSION.md)（含 ≤500 字更新说明）；
 3. 提交审核 → 通过 → 待发布 → **发布上线**；
 4. 上线后真机复验升级路径（含 2.5.1 → 2.6.x 设置迁移）、新 Rune UI、浏览器兼容（2.6.4+ 更低版本要求）、多访问地址设置自动同步、会话媒体面板、长会话/子代理场景 Web UI 稳定性（2.6.3 崩溃修复）、中文文件、终端与模型配置；ARM 设备另需复验；
-5. 注意：2.2.0 的 UI 由上游 2.6.5 提供；2.6.4+ 浏览器最低要求为 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI；设置同步/媒体已有真机或本地验证；2.2.0 需真机复验 x86（升级、浏览器兼容、反向代理会话过期修复、设置/媒体）与 ARM 设备安装运行。
+5. 注意：2.6.5 的 UI 由上游 2.6.5 提供；2.6.4+ 浏览器最低要求为 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI；设置同步/媒体已有真机或本地验证；2.6.5 需真机复验 x86（升级、浏览器兼容、反向代理会话过期修复、设置/媒体）与 ARM 设备安装运行。
 
 ## 5. 发布后
 

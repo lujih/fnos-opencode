@@ -1,5 +1,8 @@
 Fncode for OpenCode — third-party notices
 
+- Upstream developer: OpenCode / Anomaly — https://github.com/anomalyco/opencode
+- Package publisher: lujih/fnos-opencode — https://github.com/lujih/fnos-opencode
+
 - OpenCode (https://github.com/anomalyco/opencode): MIT License. Copyright (c) Anomaly and OpenCode contributors.
   This package is an unofficial community build, not affiliated with or endorsed by Anomaly.
 - Bun runtime (bundled inside the OpenCode single-file binary): MIT License, Copyright (c) Oven.

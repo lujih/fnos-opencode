@@ -1,6 +1,6 @@
-# 验证记录（v2.2.0 / OpenCode 2.6.5，2026-12-20）
+# 验证记录（v2.6.5 / OpenCode 2.6.5，2026-12-20）
 
-> 环境：fnOS 1.2.1202 x86（构建/测试）；Node 24；OpenCode 官方 2.6.3 二进制（x86 + arm64）；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。§3–§10 为 2.0.x/OpenCode 2.6.1 阶段的历史验证记录；当前版本（2.1.0 / 2.6.3）验证见 §11，§1–§2 为当前基线与门禁。
+> 环境：fnOS 1.2.1202 x86（构建/测试）；Node 24；OpenCode 官方 2.6.5 二进制（x86 + arm64）；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。§3–§10 为 2.0.x/OpenCode 2.6.1 阶段的历史记录；§11 为 2.1.0/2.6.3；§12 为 2.2.0/2.6.5 过渡构建；当前版本（v2.6.5 / OpenCode 2.6.5，应用版本与上游同步）见 §13，§1–§2 为当前基线与门禁。
 > 浏览器：Chromium 1259（Chrome for Testing 160），headless；经网关 `/app/opencode-fnos/` 访问。注：2.6.4+ 上游已改用标准 async WebAssembly、不再要求 JSPI；当前文档中 2.6.1 历史的 JSPI 说明仅用于当时验证。
 
 ## 1. 上游基线与官方校验（2.6.5，x86 + arm64）
@@ -17,18 +17,18 @@
 
 > 2.6.1/2.6.3 历史基线见 §11（及 §8–§10）；当前以 2.6.5 为准。
 
-## 2. 构建/打包门禁（v2.2.0）
+## 2. 构建/打包门禁（v2.6.5）
 
 | 项 | 结果 |
 | --- | --- |
-| `scripts/dev-check.sh` | shell 语法、JSON、manifest、i18n 占位符、文档链接全部 OK |
+| `scripts/dev-check.sh` | shell 语法、JSON、manifest、i18n 占位符、文档链接全部 OK；并校验 `version` = 上游 2.6.5、开发者/发布者链接 |
 | `scripts/verify-upstream-integrity.sh` | x86（`e28957f7…`，v2.6.5 执行校验）与 arm（`c8781f96…`，ELF AArch64 交叉校验）通过 |
 | `scripts/fetch-upstream.sh 2.6.5 all` | 使用 `.cache` 官方归档；归档+二进制 SHA256 校验通过；写入 `BASELINE=2.6.5` |
 | `scripts/stage-app.sh` | x86/arm staging 成功：manifest `platform=x86`/`arm`；`UPSTREAM-INFO.json` 含 arch/platform/归档哈希/二进制哈希/fpkVersion |
 | `scripts/build-fpk.sh --arch all` | 成功；两包均无 `server/ui`、无 UI 构建步骤 |
 | `scripts/verify-fpk.sh`（两个 unsigned 包） | 成员/体积/`platform`/无 `server/ui`/对应架构二进制哈希/`UPSTREAM-INFO.json`/网关特性全部通过 |
-| x86 unsigned | `dist/opencode-fnos-x86-v2.2.0-oc-2.6.5-unsigned.fpk`，**132,175,736 B**，SHA256 `56e1d52c15975e0ff1abf5c1e0617857b38b7f7abd5187dda6d480a2135276ed` |
-| arm unsigned | `dist/opencode-fnos-arm-v2.2.0-oc-2.6.5-unsigned.fpk`，**131,332,832 B**，SHA256 `425b93ec05834ea90de2acb64133e134da0d6e104a410eb21615a1b3fa1c3a49` |
+| x86 unsigned | `dist/opencode-fnos-x86-v2.6.5-oc-2.6.5-unsigned.fpk`，**132,177,522 B**，SHA256 `6323fe5dc4efdba1344a42e36f30f9894c9b68aae5a7bacdba9eb61d7baec901` |
+| arm unsigned | `dist/opencode-fnos-arm-v2.6.5-oc-2.6.5-unsigned.fpk`，**131,333,068 B**，SHA256 `7d7ecc4f8b58156481cd064d8e9a9160e8e2b6e294603964e078c793745fd86a` |
 | 签名包 | 待维护者 Root 执行 `sign-build/sign.sh` 生成 x86 与 arm 两个 signed 包 |
 
 ## 3. 网关反代 2.6.1 内置 UI（Chromium 160 / headless）
@@ -217,7 +217,7 @@
 
 - 2.1.0 补齐 OpenCode 2.6.3 同步、原生同源凭据（移除 shim）、x86/ARM64 双架构，并以 2.6.3 上游 Rune 崩溃修复应对真机 panic；需升级真机/ARM 真机复验后关闭问题。
 
-## 12. v2.2.0：OpenCode 2.6.5 同步与浏览器兼容扩展（2026-12-20）
+## 12. v2.2.0：OpenCode 2.6.5 同步与浏览器兼容扩展（2026-12-20，过渡构建）
 
 ### 12.1 上游基线与变化
 
@@ -240,3 +240,26 @@
 ### 12.3 结论
 
 2.2.0 同步 2.6.5，适配层无需新功能改动（继续原生同源凭据、设置同步注入、`X-Fnos-Adapter` 校验、`session_asset` 启用）；浏览器要求放宽和同源反代会话过期修复属于上游收益。继续一包一版（2026-12-20 决策）；待真机 x86/ARM 与多浏览器复验后发布。
+
+
+## 13. v2.6.5：应用版本与上游同步、开发者/发布者链接、重建包（2026-12-20，当前）
+
+### 13.1 变更
+
+- `apps/opencode-fnos/manifest`：`version = 2.6.5`（= 上游 2.6.5）；`maintainer = anomalyco/opencode`、`maintainer_url = https://github.com/anomalyco/opencode`；`distributor = lujih/fnos-opencode`、`distributor_url = https://github.com/lujih/fnos-opencode`；
+- `scripts/dev-check.sh` 新增：应用版本必须等于 `docs/upstream-baseline.json` 的 `upstream`，且开发者/发布者 URL 指向指定仓库；
+- `scripts/verify-fpk.sh` 新增：manifest `version` 必须等于上游基线、`maintainer_url`/`distributor_url` 必须为上述值；
+- `README`/`STORE-SUBMISSION`/`STATUS`/`NEXT`/`RELEASING`/`DEVELOPMENT`/`UPSTREAM-INTEGRITY`/`NOTICE` 同步版本策略与链接；2.2.0 为同一上游 2.6.5 的过渡构建，由 2.6.5 替代；
+- 使用 2.6.5 版本号重建 x86/arm unsigned 包（含更新后的 manifest/NOTICE）；适配层运行时代码无改动。
+
+### 13.2 验证
+
+- `./scripts/dev-check.sh`：`OK version matches upstream (2.6.5) and developer/publisher links`，全部门禁通过；
+- `./scripts/verify-fpk.sh`（两个新包）：通过（含 version=upstream 与开发者/发布者链接断言）；
+- 包大小/SHA256：x86 **132,177,522 B** / `6323fe5dc4efdba1344a42e36f30f9894c9b68aae5a7bacdba9eb61d7baec901`；arm **131,333,068 B** / `7d7ecc4f8b58156481cd064d8e9a9160e8e2b6e294603964e078c793745fd86a`；
+- OpenCode 2.6.5 功能验证沿用 §12（2.6.5 + 模拟 fnOS 网关 + Chromium 160：237 请求全部带 Cookie；双 origin 设置同步一致；会话资产 200；默认配置仍 503）；本次仅版本/元数据变化；
+- 未完成：真实私钥签名、真机 x86 2.6.5 升级、ARM 真机运行、真实多浏览器兼容。
+
+### 13.3 结论
+
+2.6.5 完成应用版本号与上游同步、开发者/发布者链接更新与重建；构建、元数据与既有功能验证通过；等待维护者签名与真机复验。仅适配层修复而上游版本未变时，需另议三段式版本号方案（当前无法复用 2.6.5）。

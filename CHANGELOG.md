@@ -3,6 +3,18 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.6.1**。
 完整技术细节见 `docs/` 与 git 历史；历史逐版本验证记录已合并到 [docs/VALIDATION.md](docs/VALIDATION.md)。
 
+## [2.6.5] - 2026-12-20
+
+### Changed — 版本号与元数据
+- **应用/FPK 版本号与上游 OpenCode 对齐**：当前 `manifest version = 2.6.5`（= OpenCode 2.6.5）；`dev-check.sh` 与 `verify-fpk.sh` 增加强制校验，后续上游同步版本同样保持一致。
+- **开发者 / 发布者链接更新**：`maintainer = anomalyco/opencode`、`maintainer_url = https://github.com/anomalyco/opencode`；`distributor = lujih/fnos-opencode`、`distributor_url = https://github.com/lujih/fnos-opencode`；README/上架材料/NOTICE 同步说明。
+- 这是继 2.2.0（同一 OpenCode 2.6.5 的过渡构建）之后的正式包：版本号改为与上游同步；重建 x86 / arm 两个 unsigned 包（包含 NOTICE 元数据），2.2.0 由本版本替代。
+
+### Verification
+- `dev-check.sh` 输出 `OK version matches upstream (2.6.5)` 与开发者/发布者链接校验；`verify-fpk.sh` 校验 manifest version=upstream 及开发者/发布者链接；`fetch-upstream`/`stage-app`/`build-fpk --arch all`/`verify-upstream-integrity` 通过。
+- 新包：x86 **132,177,522 B**（SHA256 `6323fe5d…`）、arm **131,333,068 B**（SHA256 `7d7ecc4f…`）。
+- OpenCode 2.6.5 功能测试沿用 2.2.0/2.6.5 验证（模拟 fnOS 网关 + Chromium 160：237 请求带 Cookie；双 origin 设置同步一致；会话资产 200）；本次仅版本/元数据变化，无适配层代码改动。
+
 ## [2.2.0] - 2026-12-20
 
 ### Changed — 上游同步（OpenCode 2.6.3 → 2.6.5）
@@ -65,6 +77,7 @@
 ### Changed
 - 文档/审核材料更新为 2.0.1；未修改上游 OpenCode 源码/二进制/内置 UI。
 
+[2.6.5]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.5
 [2.2.0]: https://github.com/lujih/fnos-opencode/releases/tag/v2.2.0
 [2.1.0]: https://github.com/lujih/fnos-opencode/releases/tag/v2.1.0
 [2.0.3]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.3

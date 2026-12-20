@@ -269,3 +269,32 @@
 ### 结论
 
 2.2.0 完成 OpenCode 2.6.5 同步；适配层无需新改动，上游 2.6.4 的浏览器兼容与同源反向代理修复降低了旧浏览器/会话过期风险。继续一包一版，可签名提交；浏览器与 ARM 需真机验证。
+
+
+## 13. v2.6.5：应用版本号与上游对齐、开发者/发布者链接（当前）
+
+### 变更
+
+| 项 | 内容 |
+| --- | --- |
+| 应用版本 | `manifest version = 2.6.5`，与上游 OpenCode 2.6.5 同步；`dev-check.sh` 与 `verify-fpk.sh` 增加强制校验（version 必须等于 upstream baseline），防止后续漂移 |
+| 开发者/上游 | `maintainer = anomalyco/opencode`；`maintainer_url = https://github.com/anomalyco/opencode` |
+| 发布者/打包 | `distributor = lujih/fnos-opencode`；`distributor_url = https://github.com/lujih/fnos-opencode` |
+| 文档 | README、STORE-SUBMISSION、STATUS/NEXT、RELEASING、DEVELOPMENT、UPSTREAM-INTEGRITY、NOTICE 同步版本策略与链接；非官方声明保留 |
+| 包 | 以 2.6.5 版本重建 x86/arm（包含更新后的 manifest 与 NOTICE）；2.2.0 为同一上游 2.6.5 的过渡构建，由 2.6.5 替代；适配层运行时代码无改动 |
+| 版本号边界 | 若仅适配层修复而上游版本不变，三段式版本号不能复用 2.6.5；需另行确认修订版本方案，尽量随下一次上游版本同步合入（见 RELEASING） |
+
+### 验证
+
+| 项 | 结果 |
+| --- | --- |
+| `dev-check.sh` | `OK version`、`OK version matches upstream (2.6.5) and developer/publisher links`；i18n/docs links 通过 |
+| `verify-fpk.sh`（两个包） | 通过；新增断言 manifest version=upstream、`maintainer_url`=上游仓库、`distributor_url`=本仓库 |
+| unsigned 包 | x86 **132,177,522 B**，SHA256 `6323fe5d…`；arm **131,333,068 B**，SHA256 `7d7ecc4f…` |
+| 上游/二进制 | x86 `e28957f7…` / arm `c8781f96…`（v2.6.5），归档与官方 `SHA256SUMS` 一致；包内二进制哈希与基线一致 |
+| 功能验证 | 沿用 §12（2.6.5 + 模拟 fnOS 网关 + Chromium 160：237 请求带 Cookie；双 origin 设置同步一致；会话资产 200）；本次仅版本/元数据变更，适配层无运行时代码改动 |
+| 未完成 | 真实私钥签名、真机 x86 2.6.5 升级、ARM 真机运行、真实多浏览器兼容 |
+
+### 结论
+
+2.6.5 完成应用版本与上游版本对齐及开发者/发布者链接修正，构建/校验通过，可签名提交；ARM 与真机待验证。

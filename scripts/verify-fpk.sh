@@ -33,6 +33,9 @@ def field(name):
     assert vals, f"manifest missing {name}"
     return vals[0]
 platform=field('platform'); ver=field('version')
+assert ver==str(base.get("upstream")), f"manifest version {ver} must equal upstream baseline {base.get('upstream')}"
+assert field("maintainer_url")=="https://github.com/anomalyco/opencode", "manifest maintainer_url must point to upstream OpenCode repo"
+assert field("distributor_url")=="https://github.com/lujih/fnos-opencode", "manifest distributor_url must point to publisher repo"
 assert platform in ('x86','arm'), f"unsupported manifest platform {platform}"
 assert platform in base.get('architectures',{}), f"baseline has no architecture {platform}"
 a=base['architectures'][platform]

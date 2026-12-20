@@ -26,7 +26,8 @@ body:
       label: FPK 版本
       description: 应用中心 → 已安装 → 本应用，或 Release 名称
       options:
-        - 2.2.0（当前，OpenCode 2.6.5）
+        - 2.6.5（当前，应用版本与 OpenCode 2.6.5 同步）
+        - 2.2.0（OpenCode 2.6.5，旧打包版本）
         - 2.1.0（OpenCode 2.6.3；旧浏览器要求 JSPI）
         - 2.0.3 或更早
         - 源码/本地构建
@@ -37,8 +38,8 @@ body:
     id: upstream-version
     attributes:
       label: 上游 OpenCode 版本
-      description: 2.2.0 基线为 2.6.5；管理员访问 /__gateway/about 可看 upstreamVersion
-      placeholder: 例：2.6.1
+      description: 2.6.5 应用版本与上游 2.6.5 同步；管理员访问 /__gateway/about 可看 upstreamVersion
+      placeholder: 例：2.6.5
 
   - type: input
     id: fnos-version
@@ -95,7 +96,7 @@ body:
     id: browser
     attributes:
       label: 浏览器及版本
-      description: 2.2.0/OpenCode 2.6.5 最低要求 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（不再要求 JSPI）；请填写浏览器名称和版本（如 Chrome 120 / Firefox 120 / Safari 18 / 手机内置浏览器版本）
+      description: 2.6.5/OpenCode 2.6.5 最低要求 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（不再要求 JSPI）；请填写浏览器名称和版本（如 Chrome 120 / Firefox 120 / Safari 18 / 手机内置浏览器版本）
       placeholder: 例：Chrome 120（Windows）/ 华为浏览器 x.x（低于最低版本时请注明）
     validations:
       required: false

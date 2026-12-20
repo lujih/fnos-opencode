@@ -17,7 +17,7 @@
 
 **自 2.6.4 起**：上游 Web UI 改用标准 async WebAssembly，浏览器最低要求降为 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI（[v2.6.4 notes](https://github.com/anomalyco/opencode/releases/tag/v2.6.4)）。
 
-## 2. 当前基线与证据（OpenCode 2.6.5 / FPK 2.2.0）
+## 2. 当前基线与证据（OpenCode 2.6.5 / FPK 2.6.5；应用版本与上游同步）
 
 ```json
 {
@@ -52,7 +52,7 @@
 - 仓库内**没有**任何 `.patch` / `.diff`，也没有上游源码副本（`packages/` 下只有本项目的 `opencode-gateway`）；
 - 上游 2.6.1 起 Web UI 改为 `packages/desktop` 的 Rune WAsm 应用并内置于二进制；本项目不构建/携带 `server/ui` 静态文件，`verify-fpk.sh` 会拒绝包含 `server/ui` 的包；`UPSTREAM-INFO.json` 为每个架构 staging 时生成（含 `arch`/`platform`/归档哈希/二进制哈希），仓库本身不跟踪它；
 - 上游 2.6.4 起 Web UI 支持 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（标准 async WebAssembly，无需 JSPI）；2.6.5 为当前同步基线（包含 2.6.4 的同源反代会话过期修复、2.6.3 的原生同源凭据与 Rune 崩溃修复）；
-- **发布方式决策（2026-12-20）**：评估启动器/运行期更新方案后，继续一包一版（每个上游同步版本一个 FPK）；本文件基线仍要求 FPK 内二进制与官方版本一致。
+- **发布方式与版本号（2026-12-20）**：评估启动器/运行期更新方案后，继续一包一版（每个上游同步版本一个 FPK）；应用/FPK 版本号与上游 OpenCode 版本同步（`manifest version = upstream`，`dev-check.sh`/`verify-fpk.sh` 强制）；开发者 `maintainer_url` 指向上游 `anomalyco/opencode`，发布者 `distributor_url` 指向本仓库 `lujih/fnos-opencode`；本文件基线仍要求 FPK 内二进制与官方版本一致。
 
 ## 3. 必须遵守的发布检查清单
 
@@ -71,7 +71,7 @@
 3. `apps/opencode-fnos/app/server/BASELINE` 与基线 upstream 一致；
 4. 仓库/应用目录内无 `server/ui` 静态 UI、无 `BUILD-INFO.json` 残留；
 5. 仓库内无 `.patch`/`.diff`，`packages/` 下无上游源码副本；
-6. `verify-fpk.sh`：包内成员、无 `server/ui`、`server/opencode` 实际 SHA256 与基线**对应架构**一致、manifest `platform` 与 `UPSTREAM-INFO.json` 的 `arch`/`platform`/归档哈希一致、`UPSTREAM-INFO.json` 与 baseline/manifest 一致、网关含设置同步注入与 `x-fnos-adapter`/`session_asset` 且无 `OPENCODE_UI_DIR` 依赖，并确认已移除旧凭据 shim（无 `nativeFetch`）；
+6. `verify-fpk.sh`：包内成员、无 `server/ui`、`server/opencode` 实际 SHA256 与基线**对应架构**一致、manifest `version` 等于上游基线、`maintainer_url`/`distributor_url` 指向约定仓库、`platform` 与 `UPSTREAM-INFO.json` 的 `arch`/`platform`/归档哈希一致、`UPSTREAM-INFO.json` 与 baseline/manifest 一致、网关含设置同步注入与 `x-fnos-adapter`/`session_asset` 且无 `OPENCODE_UI_DIR` 依赖，并确认已移除旧凭据 shim（无 `nativeFetch`）；
 7. `sign-build/sign.sh` 通过 `scripts/stage-app.sh` 分别为 x86 / arm 生成签名输入；签名前校验 key/cert 匹配；每个签名包再跑 `verify-fpk.sh`。
 
 ## 4. 两个明确的“打包/适配例外”（需保持）

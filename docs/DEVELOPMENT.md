@@ -1,6 +1,6 @@
 # 开发与本地构建（Development）
 
-> 适用：OpenCode **2.6.5** / FPK **2.2.0**。2.6.3 起上游原生支持同源凭据反向代理（#72149），2.1.0 移除了旧凭据 shim；x86 与 arm（ARM64）分架构打包。2.6.4 起上游 Web UI 改用标准 async WebAssembly（不再要求 JSPI；Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+）。2.6.1 起上游 Web UI（Rune/Wasm）内置于上游二进制，无需 Bun 或静态 UI 构建。
+> 适用：OpenCode **2.6.5** / FPK **2.6.5**（应用版本 = 上游版本，由 `dev-check.sh`/`verify-fpk.sh` 强制校验；开发者 `maintainer_url` = 上游仓库，发布者 `distributor_url` = 本仓库）。2.6.3 起上游原生支持同源凭据反向代理（#72149），2.1.0 移除了旧凭据 shim；x86 与 arm（ARM64）分架构打包。2.6.4 起上游 Web UI 改用标准 async WebAssembly（不再要求 JSPI；Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+）。2.6.1 起上游 Web UI（Rune/Wasm）内置于上游二进制，无需 Bun 或静态 UI 构建。
 
 ## 1. 原则与边界
 
@@ -28,12 +28,12 @@ fnpack 下载地址：`https://static2.fnnas.com/fnpack/fnpack-1.3.3-linux-amd64
 # 2) 静态检查 + 分架构 staging + 上游一致性门禁 + fnpack --nosign
 ./scripts/dev-check.sh
 ./scripts/build-fpk.sh --arch all           # 或 --arch x86 / --arch arm
-# 产物：dist/opencode-fnos-x86-v2.2.0-oc-2.6.5-unsigned.fpk
-#       dist/opencode-fnos-arm-v2.2.0-oc-2.6.5-unsigned.fpk
+# 产物：dist/opencode-fnos-x86-v2.6.5-oc-2.6.5-unsigned.fpk
+#       dist/opencode-fnos-arm-v2.6.5-oc-2.6.5-unsigned.fpk
 
 # 3) 校验
-./scripts/verify-fpk.sh dist/opencode-fnos-x86-v2.2.0-oc-2.6.5-unsigned.fpk
-./scripts/verify-fpk.sh dist/opencode-fnos-arm-v2.2.0-oc-2.6.5-unsigned.fpk
+./scripts/verify-fpk.sh dist/opencode-fnos-x86-v2.6.5-oc-2.6.5-unsigned.fpk
+./scripts/verify-fpk.sh dist/opencode-fnos-arm-v2.6.5-oc-2.6.5-unsigned.fpk
 ```
 
 - 构建通过 `scripts/stage-app.sh` 为每个架构临时 staging：写入对应二进制、manifest `platform`（x86/arm）、`UPSTREAM-INFO.json`，并校验该架构归档/二进制 SHA256 与 `docs/upstream-baseline.json` 一致；仓库不再跟踪 `UPSTREAM-INFO.json`；
@@ -46,7 +46,7 @@ fnpack 下载地址：`https://static2.fnnas.com/fnpack/fnpack-1.3.3-linux-amd64
 ```bash
 ./scripts/build-fpk.sh --arch all   # staging 校验 x86/arm 二进制（2.6.5）
 bash sign-build/sign.sh /path/to/developer.key
-# 产出 sign-build/opencode-fnos-{x86,arm}-v2.2.0-oc-2.6.5-signed.fpk
+# 产出 sign-build/opencode-fnos-{x86,arm}-v2.6.5-oc-2.6.5-signed.fpk
 ```
 
 ## 4. 脚本一览
@@ -81,7 +81,7 @@ env -i PATH=/var/apps/nodejs_v24/target/bin:/usr/local/bin:/usr/bin:/bin \
   HOME=$T/home TMPDIR=$T/tmp \
   GATEWAY_SOCKET=$T/target/app.sock GATEWAY_PREFIX=/app/opencode-fnos GATEWAY_DEBUG_TCP=8117 \
   OPENCODE_UPSTREAM=127.0.0.1:4332 OPENCODE_PASSWORD_FILE=$T/etc/pwd \
-  OPENCODE_BIN=$T/target/opencode OPENCODE_UPSTREAM_VERSION=2.6.5 GATEWAY_VERSION=2.2.0 \
+  OPENCODE_BIN=$T/target/opencode OPENCODE_UPSTREAM_VERSION=2.6.5 GATEWAY_VERSION=2.6.5 \
   TRIM_PKGVAR=$T/data TRIM_PKGTMP=$T/tmp \
   XDG_CONFIG_HOME=$T/.config XDG_DATA_HOME=$T/.local/share XDG_STATE_HOME=$T/.state XDG_CACHE_HOME=$T/.cache \
   nohup /var/apps/nodejs_v24/target/bin/node $T/target/gateway-proxy.mjs > $T/gw.out 2>&1 &
@@ -97,7 +97,7 @@ curl -sI -H 'X-Trim-Isadmin: true' http://127.0.0.1:8117/app/opencode-fnos | gre
 curl -s -H 'X-Trim-Isadmin: true' http://127.0.0.1:8117/app/opencode-fnos/ | grep -o 'ui-settings-bootstrap.js'
 ```
 
-设置同步测试（v2.2.0 / 2.6.5）：
+设置同步测试（v2.6.5 / 2.6.5）：
 - 在 `127.0.0.1` 页面设置 `localStorage['opencode.global.dat:theme'] = JSON.stringify('dark')`，等待 >2s 上传；换 `localhost` 打开应恢复且 `document.documentElement.dataset.scheme === 'dark'`；
 - 清空 `localStorage` 后重载应恢复（空状态防误清）；
 - 旧迁移：以只有裸 `settings.v3` 的快照（可用 `__gateway/ui-settings` PUT 写入，另起 UID）在新 origin 加载，应生成 `opencode.global.dat:settings.v3` 并被同步；
@@ -146,10 +146,10 @@ docs/                                         # 架构/状态/安全/设置/验�
 | 网关 403 | `X-Trim-Isadmin` 是否由 fnOS 网关注入；入口是否管理员 |
 | 应用中心“异常退出” | `cmd/main status` 返回码、`gateway.pid`/`app.sock` |
 | 打开 UI 显示 Update your browser | 浏览器低于上游最低要求（2.6.4+：Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+；不再因 JSPI 受限） |
-| 页面显示 `OpenCode ran into a problem` + `range … index … out of range for slice of length …` | 上游 Rune 运行时崩溃（#72121 同类）；升级 OpenCode 2.6.3+ / FPK 2.1.0+（当前 2.6.5 / 2.2.0）；仍复现可让用户点 Reload 并收集浏览器 console/截图 |
+| 页面显示 `OpenCode ran into a problem` + `range … index … out of range for slice of length …` | 上游 Rune 运行时崩溃（#72121 同类）；升级 OpenCode 2.6.3+ / FPK 2.1.0+（当前 2.6.5 / 2.6.5）；仍复现可让用户点 Reload 并收集浏览器 console/截图 |
 | 显示「无法连接到 OpenCode … 没有响应」 | 2.0.0 已知问题（同源 API fetch 未带 Cookie）；2.0.1 曾用 shim 修复，2.6.3 起上游原生同源凭据、2.1.0 已移除 shim；升级最新版并确认 fnOS 会话有效 |
 | 页面/资源 404 | 是否通过 `/app/opencode-fnos/`（含尾斜杠）访问；网关是否把 UI 路径代理到上游；`gateway.log` 错误 |
 | 中文文件名 500 | 是否旧网关；当前路径已按段 percent-encode |
 | 设置未恢复 / 两个网址各管各的 | 2.0.1 已知问题（Host 改写导致保存 403）；升级 2.0.2。仍复现时看 gateway.log 的 `cross-origin ui-settings rejected` 记录与 `/__gateway/diagnostics` 的 `settingsSync` 快照；确认修改等待 >1.5s；窗口/标签状态不参与同步；见 SETTINGS-PERSISTENCE.md |
 | 读不到 `/vol1` | 授权目录/重启/diagnostics `authorizedDirectories.readable` |
-| 会话媒体面板报 `session_asset` / 无法加载会话媒体 | OpenCode 2.6.x 会话资产索引默认关闭；升级 2.0.3+（当前 2.2.0 启动配置仍启用 `experimental.session_asset`）；可用 `GET /api/experimental/session/<id>/asset` 验证 200；时间线媒体显示另需 设置 → 实验 → 时间线中的媒体 |
+| 会话媒体面板报 `session_asset` / 无法加载会话媒体 | OpenCode 2.6.x 会话资产索引默认关闭；升级 2.0.3+（当前 2.6.5 启动配置仍启用 `experimental.session_asset`）；可用 `GET /api/experimental/session/<id>/asset` 验证 200；时间线媒体显示另需 设置 → 实验 → 时间线中的媒体 |

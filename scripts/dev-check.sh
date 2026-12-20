@@ -24,6 +24,20 @@ echo '== manifest =='
 grep -q '^appname *= *opencode-fnos$' "$APP/manifest" && echo 'OK   appname' || { echo 'FAIL appname'; FAIL=1; }
 grep -qE '^version *= *[0-9]+\.[0-9]+\.[0-9]+$' "$APP/manifest" && echo 'OK   version' || { echo 'FAIL version'; FAIL=1; }
 grep -q '^platform *= *x86$' "$APP/manifest" && echo 'OK   platform' || { echo 'FAIL platform'; FAIL=1; }
+python3 - "$APP" "$ROOT/docs/upstream-baseline.json" <<'PY' || FAIL=1
+import sys,re,json
+app=sys.argv[1]; base=json.load(open(sys.argv[2]))
+txt=open(app+'/manifest').read()
+def fld(name):
+    m=re.search(r'^'+re.escape(name)+r'\s*=\s*(.+)$',txt,re.M)
+    assert m, f'manifest missing {name}'
+    return m.group(1).strip()
+ver=fld('version'); up=base['upstream']
+assert ver==up, f'app version {ver} must equal upstream {up}'
+assert fld('maintainer_url')=='https://github.com/anomalyco/opencode', 'maintainer_url must point to upstream OpenCode repo'
+assert fld('distributor_url')=='https://github.com/lujih/fnos-opencode', 'distributor_url must point to publisher repo'
+print(f'OK   version matches upstream ({ver}) and developer/publisher links')
+PY
 echo '== i18n =='
 [ -f "$APP/i18n/en-US" ] && echo 'OK   en-US' || { echo 'FAIL en-US'; FAIL=1; }
 [ -f "$APP/i18n/zh-CN" ] && echo 'OK   zh-CN' || { echo 'FAIL zh-CN'; FAIL=1; }
