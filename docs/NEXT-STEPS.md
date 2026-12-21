@@ -1,5 +1,7 @@
 # 当前待办与后续路线（v2.6.5 / OpenCode 2.6.5，x86 + ARM64）
 
+> 详细修复计划（版本策略、批次、验收标准与测试）见 [REMEDIATION-PLAN-2.6.5.md](REMEDIATION-PLAN-2.6.5.md)。
+
 ## 0. 立即（P0）
 
 1. ~~**签名 v2.6.5（x86 + arm）**~~ ✅ 已完成（维护者签发，本地 `sign-build/`，不入 git）：

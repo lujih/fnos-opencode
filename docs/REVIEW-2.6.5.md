@@ -3,6 +3,7 @@
 > 审查日期：2026-12-21 · 审查对象：`/vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode`
 > 代码版本：`main` = tag `v2.6.5` = `e5164c5`（应用版本 2.6.5，上游 OpenCode 2.6.5）
 > 规范基准：飞牛开发者文档全文 `llms-full.txt`（5644 行，附件只读副本）
+> 后续修复计划：[REMEDIATION-PLAN-2.6.5.md](REMEDIATION-PLAN-2.6.5.md)。
 > 结论：**无 P0**；发现 **4 项 P1**、**多项 P2**、若干 P3 加固项。打包骨架、权限模型、统一网关接入和上游一致性总体合规；主要缺口是 ARM 真机验证、许可证文本随包、Release 资产/校验文件与签名门禁。
 
 ---
