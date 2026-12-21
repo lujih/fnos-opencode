@@ -152,6 +152,8 @@
 ./scripts/verify-fpk.sh dist/opencode-fnos-arm-v2.6.5-oc-2.6.5-unsigned.fpk
 ```
 
+**GitHub Actions 自动打包**：`.github/workflows/ci.yml` 在每次 push / PR（或手动 `workflow_dispatch`）自动完成静态检查、下载并校验 x86/arm64 上游二进制、构建 x86 与 arm 两个 FPK；若仓库配置了签名 secrets 且为 push，还会自动签名。产物（signed 或 unsigned）与 `SHA256SUMS.txt` 作为 Actions artifact 保存 30 天，可在 Run 页面下载。推送 `v<version>` tag（如 `v2.6.5`）时，`.github/workflows/release.yml` 会再次构建并把产物上传到 GitHub Release。
+
 **签名**（Root / 持有开发者私钥的维护者）：
 
 ```bash

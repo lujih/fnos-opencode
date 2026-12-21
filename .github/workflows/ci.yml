@@ -1,8 +1,25 @@
 name: ci
 
+# 每次 push / PR 自动：
+# 1) 静态检查（shell、JSON、manifest、i18n 占位符、文档链接、上游基线结构）；
+# 2) 下载并校验 OpenCode 2.6.5 官方二进制（x86 + arm64），构建 x86 / arm 两个 FPK；
+#    若仓库配置了签名 secrets 且不是 PR，则同时签名；
+# 3) 把产物（signed 或 unsigned）+ SHA256SUMS.txt 上传为 Actions artifact，可在 Run 页面下载。
+# 打 tag（v*）时由 release.yml 继续创建 GitHub Release。
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FNPACK_VERSION: "1.3.3"
 
 jobs:
   static-checks:
@@ -18,7 +35,11 @@ jobs:
           python3 - <<'PY'
           import json, re
           d=json.load(open('docs/upstream-baseline.json'))
-          assert d['upstream']=='2.6.5', d.get('upstream')
+          up=d.get('upstream','')
+          assert re.fullmatch(r'\d+\.\d+\.\d+', up), f'bad upstream version: {up!r}'
+          manifest=open('apps/opencode-fnos/manifest',encoding='utf-8').read()
+          ver=re.search(r'^version\s*=\s*(\S+)',manifest,re.M).group(1)
+          assert ver==up, f'manifest version {ver} != upstream {up}'
           assert set(d.get('architectures',{}))=={'x86','arm'}, d.get('architectures',{}).keys()
           for arch in ('x86','arm'):
               a=d['architectures'][arch]
@@ -26,5 +47,95 @@ jobs:
               assert re.fullmatch(r'[0-9a-f]{64}', a['archiveSha256']), f'bad archiveSha256 for {arch}'
               assert re.fullmatch(r'[0-9a-f]{64}', a['binarySha256']), f'bad binarySha256 for {arch}'
           assert d.get('ui',{}).get('mode')=='upstream-bundled'
-          print('baseline ok:', d['upstream'], ', '.join(f"{a}:{d['architectures'][a]['binarySha256'][:12]}" for a in ('x86','arm')), d['ui']['mode'])
+          print('baseline ok:', up, ', '.join(f"{a}:{d['architectures'][a]['binarySha256'][:12]}" for a in ('x86','arm')), d['ui']['mode'])
           PY
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Restore fnpack
+        id: fnpack-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fnpack-bin/fnpack
+          key: fnpack-${{ runner.os }}-amd64-${{ env.FNPACK_VERSION }}
+
+      - name: Download fnpack
+        if: steps.fnpack-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.cache/fnpack-bin
+          curl -fsSL "https://static2.fnnas.com/fnpack/fnpack-${FNPACK_VERSION}-linux-amd64" \
+            -o ~/.cache/fnpack-bin/fnpack
+          chmod +x ~/.cache/fnpack-bin/fnpack
+
+      - name: Expose fnpack
+        run: |
+          chmod +x ~/.cache/fnpack-bin/fnpack
+          sudo ln -sf ~/.cache/fnpack-bin/fnpack /usr/local/bin/fnpack
+          fnpack --help >/dev/null
+
+      # 只缓存与当前 baseline 完全匹配的上游归档；版本变化时 cache miss，避免旧归档。
+      - name: Restore upstream archives
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: upstream-${{ runner.os }}-${{ hashFiles('docs/upstream-baseline.json') }}
+
+      - name: Resolve upstream version from baseline
+        id: upstream
+        run: |
+          V="$(python3 -c 'import json;print(json.load(open("docs/upstream-baseline.json"))["upstream"])')"
+          echo "UPSTREAM_VERSION=$V" >> "$GITHUB_ENV"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch upstream binaries (checksum verified, x86 + arm)
+        run: ./scripts/fetch-upstream.sh "${UPSTREAM_VERSION}" all
+
+      - name: Build unsigned FPKs (x86 + arm)
+        run: ./scripts/build-fpk.sh --arch all
+
+      - name: Sign FPKs when signing secrets are configured
+        id: sign
+        if: github.event_name == 'push'
+        env:
+          FNPACK_DEVELOPER_KEY: ${{ secrets.FNPACK_DEVELOPER_KEY }}
+          FNPACK_DEVELOPER_CERT: ${{ secrets.FNPACK_DEVELOPER_CERT }}
+        run: |
+          set -euo pipefail
+          if [ -n "${FNPACK_DEVELOPER_KEY:-}" ] && [ -n "${FNPACK_DEVELOPER_CERT:-}" ]; then
+            printf '%s' "$FNPACK_DEVELOPER_KEY" > "$RUNNER_TEMP/developer.key"
+            printf '%s' "$FNPACK_DEVELOPER_CERT" > "$RUNNER_TEMP/developer.crt"
+            chmod 600 "$RUNNER_TEMP/developer.key"
+            bash sign-build/sign.sh "$RUNNER_TEMP/developer.key" all "$RUNNER_TEMP/developer.crt"
+            rm -f "$RUNNER_TEMP/developer.key" "$RUNNER_TEMP/developer.crt"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No signing secrets configured; CI artifacts will be unsigned."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Collect artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          if [ "${{ steps.sign.outputs.signed }}" = "true" ]; then
+            cp sign-build/opencode-fnos-*-signed.fpk artifacts/
+          else
+            cp dist/opencode-fnos-*-unsigned.fpk artifacts/
+          fi
+          ( cd artifacts && sha256sum *.fpk > SHA256SUMS.txt && cat SHA256SUMS.txt )
+
+      - name: Upload FPK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: opencode-fnos-${{ steps.upstream.outputs.version }}-${{ github.sha }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 30
