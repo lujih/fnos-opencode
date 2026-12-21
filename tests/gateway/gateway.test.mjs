@@ -85,7 +85,7 @@ before(async () => {
     seen.push({ url: req.url, headers: req.headers })
     if (req.url.startsWith("/api/info")) {
       res.writeHead(200, { "content-type": "application/json" })
-      res.end('{"version":"2.6.5"}')
+      res.end('{"version":"2.6.6"}')
       return
     }
     if (req.url === "/" && String(req.headers.accept || "").includes("text/html")) {
@@ -118,7 +118,7 @@ before(async () => {
       TRIM_PKGTMP: path.join(tmp, "tmp"),
       TRIM_APPDEST: path.join(tmp, "appdest"),
       GATEWAY_VERSION: "test",
-      OPENCODE_UPSTREAM_VERSION: "2.6.5",
+      OPENCODE_UPSTREAM_VERSION: "2.6.6",
     },
     stdio: ["ignore", "pipe", "pipe"],
   })

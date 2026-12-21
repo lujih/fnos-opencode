@@ -34,7 +34,7 @@ fnOS 统一网关适配层（单文件零依赖 ESM）。源文件：`gateway-pr
 | `OPENCODE_PASSWORD_FILE` | 是 | 0600 密码文件 |
 | `OPENCODE_BIN` | 是 | `opencode` 二进制（2.6.1+） |
 | `TRIM_PKGVAR` / `TRIM_PKGTMP` | 是 | 日志/workspace/设置快照/tmp |
-| `GATEWAY_OPENCODE_CONFIG` | 否 | 覆盖 `OPENCODE_CONFIG_CONTENT`（默认 `{"update":"disable","experimental":{"session_asset":true}}`；2.0.3 起启用会话资产实验开关；2.6.5 仍默认关闭） |
+| `GATEWAY_OPENCODE_CONFIG` | 否 | 覆盖 `OPENCODE_CONFIG_CONTENT`（默认 `{"update":"disable","experimental":{"session_asset":true}}`；2.0.3 起启用会话资产实验开关；上游 2.6.x 默认关闭） |
 | `GATEWAY_AUTHORIZED_PATHS` | 否 | `:` 分隔的授权目录（用于诊断与 `PROJECT-PATHS.md`） |
 | `GATEWAY_DEV_BYPASS_ADMIN` | 否 | `1` 仅本地调试时跳过管理员校验 |
 | `GATEWAY_SSE_KEEPALIVE_MS` / `GATEWAY_MAX_RESTARTS` | 否 | 调参 |
@@ -56,11 +56,12 @@ curl -sI -H 'X-Trim-Isadmin: true' http://127.0.0.1:8096/app/opencode-fnos | gre
 
 > ⚠️ 切勿在未显式设置 `GATEWAY_SOCKET` 的情况下从带 fnOS/DSH 环境变量的 shell 启动测试网关：可能占用其他应用的 `app.sock`。
 
-## 已验证（OpenCode 2.6.5 / FPK 2.6.5-1，2026-12-21）
+## 已验证（OpenCode 2.6.6 / FPK 2.6.6，2026-12-21）
 
 - 经网关反代加载 Rune UI：`/app/opencode-fnos/` HTML 注入脚本、`boot.js`/`app_bg.wasm`/`snippets`/`sw.js` 正常，无控制台/CSP/资源错误；`app.js`/Wasm 正常启动；
-- 设置同步：`127.0.0.1` 写入 `opencode.global.dat:theme=dark` → 换 `localhost` 自动恢复且 `data-scheme=dark`；清空 localStorage 重载恢复；`settings.v3`（2.5.1 裸键）被上游迁移到 `opencode.global.dat:settings.v3` 并被同步；
-- 同源凭据（2.6.3+ 原生，2.1.0+）：模拟 fnOS 网关（Cookie 门控 + Host 去端口）+ Chromium 1255：2.6.5 下 447 个请求全部 `cookie=true`、0 失败；页面/API/WS 正常，无凭据 shim；
-- 2.6.5-1 加固：写请求/WS 同源校验、Referer 修复、重复头拒绝、NAS Cookie/伪造转发头剥离、并发 restart 互斥、设置并发写、日志轮转；13 项集成测试见 `tests/gateway/`；
-- 设置同源保存（2.0.2，2.6.5 回归）：模拟 fnOS 网关 + Chromium 160 + 双 origin：2.6.5 A 改设置 → PUT 200、`ui settings saved`（3 键/2324 B），B 打开 `applied=true`，`settings.v3`/`rune.settings` 完全一致（2164 字符）；伪造跨站 Origin 403；同站异源 403；旧 `dirty=true, dirtyAt=0` 被较新 NAS 快照覆盖；
+- 2.6.6 回归：隔离网关 + Chromium 1255 CDP 双 origin：A（`127.0.0.1`）79 个请求、B（`localhost`）72 个请求，无 4xx/5xx、0 console 错误；Service Worker 安装并 `activated`；B 打开 `applied=true`，自定义同步键与 `settings.v3` 均从 NAS 快照恢复；
+- 2.6.6 隔离网关 API：`/api/info` 返回 `version=2.6.6`；会话资产接口 200；设置快照 0600；伪造跨站 Origin 403；
+- 设置同步（历史回归，2.0.2/2.6.5）：`127.0.0.1` 写入设置 → 换 `localhost` 自动恢复；清空 localStorage 重载恢复；`settings.v3`（2.5.1 裸键）被上游迁移到 `opencode.global.dat:settings.v3` 并被同步；模拟 fnOS 网关 + Chromium 160 时 B `applied=true`，两开关一致；
+- 同源凭据（2.6.3+ 原生，2.1.0+）：模拟 fnOS 网关（Cookie 门控 + Host 去端口）+ Chromium 1255：2.6.5 历史验证 447 个请求全部 `cookie=true`、0 失败；页面/API/WS 正常，无凭据 shim；
+- 2.6.5-1 加固（2.6.6 保留）：写请求/WS 同源校验、Referer 修复、重复头拒绝、NAS Cookie/伪造转发头剥离、并发 restart 互斥、设置并发写、日志轮转；13 项集成测试见 `tests/gateway/`；
 - 管理员/跨站校验、健康检查、中文文件名、回环监听等见 `docs/VALIDATION.md`。

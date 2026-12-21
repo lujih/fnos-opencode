@@ -11,7 +11,7 @@ flowchart LR
   subgraph APP["opencode-fnos 应用（run-as: package；x86 或 arm64）"]
     GW["gateway-proxy.mjs<br/>Node 24 · app.sock<br/>UI/API 反代 + 设置同步/CSRF"]
     SNAP[("UI 设置快照<br/>PKGVAR/settings/ui-uid.json")]
-    OC["opencode serve 2.6.5<br/>Bun 单文件（x86/arm64）· 127.0.0.1:PORT"]
+    OC["opencode serve 2.6.6<br/>Bun 单文件（x86/arm64）· 127.0.0.1:PORT"]
     UI["内置 Rune Web UI<br/>boot.js · app_bg.wasm · snippets · sw.js"]
     DB[("SQLite / XDG<br/>TRIM_PKGVAR")]
     WS["私有 workspace<br/>TRIM_PKGVAR/workspace"]

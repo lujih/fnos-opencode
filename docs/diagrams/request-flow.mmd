@@ -3,7 +3,7 @@ sequenceDiagram
   participant U as 浏览器（fnOS 桌面）
   participant N as fnOS 统一网关
   participant G as gateway-proxy.mjs
-  participant O as opencode serve 2.6.5
+  participant O as opencode serve 2.6.6
 
   U->>N: GET /app/opencode-fnos/...
   N->>N: 校验 NAS 会话，注入 X-Trim-*

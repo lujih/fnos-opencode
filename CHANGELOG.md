@@ -1,7 +1,21 @@
 # 更新日志（Changelog）
 
-本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.6.5**（应用版本号与上游同步）。
+本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.6.6**（应用版本号与上游同步）。
 完整技术细节见 `docs/` 与 git 历史；历史逐版本验证记录已合并到 [docs/VALIDATION.md](docs/VALIDATION.md)。
+
+## [2.6.6] - 2026-12-21
+
+### Changed — 上游同步
+- 同步 **OpenCode 2.6.6**：x86 归档 `66c93950…` / 二进制 `5328c434…`；arm64 归档 `503b9673…` / 二进制 `d5eb9afd…`（归档大小与 SHA256 与官方 v2.6.6 GitHub 资产 digest 一致）。
+- **纯上游同步**：应用/FPK 版本为 `2.6.6`（不带 `-N` 后缀）；适配层无功能改动，2.6.5-1 的网关/生命周期加固全部保留。
+- 2.6.6 上游变化：Web/远程服务器的实验性 GUI 插件、侧栏 Pinned/Projects 分组与表头、媒体面板无限滚动，以及启动/滚动/流式渲染性能和 WebGPU 双源混合、ARM64 JSON 解码等修复。
+- 浏览器最低要求沿用 2.6.4 起标准（Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI）；保留上游原生同源凭据、`experimental.session_asset` 启动配置与设置跨地址同步。
+
+### Verification
+- `fetch-upstream.sh 2.6.6 all`、`verify-upstream-integrity.sh`（x86/arm）、`dev-check.sh`、`build-fpk.sh --arch all`、`verify-fpk.sh`（两包）通过；13 项网关集成测试通过。
+- x86/arm unsigned 包：x86 **132,616,938 B**（SHA256 `547cc451…`）、arm **131,783,677 B**（SHA256 `01106ae2…`）。
+- Chromium 1255 + CDP 双 origin：A 79 个请求 / B 72 个请求，无 4xx/5xx、0 console 错误；Service Worker `activated`；B 设置同步 `applied=true`，自定义键与 `settings.v3` 均恢复。
+- ARM64 仍仅交叉校验（哈希/ELF/FPK），无 ARM 真机；2.6.6 签名、真机复验与商店提交待完成。
 
 ## [2.6.5-1] - 2026-12-21
 
@@ -115,6 +129,7 @@
 ### Changed
 - 文档/审核材料更新为 2.0.1；未修改上游 OpenCode 源码/二进制/内置 UI。
 
+[2.6.6]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.6
 [2.6.5-1]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.5-1
 [2.6.5]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.5
 [2.2.0]: https://github.com/lujih/fnos-opencode/releases/tag/v2.2.0

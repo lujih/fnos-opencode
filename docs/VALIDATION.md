@@ -1,35 +1,35 @@
-# 验证记录（v2.6.5-1 / OpenCode 2.6.5，2026-12-21）
+# 验证记录（v2.6.6 / OpenCode 2.6.6，2026-12-21）
 
-> 环境：fnOS 1.2.1202 x86（构建/测试）；Node 24；OpenCode 官方 2.6.5 二进制（x86 + arm64）；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。§3–§10 为 2.0.x/OpenCode 2.6.1 阶段的历史记录；§11 为 2.1.0/2.6.3；§12 为 2.2.0/2.6.5 过渡构建；§13 为 2.6.5；当前版本（v2.6.5-1 / OpenCode 2.6.5）见 §14，§1–§2 为当前基线与门禁。
-> 浏览器：Chromium 1259（Chrome for Testing 160），headless；经网关 `/app/opencode-fnos/` 访问。注：2.6.4+ 上游已改用标准 async WebAssembly、不再要求 JSPI；当前文档中 2.6.1 历史的 JSPI 说明仅用于当时验证。
+> 环境：fnOS 1.2.1202 x86（构建/测试）；Node 24；OpenCode 官方 2.6.6 二进制（x86 + arm64）；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。§3–§10 为 2.0.x/OpenCode 2.6.1 阶段的历史记录；§11 为 2.1.0/2.6.3；§12 为 2.2.0/2.6.5 过渡构建；§13 为 2.6.5；§14 为 2.6.5-1；当前版本（v2.6.6 / OpenCode 2.6.6）见 §15，§1–§2 为当前基线与门禁。
+> 浏览器：Chromium 1255（Chrome for Testing 159），headless；经网关 `/app/opencode-fnos/` 访问。注：2.6.4+ 上游已改用标准 async WebAssembly、不再要求 JSPI；当前文档中 2.6.1 历史的 JSPI 说明仅用于当时验证。
 
-## 1. 上游基线与官方校验（2.6.5，x86 + arm64）
-
-| 项 | 结果 |
-| --- | --- |
-| 官方 Release | `v2.6.5`（2026-12-19T21:22:27Z）；资产含 `opencode-linux-x64.tar.gz`、`opencode-linux-arm64.tar.gz`、`SHA256SUMS` |
-| x86 归档 | 129,894,868 B；SHA256 `cf5c94301005eb2691aa526a1fb5f2295ad87cea960b8c10af1efa3e0857c668`（`.cache` 归档与官方 `SHA256SUMS` 一致） |
-| x86 二进制 | 271,182,000 B；SHA256 `e28957f7e74e5e4776cfad70361363d436e0b5bbe744f4dc73d8e046604b6662`；`--version` = `opencode v2.6.5` |
-| arm64 归档 | 127,727,622 B；SHA256 `4e0eff937a94ea45a354ad91b8de361893e339b6dd8ee75551f2f4ced71bcb00`（`.cache` 归档与官方 `SHA256SUMS` 一致） |
-| arm64 二进制 | 264,686,584 B；SHA256 `c8781f96a411b32462ec1593b0e380d8a163d05fb4a4bb88d35f74a44966fa46`；ELF 64-bit LSB executable, ARM aarch64；x86 主机未执行（哈希 + ELF AArch64 校验） |
-| 缓存来源 | `.cache/opencode-linux-x64.tar.gz`、`.cache/opencode-linux-arm64.tar.gz`；`fetch-upstream.sh 2.6.5 all` 校验并写入 `app/server/opencode`、`opencode-arm` |
-| 上游行为变化 | 2.6.4：Web UI 改用 standard async WebAssembly（Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI）；同源反向代理/SSO 会话过期修复；Web 粘贴无需 clipboard-read；2.6.5：快捷键/侧栏/全宽预览等；2.6.3 的原生同源凭据、Rune 崩溃修复保留 |
-
-> 2.6.1/2.6.3 历史基线见 §11（及 §8–§10）；当前以 2.6.5 为准。
-
-## 2. 构建/打包门禁（v2.6.5-1）
+## 1. 上游基线与官方校验（2.6.6，x86 + arm64）
 
 | 项 | 结果 |
 | --- | --- |
-| `scripts/dev-check.sh` | shell 语法、JSON、manifest、i18n 占位符、文档链接全部 OK；并校验 `version` = 上游 2.6.5、开发者/发布者链接 |
-| `scripts/verify-upstream-integrity.sh` | x86（`e28957f7…`，v2.6.5 执行校验）与 arm（`c8781f96…`，ELF AArch64 交叉校验）通过 |
-| `scripts/fetch-upstream.sh 2.6.5 all` | 使用 `.cache` 官方归档；归档+二进制 SHA256 校验通过；写入 `BASELINE=2.6.5` |
+| 官方 Release | `v2.6.6`（2026-12-20T07:28:46Z）；资产含 `opencode-linux-x64.tar.gz`、`opencode-linux-arm64.tar.gz`、`SHA256SUMS` |
+| x86 归档 | 130,344,867 B；SHA256 `66c939505a2f03124afbe472501be419ab12c41458563ae09932c8bc6aa5072e`（与官方 GitHub 资产 digest 一致） |
+| x86 二进制 | 271,636,656 B；SHA256 `5328c4344c275168580a3c44657079ecfa4edd5d63602cf98acd3aec76463134`；`--version` = `opencode v2.6.6` |
+| arm64 归档 | 128,178,443 B；SHA256 `503b9673ef2d38ff0ac9253388b9eb51a239d7d11af2fc8388d9872e0a67bba2`（与官方 GitHub 资产 digest 一致） |
+| arm64 二进制 | 265,145,336 B；SHA256 `d5eb9afd279ce040003a899e31dbd872a8cd8c48af4310d259f771623f461712`；ELF 64-bit LSB executable, ARM aarch64；x86 主机未执行（哈希 + ELF AArch64 校验） |
+| 缓存来源 | `.cache/opencode-linux-x64.tar.gz`、`.cache/opencode-linux-arm64.tar.gz`；`fetch-upstream.sh 2.6.6 all` 校验并写入 `app/server/opencode`、`opencode-arm` |
+| 上游行为变化 | 2.6.6：Web/远程服务器 GUI 插件、侧栏分组/表头、媒体面板无限滚动、渲染/流式/启动性能优化、WebGPU 双源混合、ARM64 JSON 解码加速等；2.6.4 起的标准 async WebAssembly（Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI）与同源反代会话过期修复继续保留；2.6.3 的原生同源凭据、Rune 崩溃修复保留 |
+
+> 2.6.1/2.6.3/2.6.5 历史基线见 §11–§14；当前以 2.6.6 为准。
+
+## 2. 构建/打包门禁（v2.6.6）
+
+| 项 | 结果 |
+| --- | --- |
+| `scripts/dev-check.sh` | shell 语法、JSON、manifest、i18n 占位符、文档链接全部 OK；并校验 `version` = 上游 2.6.6、开发者/发布者链接 |
+| `scripts/verify-upstream-integrity.sh` | x86（`5328c434…`，v2.6.6 执行校验）与 arm（`d5eb9afd…`，ELF AArch64 交叉校验）通过 |
+| `scripts/fetch-upstream.sh 2.6.6 all` | 使用 `.cache` 官方归档；归档+二进制 SHA256 校验通过；写入 `BASELINE=2.6.6` |
 | `scripts/stage-app.sh` | x86/arm staging 成功：manifest `platform=x86`/`arm`；`UPSTREAM-INFO.json` 含 arch/platform/归档哈希/二进制哈希/fpkVersion |
 | `scripts/build-fpk.sh --arch all` | 成功；两包均无 `server/ui`、无 UI 构建步骤 |
 | `scripts/verify-fpk.sh`（两个 unsigned 包） | 成员/体积/`platform`/无 `server/ui`/对应架构二进制哈希/`UPSTREAM-INFO.json`/网关特性全部通过 |
-| x86 unsigned | `dist/opencode-fnos-x86-v2.6.5-1-oc-2.6.5-unsigned.fpk`，**132,179,100 B**，SHA256 `053c02cacb15d84563d298e089ba5c3113425b6ab6498b1058d2208a3f98f380` |
-| arm unsigned | `dist/opencode-fnos-arm-v2.6.5-1-oc-2.6.5-unsigned.fpk`，**131,337,282 B**，SHA256 `6a4b6397a1e5ce1c500810dd038c03ad13ef33cd0e4a46d6f0ddd5fe7e3052b4` |
-| 签名包 | 上一版 2.6.5 signed 已由维护者签发（x86 `695c7421…`、arm `9e3b8fd3…`）；2.6.5-1 尚未签名，本次 Release 按决定只提供 unsigned 测试包 |
+| x86 unsigned | `dist/opencode-fnos-x86-v2.6.6-oc-2.6.6-unsigned.fpk`，**132,616,938 B**，SHA256 `547cc451e7b6f23f2ab9b1417492a1eb2d02aa8fd7104a2d492f2a87d7df01a2` |
+| arm unsigned | `dist/opencode-fnos-arm-v2.6.6-oc-2.6.6-unsigned.fpk`，**131,783,677 B**，SHA256 `01106ae2a8d8b772d01dc4ff72c7e19497caac6c180b89791f635805c70f8270` |
+| 签名包 | 上一版 2.6.5 signed 已由维护者签发（x86 `695c7421…`、arm `9e3b8fd3…`）；2.6.6 尚未签名，待维护者用真实私钥签发 |
 
 ## 3. 网关反代 2.6.1 内置 UI（Chromium 160 / headless）
 
@@ -264,7 +264,7 @@
 
 2.6.5 完成应用版本号与上游同步、开发者/发布者链接更新与重建；构建、元数据与既有功能验证通过；等待维护者签名与真机复验。仅适配层修复而上游版本未变时，需另议三段式版本号方案（当前无法复用 2.6.5）。
 
-## 14. v2.6.5-1：适配层安全/生命周期修复与重建（2026-12-21，当前）
+## 14. v2.6.5-1：适配层安全/生命周期修复与重建（2026-12-21，上一版）
 
 ### 14.1 范围
 
@@ -299,3 +299,33 @@
 - **2.6.5-1 签名**：尚未用真实私钥签发；Release 只提供 unsigned 测试包。
 - **多浏览器**：只在 Chromium 1255 上验证；Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+ 的最低版本来自上游说明，未逐一实测。
 - **签名密码学校验**：fnpack 无 verify 子命令，仅校验包内 `META-INF` 结构与证书一致性。
+
+## 15. v2.6.6：同步 OpenCode 2.6.6（2026-12-21，当前）
+
+### 15.1 范围
+
+纯上游同步（OpenCode 2.6.5 → 2.6.6）：应用/FPK 版本为 `2.6.6`；适配层无功能改动，2.6.5-1 的网关与生命周期加固全部保留。
+
+### 15.2 上游基线
+
+见 §1。两份归档的大小与 SHA256 与官方 GitHub v2.6.6 资产 digest 一致；x86 二进制 `--version` = `opencode v2.6.6`；arm64 为 ELF AArch64（x86 主机未执行）。
+
+### 15.3 验证
+
+| 项 | 结果 |
+| --- | --- |
+| 网关集成测试 | `node --test tests/gateway/*.test.mjs`：**13/13 通过** |
+| 隔离网关 + 2.6.6 x86 | `/api/info` 返回 `version=2.6.6`；会话资产接口经网关 **200**；设置 PUT 200 且 `PKGVAR/settings/ui-1000.json` 权限 **0600**；伪造跨站 Origin **403**；`/__gateway/diagnostics` 正常 |
+| Chromium 1255 + CDP 双 origin | A（`127.0.0.1`）79 个请求、B（`localhost`）72 个请求；无 4xx/5xx、**0 console 错误**；B 仅 1 个主动中止的 `fetch`（`ERR_ABORTED`）；Service Worker 安装并 `activated`；B 打开时 `applied=true`，自定义同步键与 `settings.v3` 均从 NAS 快照恢复 |
+| x86 unsigned | `dist/opencode-fnos-x86-v2.6.6-oc-2.6.6-unsigned.fpk`，**132,616,938 B**，SHA256 `547cc451e7b6f23f2ab9b1417492a1eb2d02aa8fd7104a2d492f2a87d7df01a2`；`verify-fpk` 通过 |
+| arm unsigned | `dist/opencode-fnos-arm-v2.6.6-oc-2.6.6-unsigned.fpk`，**131,783,677 B**，SHA256 `01106ae2a8d8b772d01dc4ff72c7e19497caac6c180b89791f635805c70f8270`；`verify-fpk` 通过 |
+| 上游一致性 | 两个架构二进制 SHA256 与 2.6.6 基线一致；`verify-upstream-integrity` x86/arm 通过 |
+
+> UI 测试网关使用 `GATEWAY_DEV_BYPASS_ADMIN=1`：CDP 的 `Network.setExtraHTTPHeaders` 不作用于 Service Worker 脚本请求，而真实 fnOS 前置网关会为所有请求注入 `X-Trim-*` 身份头。浏览器仍以 `127.0.0.1` / `localhost` 双 origin 访问同一网关。
+
+### 15.4 未完成 / 限制
+
+- **ARM 真机**：无 ARM 设备，arm 包只做哈希、ELF AArch64、FPK 校验；不得据此提交 ARM 商店包。
+- **真机 x86 2.6.6**：尚未安装复验（当前真机为 2.6.5）。
+- **2.6.6 签名与发布**：尚未用真实私钥签发，GitHub Release 尚未发布 `v2.6.6`。
+- **多浏览器**：只在 Chromium 1255 上验证；Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+ 的最低版本来自上游说明，未逐一实测。

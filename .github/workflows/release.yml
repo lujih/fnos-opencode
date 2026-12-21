@@ -1,7 +1,7 @@
 name: release
 
 # 推送 v* tag（或手动指定 tag）后：
-# 1) 下载并校验上游 OpenCode 2.6.5 二进制（x86 与 arm64；Web UI 内置于二进制，由 opencode serve 提供）；
+# 1) 下载并校验上游 OpenCode 2.6.6 二进制（x86 与 arm64；Web UI 内置于二进制，由 opencode serve 提供）；
 # 2) 分别构建 x86 / arm 的 unsigned FPK；若配置了 FNPACK_DEVELOPER_KEY / FNPACK_DEVELOPER_CERT secrets，则全部签名；
 # 3) 将产物（signed 或 unsigned）+ SHA256SUMS.txt 上传到 GitHub Release。
 #
@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to build and publish (e.g. v2.6.5)"
+        description: "Existing tag to build and publish (e.g. v2.6.6)"
         required: true
         type: string
 
