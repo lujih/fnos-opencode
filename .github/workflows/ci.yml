@@ -47,7 +47,7 @@ jobs:
           assert re.fullmatch(r'\d+\.\d+\.\d+', up), f'bad upstream version: {up!r}'
           manifest=open('apps/opencode-fnos/manifest',encoding='utf-8').read()
           ver=re.search(r'^version\s*=\s*(\S+)',manifest,re.M).group(1)
-          assert ver==up, f'manifest version {ver} != upstream {up}'
+          assert ver.split('-',1)[0]==up, f'manifest version {ver} is not based on upstream {up}'
           assert set(d.get('architectures',{}))=={'x86','arm'}, d.get('architectures',{}).keys()
           for arch in ('x86','arm'):
               a=d['architectures'][arch]
