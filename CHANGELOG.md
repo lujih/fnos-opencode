@@ -10,6 +10,7 @@
 - **开发者 / 发布者链接更新**：`maintainer = anomalyco/opencode`、`maintainer_url = https://github.com/anomalyco/opencode`；`distributor = lujih/fnos-opencode`、`distributor_url = https://github.com/lujih/fnos-opencode`；README/上架材料/NOTICE 同步说明。
 - 这是继 2.2.0（同一 OpenCode 2.6.5 的过渡构建）之后的正式包：版本号改为与上游同步；重建 x86 / arm 两个 unsigned 包（包含 NOTICE 元数据），2.2.0 由本版本替代。
 - **GitHub Actions 自动打包**：`ci.yml` 在每次 push/PR 自动构建 x86 与 arm 的 FPK（配置签名 secrets 且为 push 时签名），上传 artifact；`release.yml` 在 tag 推送时发布 Release，并校验 tag `v<version>` 与上游版本一致。
+- 修复 `fetch-upstream.sh`：baseline 的 `release` 是页面地址（`/releases/tag/vX.Y.Z`），下载资产须使用 `/releases/download/vX.Y.Z/<asset>`；此前依赖本地 `.cache` 未暴露，CI 首次干净下载失败。
 
 ### Verification
 - `dev-check.sh` 输出 `OK version matches upstream (2.6.5)` 与开发者/发布者链接校验；`verify-fpk.sh` 校验 manifest version=upstream 及开发者/发布者链接；`fetch-upstream`/`stage-app`/`build-fpk --arch all`/`verify-upstream-integrity` 通过。

@@ -21,6 +21,12 @@ d=json.load(open(sys.argv[1])); print(d["upstream"], d["release"])
 PY
 )
 [ "$VER" = "$BASE_VER" ] || { echo "FAIL: version $VER != baseline upstream $BASE_VER (update docs/upstream-baseline.json first)" >&2; exit 1; }
+# baseline 的 release 是页面地址（.../releases/tag/vX.Y.Z）；资产下载必须是
+# .../releases/download/vX.Y.Z/<asset>，不能直接在页面 URL 后拼 /download。
+REPO_URL="${RELEASE%%/releases/*}"
+TAG="${RELEASE##*/}"
+[ -n "$REPO_URL" ] && [ -n "$TAG" ] || { echo "FAIL: cannot derive download URL from baseline release '$RELEASE'" >&2; exit 1; }
+
 TMP="$(mktemp -d)"
 cleanup(){ rm -rf "$TMP"; }
 trap cleanup EXIT
@@ -39,7 +45,7 @@ PY
   else
     mkdir -p "$ROOT/.cache"
     echo "[fetch] $ARCH: downloading $ASSET"
-    curl -fSL --retry 3 --retry-delay 2 -o "$ARCHIVE" "$RELEASE/download/$ASSET"
+    curl -fSL --retry 3 --retry-delay 2 -o "$ARCHIVE" "$REPO_URL/releases/download/$TAG/$ASSET"
   fi
   ACTUAL_ARCHIVE_SHA="$(sha256sum "$ARCHIVE" | awk '{print $1}')"
   [ "$ACTUAL_ARCHIVE_SHA" = "$ARCHIVE_SHA" ] || { echo "FAIL: $ASSET archive sha256 mismatch: expected $ARCHIVE_SHA, got $ACTUAL_ARCHIVE_SHA" >&2; exit 1; }
