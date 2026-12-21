@@ -43,11 +43,19 @@ jobs:
           UPSTREAM_VERSION="$(python3 -c 'import json;print(json.load(open("docs/upstream-baseline.json"))["upstream"])')"
           echo "UPSTREAM_VERSION=$UPSTREAM_VERSION" >> "$GITHUB_ENV"
           echo "release tag: $TAG, upstream: $UPSTREAM_VERSION"
-          [ "$TAG" = "v$UPSTREAM_VERSION" ] || { echo "FAIL: tag $TAG must be v$UPSTREAM_VERSION (app version = upstream version)"; exit 1; }
+          case "$TAG" in
+            "v$UPSTREAM_VERSION"|"v$UPSTREAM_VERSION"-*) ;;
+            *) echo "FAIL: tag $TAG must be v$UPSTREAM_VERSION or v$UPSTREAM_VERSION-<build>"; exit 1 ;;
+          esac
 
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+
+      - name: Gateway syntax and integration tests
+        run: |
+          node --check packages/opencode-gateway/gateway-proxy.mjs
+          node --test tests/gateway/*.test.mjs
 
       - name: Restore fnpack
         id: fnpack-cache
@@ -131,4 +139,11 @@ jobs:
             gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag
           fi
           gh release upload "$TAG" "${FILES[@]}" SHA256SUMS.txt --clobber
+          if [ "$SIGNED" != "true" ]; then
+            BODY="$(gh release view "$TAG" --json body -q .body)"
+            if ! grep -q 'unsigned-warning' <<<"$BODY"; then
+              { printf '%s\n\n' "$BODY"; printf '> ⚠️ <!-- unsigned-warning --> 本 Release 仅包含 **unsigned** 测试包（未配置签名 secrets），不能提交到 fnOS 应用中心；可安装的签名包需由维护者本地签发。\n'; } > "$RUNNER_TEMP/release-notes.md"
+              gh release edit "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md"
+            fi
+          fi
           gh release view "$TAG" --json url,assets --jq '{url, assets: [.assets[].name]}'

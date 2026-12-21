@@ -4,6 +4,7 @@ Fncode for OpenCode — third-party notices
 - Package publisher: lujih/fnos-opencode — https://github.com/lujih/fnos-opencode
 
 - OpenCode (https://github.com/anomalyco/opencode): MIT License. Copyright (c) Anomaly and OpenCode contributors.
+  Full MIT text is bundled at licenses/OpenCode-MIT.txt.
   This package is an unofficial community build, not affiliated with or endorsed by Anomaly.
 - Bun runtime (bundled inside the OpenCode single-file binary): MIT License, Copyright (c) Oven.
 - ripgrep: MIT/Unlicense (bundled).
@@ -12,4 +13,5 @@ Fncode for OpenCode — third-party notices
 - models.dev model data (bundled snapshot): see upstream project for terms.
 - @tnnevol/fnos-gateway (gateway proxy skeleton, Apache-2.0), Copyright (c) fnOS DSH contributors;
   modified for this project (static hosting + API reverse proxy). See https://github.com/FNOSP/fnos-dsh.
+  Full Apache-2.0 text is bundled at licenses/Apache-2.0.txt.
 - Full dependency licenses are those of the upstream projects; retain this NOTICE with any redistribution.

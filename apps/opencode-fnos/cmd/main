@@ -49,6 +49,30 @@ check_process() {
 
 read_pid() { head -n1 "$1" 2>/dev/null | tr -d '[:space:]'; }
 
+# 是否本应用的网关进程（防止 PID 复用时误判/误杀）
+is_our_gateway() {
+  local pid="${1:-}" cmd
+  [ -n "$pid" ] || return 1
+  [ -r "/proc/${pid}/cmdline" ] || return 1
+  cmd=$(tr '\0' ' ' < "/proc/${pid}/cmdline" 2>/dev/null) || return 1
+  case "$cmd" in
+    *"gateway-proxy.mjs"*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# 已存在的 socket 是否仍有进程在监听（用于避免第二个实例抢走 socket）
+socket_alive() {
+  [ -S "$SOCK" ] || return 1
+  SOCK_PATH="$SOCK" "${NODE_BIN}/node" -e '
+    const net = require("net");
+    const s = net.connect(process.env.SOCK_PATH);
+    const t = setTimeout(() => { s.destroy(); process.exit(1); }, 500);
+    s.on("connect", () => { clearTimeout(t); s.end(); process.exit(0); });
+    s.on("error", () => { clearTimeout(t); process.exit(1); });
+  ' 2>/dev/null
+}
+
 # 是否本应用的 opencode 子进程（防止误杀其他应用）
 is_our_upstream() {
   local pid="$1" cmd
@@ -87,7 +111,9 @@ cleanup_stale_upstream() {
 # 端口被占用时自动挑选下一个空闲端口，并持久化
 pick_free_port() {
   local base="$1" p try
+  [ "$base" -ge 1 ] 2>/dev/null && [ "$base" -le 65535 ] 2>/dev/null || return 1
   for p in $(seq "$base" $((base + 100))); do
+    [ "$p" -le 65535 ] || break
     if ! (exec 3<>"/dev/tcp/127.0.0.1/${p}") 2>/dev/null; then
       echo "$p"; return 0
     fi
@@ -102,34 +128,46 @@ persist_port() {
   chmod 600 "${TRIM_PKGETC}/settings.env" 2>/dev/null || true
 }
 
-command -v curl >/dev/null 2>&1 || fail "缺少 curl 命令，无法进行服务就绪检查。"
-# node 运行时（网关适配层需要）
-if [ -x "${NODE_BIN}/node" ]; then
-  export PATH="${RUNTIME_PATHS:+$RUNTIME_PATHS:}${NODE_BIN}:${PATH}"
-else
-  fail "缺少 Node.js 运行时（nodejs_v24），请在应用中心安装/启用 Node.js 24 后重试。"
-fi
-NODE_MAJOR="$("${NODE_BIN}/node" -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)"
-[ "${NODE_MAJOR}" -ge 24 ] 2>/dev/null || fail "Node.js 版本过低（需要 >=24，当前 ${NODE_MAJOR}）。"
-log_msg "runtime: node $(node --version 2>/dev/null || echo unknown), git $(git --version 2>/dev/null || echo none), python3 $(python3 --version 2>/dev/null || echo none)"
-
-# 数据目录映射（持久数据放 PKGVAR，临时放 PKGTMP）
-export HOME="${TRIM_PKGHOME}"
-export XDG_CONFIG_HOME="${TRIM_PKGVAR}/config"
-export XDG_DATA_HOME="${TRIM_PKGVAR}/data"
-export XDG_STATE_HOME="${TRIM_PKGVAR}/state"
-export XDG_CACHE_HOME="${TRIM_PKGVAR}/cache"
-export TMPDIR="${TRIM_PKGTMP}"
-export OPENCODE_DISABLE_AUTOUPDATE=1
-mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME" "$TMPDIR" 2>/dev/null || true
-
-[ -r "$PASS_FILE" ] || fail "缺少服务密码文件（$PASS_FILE），请重新安装或在应用设置中初始化。"
+export PATH="${RUNTIME_PATHS:+$RUNTIME_PATHS:}${NODE_BIN}:${PATH}"
 
 start_app() {
+  command -v curl >/dev/null 2>&1 || fail "缺少 curl 命令，无法进行服务就绪检查。"
+  [ -x "${NODE_BIN}/node" ] || fail "缺少 Node.js 运行时（nodejs_v24），请在应用中心安装/启用 Node.js 24 后重试。"
+  local node_major
+  node_major="$("${NODE_BIN}/node" -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)"
+  [ "${node_major}" -ge 24 ] 2>/dev/null || fail "Node.js 版本过低（需要 >=24，当前 ${node_major}）。"
+  [ -r "$PASS_FILE" ] || fail "缺少服务密码文件（$PASS_FILE），请重新安装或在应用设置中初始化。"
+  log_msg "runtime: node $(node --version 2>/dev/null || echo unknown), git $(git --version 2>/dev/null || echo none), python3 $(python3 --version 2>/dev/null || echo none)"
+
+  # 数据目录映射（持久数据放 PKGVAR，临时放 PKGTMP）
+  export HOME="${TRIM_PKGHOME}"
+  export XDG_CONFIG_HOME="${TRIM_PKGVAR}/config"
+  export XDG_DATA_HOME="${TRIM_PKGVAR}/data"
+  export XDG_STATE_HOME="${TRIM_PKGVAR}/state"
+  export XDG_CACHE_HOME="${TRIM_PKGVAR}/cache"
+  export TMPDIR="${TRIM_PKGTMP}"
+  export OPENCODE_DISABLE_AUTOUPDATE=1
+  mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME" "$TMPDIR" 2>/dev/null || true
+
   if status_app; then log_msg "already running"; return 0; fi
   [ -x "${TRIM_APPDEST}/server/opencode" ] || fail "缺少 opencode 可执行文件，请重新安装。"
   [ -f "${TRIM_APPDEST}/server/gateway-proxy.mjs" ] || fail "缺少网关适配层，请重新安装。"
-  rm -f "$SOCK"
+  local oldpid
+  oldpid=$(read_pid "$PID_FILE")
+  if [ -n "$oldpid" ] && check_process "$oldpid" && is_our_gateway "$oldpid"; then
+    log_msg "gateway pid=$oldpid is running without a healthy socket; restarting it"
+    stop_app
+  elif [ -n "$oldpid" ]; then
+    log_msg "removing stale gateway.pid=$oldpid (process is not our gateway)"
+    rm -f "$PID_FILE"
+  fi
+  if [ -S "$SOCK" ]; then
+    if socket_alive; then
+      fail "检测到已有网关实例监听 ${SOCK}，但 pid 文件无效；请先停止应用（或联系管理员）后重试。"
+    fi
+    log_msg "removing stale socket $SOCK"
+    rm -f "$SOCK"
+  fi
   cleanup_stale_upstream
   # 端口被占用：若是其他程序，自动选下一个空闲端口并持久化
   if (exec 3<>"/dev/tcp/127.0.0.1/${PORT}") 2>/dev/null; then
@@ -153,7 +191,7 @@ start_app() {
     OPENCODE_BIN="${TRIM_APPDEST}/server/opencode" \
     TRIM_APPDEST="$TRIM_APPDEST" TRIM_PKGVAR="$TRIM_PKGVAR" TRIM_PKGTMP="$TRIM_PKGTMP" \
     exec "${NODE_BIN}/node" "${TRIM_APPDEST}/server/gateway-proxy.mjs"
-  ) >> "$LOG_FILE" 2>&1 &
+  ) >> "$LOG_FILE" 2>> "${LOG_DIR}/gateway.stderr.log" &
   echo "$!" > "$PID_FILE"
   # 就绪检查：/api/info 200 视为就绪（503 = 启动中；首次启动/DB 迁移可能较慢，等待 60s）
   local i code
@@ -163,30 +201,37 @@ start_app() {
     check_process "$(read_pid "$PID_FILE")" || break
     sleep 0.5
   done
+  stop_app
   fail "OpenCode 启动失败（60 秒内未就绪），请查看日志：${LOG_DIR}/gateway.log"
 }
 
 stop_app() {
-  local pid
+  local pid stopped=0
   pid=$(read_pid "$PID_FILE")
   if check_process "$pid"; then
-    log_msg "stopping gateway pid=$pid"
-    local pgid
-    pgid=$(awk '{ sub(/^.*\) /, ""); print $3 }' "/proc/${pid}/stat" 2>/dev/null || true)
-    if [ -n "$pgid" ] && [ "$pgid" = "$pid" ]; then
-      kill -TERM -- "-$pid" 2>/dev/null || true
+    if ! is_our_gateway "$pid"; then
+      log_msg "refusing to stop pid=$pid (not our gateway)"
     else
-      kill -TERM "$pid" 2>/dev/null || true
-    fi
-    local i
-    for i in $(seq 1 15); do check_process "$pid" || break; sleep 1; done
-    if check_process "$pid"; then
-      if [ -n "$pgid" ] && [ "$pgid" = "$pid" ]; then kill -KILL -- "-$pid" 2>/dev/null || true
-      else kill -KILL "$pid" 2>/dev/null || true; fi
+      stopped=1
+      log_msg "stopping gateway pid=$pid"
+      local pgid
+      pgid=$(awk '{ sub(/^.*\) /, ""); print $3 }' "/proc/${pid}/stat" 2>/dev/null || true)
+      if [ -n "$pgid" ] && [ "$pgid" = "$pid" ]; then
+        kill -TERM -- "-$pid" 2>/dev/null || true
+      else
+        kill -TERM "$pid" 2>/dev/null || true
+      fi
+      local i
+      for i in $(seq 1 15); do check_process "$pid" || break; sleep 1; done
+      if check_process "$pid"; then
+        if [ -n "$pgid" ] && [ "$pgid" = "$pid" ]; then kill -KILL -- "-$pid" 2>/dev/null || true
+        else kill -KILL "$pid" 2>/dev/null || true; fi
+      fi
     fi
   fi
   cleanup_stale_upstream
-  rm -f "$PID_FILE" "$SOCK" "${TRIM_PKGVAR}/upstream.pid"
+  rm -f "$PID_FILE" "${TRIM_PKGVAR}/upstream.pid"
+  [ "$stopped" = 1 ] && rm -f "$SOCK"
   return 0
 }
 
@@ -196,6 +241,7 @@ status_app() {
   local pid
   pid=$(read_pid "$PID_FILE")
   check_process "$pid" || return 1
+  is_our_gateway "$pid" || return 1
   [ -S "$SOCK" ] || return 1
   return 0
 }
@@ -204,5 +250,5 @@ case "${1:-}" in
   start)  start_app ;;
   stop)   stop_app ;;
   status) if status_app; then exit 0; else exit 3; fi ;;
-  *) echo "usage: $0 {start|stop|status}" >&2; exit 1 ;;
+  *) echo "usage: $0 {start|stop|status}" >&2; echo "usage: $0 {start|stop|status}" > "${TRIM_TEMP_LOGFILE:-/dev/null}" 2>/dev/null || true; exit 1 ;;
 esac

@@ -1,10 +1,12 @@
 #!/bin/bash
-# 卸载清理：默认只删程序（系统负责）；keep=保留 PKGVAR；remove=删除会话/凭据/工作区
+# 卸载清理：默认只删程序（系统负责）；keep=保留 PKGVAR；remove=删除会话/凭据/工作区/界面设置
 set -uo pipefail
 ACTION="${wizard_keep_data:-keep}"
 if [ "$ACTION" = "remove" ]; then
-  rm -rf "${TRIM_PKGVAR:?}/data" "${TRIM_PKGVAR:?}/config" "${TRIM_PKGVAR:?}/state" "${TRIM_PKGVAR:?}/cache" \
-         "${TRIM_PKGVAR:?}/workspace" "${TRIM_PKGVAR:?}/backups" "${TRIM_PKGVAR:?}/logs" 2>/dev/null || true
-  rm -f "${TRIM_PKGETC:?}/opencode.password" "${TRIM_PKGETC:?}/credentials.env" 2>/dev/null || true
+  for d in data config state cache workspace backups logs settings tmp; do
+    rm -rf "${TRIM_PKGVAR:?}/$d" 2>/dev/null || true
+  done
+  rm -f "${TRIM_PKGVAR:?}/gateway.pid" "${TRIM_PKGVAR:?}/upstream.pid" "${TRIM_PKGVAR:?}/settings.env" 2>/dev/null || true
+  rm -f "${TRIM_PKGETC:?}/opencode.password" "${TRIM_PKGETC:?}/credentials.env" "${TRIM_PKGETC:?}/settings.env" 2>/dev/null || true
 fi
 exit 0

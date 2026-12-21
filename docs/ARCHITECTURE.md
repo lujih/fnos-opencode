@@ -1,4 +1,4 @@
-# 项目架构（v2.6.5 · OpenCode 2.6.5）
+# 项目架构（v2.6.5-1 · OpenCode 2.6.5）
 
 > 目标：把**原生 OpenCode** 以**飞牛 fnOS 原生应用（FPK）**方式运行。
 > 2.6.1 起上游 Web UI（Rune，Wasm）已内置于上游二进制并由 `opencode serve` 直接提供；本项目网关只做统一前缀反代、鉴权与设置同步适配。2.6.3 起上游原生发送同源凭据，2.1.0 已移除临时凭据 shim；2.6.4 起 Web UI 支持标准 async WebAssembly（Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI）；同时支持 x86 与 ARM64 分架构打包；当前同步 OpenCode 2.6.5。
@@ -235,7 +235,7 @@ flowchart LR
 ```
 
 版本与基线：
-- **应用/FPK 版本号 = 上游 OpenCode 版本号**（当前 `2.6.5`；`manifest version = upstream`，`dev-check.sh`/`verify-fpk.sh` 校验）；开发者/发布者元数据指向 `anomalyco/opencode` 与 `lujih/fnos-opencode`；上游基线 `2.6.5` 按架构写入 `docs/upstream-baseline.json`，`server/BASELINE` 记录版本；
+- **应用/FPK 版本号基线段 = 上游 OpenCode 版本号**（当前 `2.6.5-1`，基线 `2.6.5`；纯上游同步用 `X.Y.Z`，适配层修复用 `X.Y.Z-N`，`dev-check.sh`/`verify-fpk.sh` 校验基线段）；开发者/发布者元数据指向 `anomalyco/opencode` 与 `lujih/fnos-opencode`；上游基线 `2.6.5` 按架构写入 `docs/upstream-baseline.json`，`server/BASELINE` 记录版本；
 - 每次构建/签名校验二进制 SHA256 与基线一致；包内写入 `server/UPSTREAM-INFO.json`（fpkVersion=2.6.5）；
 - `--nosign` 仅本地调试；上架必须开发者证书签名；
 - 仓库不保留 269MB 重复二进制；`build-fpk.sh` 与 `sign.sh` 均通过 `stage-app.sh` 临时 staging（不再有 `sign-build/apps/` 缓存）。

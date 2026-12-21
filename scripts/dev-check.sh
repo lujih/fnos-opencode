@@ -22,7 +22,7 @@ print('OK   json files:',len(files))
 PY
 echo '== manifest =='
 grep -q '^appname *= *opencode-fnos$' "$APP/manifest" && echo 'OK   appname' || { echo 'FAIL appname'; FAIL=1; }
-grep -qE '^version *= *[0-9]+\.[0-9]+\.[0-9]+$' "$APP/manifest" && echo 'OK   version' || { echo 'FAIL version'; FAIL=1; }
+grep -qE '^version *= *[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$' "$APP/manifest" && echo 'OK   version' || { echo 'FAIL version'; FAIL=1; }
 grep -q '^platform *= *x86$' "$APP/manifest" && echo 'OK   platform' || { echo 'FAIL platform'; FAIL=1; }
 python3 - "$APP" "$ROOT/docs/upstream-baseline.json" <<'PY' || FAIL=1
 import sys,re,json,os
@@ -33,12 +33,12 @@ def fld(name):
     assert m, f'manifest missing {name}'
     return m.group(1).strip()
 ver=fld('version'); up=base['upstream']
-assert ver==up, f'app version {ver} must equal upstream {up}'
+assert ver.split('-',1)[0]==up, f'app version {ver} must be based on upstream {up}'
 assert fld('maintainer_url')=='https://github.com/anomalyco/opencode', 'maintainer_url must point to upstream OpenCode repo'
 assert fld('distributor_url')=='https://github.com/lujih/fnos-opencode', 'distributor_url must point to publisher repo'
 pkg=json.load(open(os.path.join(app,'..','..','packages','opencode-gateway','package.json'),encoding='utf-8'))
 assert pkg.get('version')==ver, f'gateway package.json version {pkg.get("version")} != manifest {ver}'
-print(f'OK   version matches upstream ({ver}), developer/publisher links and gateway package version')
+print(f'OK   version {ver} based on upstream, developer/publisher links and gateway package version')
 PY
 echo '== i18n =='
 [ -f "$APP/i18n/en-US" ] && echo 'OK   en-US' || { echo 'FAIL en-US'; FAIL=1; }

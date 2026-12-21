@@ -1,7 +1,7 @@
 [common]
 displayName="Fncode for OpenCode"
 desc="Free app. It does not include model access: bring your own model API key and pay your model provider directly; this app does not charge or resell model usage.<br /><br />A community-maintained native fnOS build of OpenCode: run an AI coding agent on your NAS and use its web UI through the fnOS unified gateway (x86 and ARM64 builds, install the one matching your device).<br /><br /><strong>Notes</strong><br />1. Unofficial package, not affiliated with or endorsed by Anomaly. OpenCode is a trademark of Anomaly.<br />2. The AI runs commands and reads/writes files within your authorized paths, and may send related content to the model provider you configure. Use only within the scope you intend.<br />3. Internet access is required for model providers. Listens on loopback only and is exposed through the fnOS gateway; permissions follow the native OpenCode model (sensitive actions are confirmed by OpenCode)."
-changelog="2.6.5: app version now matches upstream OpenCode; sync upstream OpenCode 2.6.5 (2.6.4+ broader Web UI browser support: Chrome/Edge 114+, Firefox 112+, Safari/iOS 17.4+, no JSPI requirement; same-origin reverse-proxy session-expiry fixes; web paste without clipboard-read; and other fixes); keeps cross-origin settings sync, experimental.session_asset enabled by default, native same-origin credentials; x86/ARM64 packages."
+changelog="2.6.5-1: app version 2.6.5-1 (based on upstream OpenCode 2.6.5) (2.6.4+ broader Web UI browser support: Chrome/Edge 114+, Firefox 112+, Safari/iOS 17.4+, no JSPI requirement; same-origin reverse-proxy session-expiry fixes; web paste without clipboard-read; and other fixes); keeps cross-origin settings sync, experimental.session_asset enabled by default, native same-origin credentials; x86/ARM64 packages."
 [entry]
 title="Fncode for OpenCode"
 desc="AI coding agent on your NAS"
@@ -12,9 +12,9 @@ portAutoTip="The local port is managed automatically (default 4096; auto-switche
 modelConfigTip="Configure models inside the app: after installation, open the app and set providers/API keys in OpenCode settings; this wizard no longer collects model keys."
 authorizedDirTip="Authorized folders: after saving and restarting, workspace PROJECT-PATHS.md lists full paths to paste into Open project; /vol1 root cannot be browsed."
 [config]
-authorizedDirTip="Restart the app after changing authorized folders; review or edit them in App settings → Authorized folders."
+authorizedDirTip="Authorized-folder changes take effect after a restart; fnOS usually restarts the app automatically after saving, otherwise restart it manually. Review or edit them in App settings → Authorized folders."
 stepTitle="OpenCode setup"
-helpText="This page only shows runtime notes; configure models/providers inside the OpenCode UI. fnOS restarts the app after saving."
+helpText="This page only shows runtime notes; configure models/providers inside the OpenCode UI. fnOS restarts the app after saving so changes apply (restart manually if it does not)."
 [upgrade]
 stepTitle="Upgrade OpenCode"
 helpText="Upgrades preserve sessions, settings, workspace and the local port."

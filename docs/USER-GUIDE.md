@@ -1,4 +1,4 @@
-# Fncode for OpenCode 用户手册（v2.6.5 / OpenCode 2.6.5）
+# Fncode for OpenCode 用户手册（v2.6.5-1 / OpenCode 2.6.5）
 
 ## 1. 安装
 

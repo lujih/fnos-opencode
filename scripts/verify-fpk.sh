@@ -20,7 +20,7 @@ done
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 tar -xzf "$FPK" -C "$TMP" app.tgz manifest
 APP_LIST="$(tar -tzf "$TMP/app.tgz")"
-for m in server/opencode server/gateway-proxy.mjs server/UPSTREAM-INFO.json server/BASELINE; do
+for m in server/opencode server/gateway-proxy.mjs server/UPSTREAM-INFO.json server/BASELINE NOTICE licenses/Apache-2.0.txt licenses/OpenCode-MIT.txt; do
   grep -qx "$m" <<<"$APP_LIST" || { echo "FAIL: missing app member $m"; exit 1; }
 done
 if grep -qE '^server/ui(/|$)' <<<"$APP_LIST"; then
@@ -36,7 +36,7 @@ def field(name):
     assert vals, f"manifest missing {name}"
     return vals[0]
 platform=field('platform'); ver=field('version')
-assert ver==str(base.get("upstream")), f"manifest version {ver} must equal upstream baseline {base.get('upstream')}"
+assert ver.split("-",1)[0]==str(base.get("upstream")), f"manifest version {ver} must be based on upstream baseline {base.get('upstream')}"
 assert field("maintainer_url")=="https://github.com/anomalyco/opencode", "manifest maintainer_url must point to upstream OpenCode repo"
 assert field("distributor_url")=="https://github.com/lujih/fnos-opencode", "manifest distributor_url must point to publisher repo"
 assert platform in ('x86','arm'), f"unsupported manifest platform {platform}"

@@ -25,6 +25,8 @@ if [ ! -s "$PASS_FILE" ]; then
   chmod 600 "$PASS_FILE" || fail "无法设置服务密码文件权限。"
   log "service password generated"
 fi
+[ -s "$PASS_FILE" ] || fail "服务密码文件为空，请检查 openssl/base64 后重新安装。"
+chmod 600 "$PASS_FILE" 2>/dev/null || fail "无法设置服务密码文件权限。"
 
 # 持久化运行设置（仅端口；保留已有值，重装/升级不重置）
 PV=""

@@ -1,21 +1,21 @@
-# 项目状态（v2.6.5 / OpenCode 2.6.5，2026-12-21 更新）
+# 项目状态（v2.6.5-1 / OpenCode 2.6.5，2026-12-21）
 
 ## 1. 当前版本与产物
 
 | 项 | 值 |
 | --- | --- |
-| FPK 版本 | **2.6.5**（应用版本号与上游 OpenCode 2.6.5 同步；同步 OpenCode 2.6.5 + 浏览器兼容扩展；保留 2.1.0 的 x86/ARM64、Web UI 崩溃修复与 2.0.x 设置同步/媒体修复） |
+| FPK 版本 | **2.6.5-1**（基于上游 OpenCode 2.6.5 的适配层修复版：网关 CSRF/WS 同源、restart 互斥、PID 校验、卸载清理、日志轮转、许可证入包等；详见 [CHANGELOG.md](../CHANGELOG.md) 与 [REMEDIATION-PLAN-2.6.5.md](REMEDIATION-PLAN-2.6.5.md)） |
 | 开发者 / 发布者 | 开发者（上游）`anomalyco/opencode` — https://github.com/anomalyco/opencode；发布者 `lujih/fnos-opencode` — https://github.com/lujih/fnos-opencode |
 | 上游基线 | OpenCode **2.6.5**（[v2.6.5](https://github.com/anomalyco/opencode/releases/tag/v2.6.5)，2026-12-19T21:22:27Z） |
 | 上游 x86 | `opencode-linux-x64.tar.gz`（129,894,868 B，SHA256 `cf5c9430…`）；二进制 271,182,000 B，SHA256 `e28957f7e74e5e4776cfad70361363d436e0b5bbe744f4dc73d8e046604b6662`，v2.6.5 |
 | 上游 arm64 | `opencode-linux-arm64.tar.gz`（127,727,622 B，SHA256 `4e0eff93…`）；二进制 264,686,584 B，SHA256 `c8781f96a411b32462ec1593b0e380d8a163d05fb4a4bb88d35f74a44966fa46`，ELF AArch64 |
 | 官方校验 | `.cache/` 两份归档与官方 v2.6.5 `SHA256SUMS` 一致；x86 二进制 `opencode --version` = `opencode v2.6.5`；arm64 在 x86 主机用哈希 + ELF AArch64 校验（未执行） |
 | 平台 | **x86** 与 **arm**（`os_min_version=1.2.1202`，依赖 `nodejs_v24`；分架构独立 FPK） |
-| 当前 unsigned | `dist/opencode-fnos-x86-v2.6.5-oc-2.6.5-unsigned.fpk`：**132,177,522 B**，SHA256 `6323fe5dc4efdba1344a42e36f30f9894c9b68aae5a7bacdba9eb61d7baec901`<br>`dist/opencode-fnos-arm-v2.6.5-oc-2.6.5-unsigned.fpk`：**131,333,068 B**，SHA256 `7d7ecc4f8b58156481cd064d8e9a9160e8e2b6e294603964e078c793745fd86a` |
-| 最新 signed | 维护者已签发（本地 `sign-build/`，不入 git）：`opencode-fnos-x86-v2.6.5-oc-2.6.5-signed.fpk` **132,179,287 B**，SHA256 `695c7421…`；`opencode-fnos-arm-v2.6.5-oc-2.6.5-signed.fpk` **131,334,312 B**，SHA256 `9e3b8fd3…`（含 `META-INF/{signature.json,checksums.json,developer.crt}`） |
-| CI 自动打包 | `.github/workflows/ci.yml`：push/PR 自动静态检查 + 构建 x86/arm FPK（有签名 secrets 且为 main push 时签名）并上传 artifact；tag `v2.6.5` 由 `release.yml` 发布 Release（当前 Release 资产为 unsigned，因仓库未配置签名 secrets） |
+| 当前 unsigned | `dist/opencode-fnos-x86-v2.6.5-1-oc-2.6.5-unsigned.fpk`：**132,179,100 B**，SHA256 `053c02cacb15d84563d298e089ba5c3113425b6ab6498b1058d2208a3f98f380`<br>`dist/opencode-fnos-arm-v2.6.5-1-oc-2.6.5-unsigned.fpk`：**131,337,282 B**，SHA256 `6a4b6397a1e5ce1c500810dd038c03ad13ef33cd0e4a46d6f0ddd5fe7e3052b4` |
+| 最新 signed | 现有本地签名为**上一版 2.6.5**（不入 git）：`opencode-fnos-x86-v2.6.5-oc-2.6.5-signed.fpk` **132,179,287 B**，SHA256 `695c7421…`；`opencode-fnos-arm-v2.6.5-oc-2.6.5-signed.fpk` **131,334,312 B**，SHA256 `9e3b8fd3…`。**2.6.5-1 尚未签名**；本次 Release 按决定只提供 unsigned 测试包，商店提交前需用真实私钥重新签名。 |
+| CI 自动打包 | `.github/workflows/ci.yml`：push/PR 自动静态检查 + 构建 x86/arm FPK（有签名 secrets 且为 main push 时签名）并上传 artifact；tag `v2.6.5-1` 由 `release.yml` 发布 Release（按决定只保留 unsigned 测试包，不配置签名 secrets） |
 | 包结构 | `server/opencode`（2.6.5，对应架构）+ `server/gateway-proxy.mjs` + `server/UPSTREAM-INFO.json` + `server/BASELINE`；无 `server/ui`；manifest `platform=x86`/`arm` |
-| 已安装（本机） | 真机 x86 当前 **2.6.5 / OpenCode 2.6.5**（`/var/apps/opencode-fnos/manifest` 与 `opencode --version` 于 2026-12-21 核对）；ARM 包仍待 ARM 设备验证 |
+| 已安装（本机） | 真机 x86 当前 **2.6.5 / OpenCode 2.6.5**（`/var/apps/opencode-fnos/manifest` 与 `opencode --version` 于 2026-12-21 核对）；**2.6.5-1 为当前测试构建、尚未安装**；ARM 包可构建但仍无 ARM 真机验证 |
 
 ## 2. 本轮上游变化（2.6.3 → 2.6.5）
 
@@ -25,7 +25,7 @@
 - **2.6.5 亮点**：可配置发送/换行快捷键（Settings › Shortcuts › Prompt）、项目侧栏操作（新建/批量隐藏/关闭标签）、Markdown/HTML 全宽文件预览、Gemini Helium 默认等；以及会话/终端/性能修复。
 - **保留**：2.6.3 上游原生同源凭据（#72149）、Rune 运行时越界 panic 修复（#72160/#72165）、旧凭据 shim 移除；`session_asset` 在 2.6.5 仍默认关闭，2.6.5 启动配置继续启用。
 - **发布方式决策（2026-12-20）**：评估“启动器 + 运行期更新上游 runtime”方案后，继续采用**一包一版**（每次上游同步发新 FPK）；启动器方案暂不实施。
-- **版本号策略（2.6.5）**：应用/FPK 版本号与上游 OpenCode 版本同步（`manifest version = upstream`，由 `dev-check.sh`/`verify-fpk.sh` 强制校验）；开发者链接指向上游仓库、发布者链接指向本仓库。2.2.0 为同上游 2.6.5 的过渡构建，由 2.6.5 替代。
+- **版本号策略（2.6.5-1）**：应用/FPK 版本号基线段必须等于上游 OpenCode 版本（当前 `2.6.5-1`，基线 2.6.5；由 `dev-check.sh`/`verify-fpk.sh` 强制校验）；纯上游同步用 `X.Y.Z`，仅适配层修复用 `X.Y.Z-N`；开发者链接指向上游仓库、发布者链接指向本仓库。
 
 ## 3. 本轮验证（2.6.5 / 2.6.5）
 
@@ -55,8 +55,8 @@
 1. Root 运行 `sign-build/sign.sh` 生成 **x86 与 arm 的 v2.6.5 signed 包**；
 2. x86 真机升级 **2.6.5**（保留数据）：验证新浏览器最低版本兼容性、设置跨地址同步、会话媒体、同源反代会话过期修复、原有崩溃不再出现、快捷键/侧栏等新功能；
 3. ARM 真机安装 arm 包并复验；
-4. 开发者中心上传 x86/arm v2.6.5 签名包 → 解析 → 提交审核（[STORE-SUBMISSION.md](STORE-SUBMISSION.md)，479 字说明）；
+4. 开发者中心上传 x86 的 v2.6.5-1 签名包 → 解析 → 提交审核（[STORE-SUBMISSION.md](STORE-SUBMISSION.md)，494 字说明）；arm 无真机不提交；
 5. 推送代码与 `v2.6.5` GitHub Release（x86+arm 资源；旧版本标注 superseded）；
 6. 上线后补充真机（x86 + ARM）验证记录。
 
-> 历史：v1.0.20 及更早见 git 历史；2.0.0 → 2.1.0（OpenCode 2.6.3 + x86/ARM64）→ 2.2.0（OpenCode 2.6.5 过渡构建）→ **2.6.5（应用版本与上游同步 + 浏览器兼容扩展）**。
+> 历史：v1.0.20 及更早见 git 历史；2.0.0 → 2.1.0（OpenCode 2.6.3 + x86/ARM64）→ 2.2.0（OpenCode 2.6.5 过渡构建）→ 2.6.5（应用版本与上游同步）→ **2.6.5-1（适配层安全/生命周期修复）**。

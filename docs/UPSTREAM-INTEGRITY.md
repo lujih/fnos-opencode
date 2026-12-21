@@ -17,7 +17,7 @@
 
 **自 2.6.4 起**：上游 Web UI 改用标准 async WebAssembly，浏览器最低要求降为 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI（[v2.6.4 notes](https://github.com/anomalyco/opencode/releases/tag/v2.6.4)）。
 
-## 2. 当前基线与证据（OpenCode 2.6.5 / FPK 2.6.5；应用版本与上游同步）
+## 2. 当前基线与证据（OpenCode 2.6.5 / FPK 2.6.5-1；应用版本基于上游）
 
 ```json
 {

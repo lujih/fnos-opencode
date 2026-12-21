@@ -3,6 +3,42 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.6.5**（应用版本号与上游同步）。
 完整技术细节见 `docs/` 与 git 历史；历史逐版本验证记录已合并到 [docs/VALIDATION.md](docs/VALIDATION.md)。
 
+## [2.6.5-1] - 2026-12-21
+
+### Changed — 版本策略
+- 应用/FPK 版本改用“上游基线段 + 适配层构建号”：`2.6.5-1` 基于 OpenCode 2.6.5；`dev-check.sh`/`verify-fpk.sh` 只比较基线段，Release tag 允许 `v2.6.5` 或 `v2.6.5-*`。纯上游同步仍可直接用 `X.Y.Z`。
+
+### Fixed — 网关安全与稳定性
+- 对代理的写请求和 WebSocket 升级增加同源校验；修复 Referer 回退把 Origin 与 Referer 互相比较、可被伪造的问题；校验通过后才把 Origin 改写为上游回环地址。
+- 并发 `/__gateway/restart` 使用互斥 Promise；上游 exit handler 只处理当前子进程，避免把新进程置空/误报 failed。
+- 路径前缀按路径段匹配（拒绝 `/app/opencode-fnosXYZ`）；`..` 只按路径段拒绝（保留 `my..file.txt`）。
+- 重复的 `X-Trim-*` 头通过 `rawHeaders` 检测并返回 400；不再把 NAS 会话 Cookie、`X-Trim-*`、客户端伪造的 `X-Forwarded-For`/`X-Real-IP`/`Forwarded` 转发给上游；`X-Forwarded-Proto` 仅保留 `http`/`https`。
+- 运行期日志按 5MB 轮转；网关 stderr 写入独立 `gateway.stderr.log`，不再与 gateway.log 重复；WebSocket 使用 TCP keepalive；监听失败不再被 `process.exit(0)` 掩盖；设置快照写按用户串行化并使用随机临时文件名；HTML 响应 5MB 上限、上游响应头 30s 超时；客户端断开时取消上游请求。
+
+### Fixed — 生命周期与数据
+- `cmd/main`：启动依赖检查移入 `start`；`stop`/`status` 在缺少 curl/Node/密码文件时仍可安全清理；PID 文件必须匹配 `gateway-proxy.mjs` 才视为本应用进程，避免 PID 复用误杀；已有 socket 且 PID 无效时拒绝启动第二个实例；启动就绪失败时先停止网关；端口选择上限 65535；未知命令写 `TRIM_TEMP_LOGFILE`。
+- `uninstall_callback`：选择“删除数据”时同时删除 `settings/` 界面快照、pid、`settings.env` 和 tmp。
+- `config_callback`：移除未使用变量；`settings.env` 写入失败时明确报错；统一“保存后重启”的文案。
+- `upgrade_init`：`umask 077` 并立即创建 0700 备份目录；`upgrade_callback` 先 `set -u`、先设置运行时 PATH 再做 git 初始化。
+- `install_callback`：密码文件为空或权限设置失败时安装失败；已存在的密码文件也会修正为 0600。
+- `install_init`：更新磁盘估算注释为当前包体。
+
+### Fixed — 打包与发布
+- FPK 内新增 `licenses/Apache-2.0.txt` 与 `licenses/OpenCode-MIT.txt`，NOTICE 引用；`verify-fpk.sh` 强制检查。
+- `verify-fpk.sh` 增加 `--require-signature`，`sign.sh` 强制签名并通过 `set -euo pipefail`；包内 `BASELINE`、归档/二进制大小与版本也与基线对照。
+- Release 的 `SHA256SUMS.txt` 改用裸文件名并在发布前自检；Release 未签名时自动追加 unsigned 警告。
+- `fetch-upstream.sh` 先下载到临时目录、校验后原子移动，坏缓存自动重下；修复 release 页面 URL 拼接；`find … | head` 改为 `-print -quit`。
+- `clean.sh` 缺少 BASELINE 时失败而非回退旧版本；`build-fpk.sh` 先校验 `UPSTREAM` 再写 BASELINE。
+- CI 只在分支 push 触发，只有 `main` push 才注入签名 secrets；Release workflow 不再覆盖受跟踪证书，并用 `trap` 清理临时私钥。
+
+### Added
+- `tests/gateway/gateway.test.mjs`：13 个网关集成测试（管理员门槛、HTML 注入、前缀边界、路径穿越、重复头、Cookie/转发头清洗、跨站 POST/WS 拒绝、同源 WS、设置快照权限、并发设置合并、并发重启）。CI 与 Release 均运行。
+
+### Verification
+- x86/arm 2.6.5-1 unsigned 包构建并通过 `verify-fpk`；x86/arm 二进制哈希与上游 2.6.5 基线一致；ARM 仍仅交叉校验（哈希/ELF/FPK），无 ARM 真机。
+- 2.6.5 真实 UI 经模拟 fnOS 网关 + Chromium：447 个请求全部带 Cookie、0 失败、0 console 异常；双 origin 设置同步一致（`settings.v3` 2164 字符、两个开关一致）。
+- Release 仅提供 unsigned 测试包（用户决定）；signed 2.6.5 包仍为本地产物。
+
 ## [2.6.5] - 2026-12-20
 
 ### Changed — 版本号与元数据
@@ -79,6 +115,7 @@
 ### Changed
 - 文档/审核材料更新为 2.0.1；未修改上游 OpenCode 源码/二进制/内置 UI。
 
+[2.6.5-1]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.5-1
 [2.6.5]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.5
 [2.2.0]: https://github.com/lujih/fnos-opencode/releases/tag/v2.2.0
 [2.1.0]: https://github.com/lujih/fnos-opencode/releases/tag/v2.1.0

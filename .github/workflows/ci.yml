@@ -27,10 +27,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
       - name: Static checks (shell / JSON / manifest / i18n placeholders / docs links)
         run: ./scripts/dev-check.sh
       - name: Gateway syntax
-        run: node --check packages/opencode-gateway/gateway-proxy.mjs
+        run: |
+          node --check packages/opencode-gateway/gateway-proxy.mjs
+          node --check tests/gateway/gateway.test.mjs
+      - name: Gateway integration tests
+        run: node --test tests/gateway/*.test.mjs
       - name: Verify upstream baseline file
         run: |
           python3 - <<'PY'

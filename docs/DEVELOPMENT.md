@@ -1,6 +1,6 @@
 # 开发与本地构建（Development）
 
-> 适用：OpenCode **2.6.5** / FPK **2.6.5**（应用版本 = 上游版本，由 `dev-check.sh`/`verify-fpk.sh` 强制校验；开发者 `maintainer_url` = 上游仓库，发布者 `distributor_url` = 本仓库）。2.6.3 起上游原生支持同源凭据反向代理（#72149），2.1.0 移除了旧凭据 shim；x86 与 arm（ARM64）分架构打包。2.6.4 起上游 Web UI 改用标准 async WebAssembly（不再要求 JSPI；Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+）。2.6.1 起上游 Web UI（Rune/Wasm）内置于上游二进制，无需 Bun 或静态 UI 构建。
+> 适用：OpenCode **2.6.5** / FPK **2.6.5-1**（应用版本基线段 = 上游版本，由 `dev-check.sh`/`verify-fpk.sh` 强制校验；开发者 `maintainer_url` = 上游仓库，发布者 `distributor_url` = 本仓库）。2.6.3 起上游原生支持同源凭据反向代理（#72149），2.1.0 移除了旧凭据 shim；x86 与 arm（ARM64）分架构打包。2.6.4 起上游 Web UI 改用标准 async WebAssembly（不再要求 JSPI；Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+）。2.6.1 起上游 Web UI（Rune/Wasm）内置于上游二进制，无需 Bun 或静态 UI 构建。
 
 ## 1. 原则与边界
 
@@ -28,12 +28,15 @@ fnpack 下载地址：`https://static2.fnnas.com/fnpack/fnpack-1.3.3-linux-amd64
 # 2) 静态检查 + 分架构 staging + 上游一致性门禁 + fnpack --nosign
 ./scripts/dev-check.sh
 ./scripts/build-fpk.sh --arch all           # 或 --arch x86 / --arch arm
-# 产物：dist/opencode-fnos-x86-v2.6.5-oc-2.6.5-unsigned.fpk
-#       dist/opencode-fnos-arm-v2.6.5-oc-2.6.5-unsigned.fpk
+# 产物：dist/opencode-fnos-x86-v2.6.5-1-oc-2.6.5-unsigned.fpk
+#       dist/opencode-fnos-arm-v2.6.5-1-oc-2.6.5-unsigned.fpk
 
 # 3) 校验
-./scripts/verify-fpk.sh dist/opencode-fnos-x86-v2.6.5-oc-2.6.5-unsigned.fpk
-./scripts/verify-fpk.sh dist/opencode-fnos-arm-v2.6.5-oc-2.6.5-unsigned.fpk
+./scripts/verify-fpk.sh dist/opencode-fnos-x86-v2.6.5-1-oc-2.6.5-unsigned.fpk
+./scripts/verify-fpk.sh dist/opencode-fnos-arm-v2.6.5-1-oc-2.6.5-unsigned.fpk
+
+# 4) 网关集成测试
+node --test tests/gateway/*.test.mjs
 ```
 
 - 构建通过 `scripts/stage-app.sh` 为每个架构临时 staging：写入对应二进制、manifest `platform`（x86/arm）、`UPSTREAM-INFO.json`，并校验该架构归档/二进制 SHA256 与 `docs/upstream-baseline.json` 一致；仓库不再跟踪 `UPSTREAM-INFO.json`；
@@ -46,7 +49,7 @@ fnpack 下载地址：`https://static2.fnnas.com/fnpack/fnpack-1.3.3-linux-amd64
 ```bash
 ./scripts/build-fpk.sh --arch all   # staging 校验 x86/arm 二进制（2.6.5）
 bash sign-build/sign.sh /path/to/developer.key
-# 产出 sign-build/opencode-fnos-{x86,arm}-v2.6.5-oc-2.6.5-signed.fpk
+# 产出 sign-build/opencode-fnos-{x86,arm}-v2.6.5-1-oc-2.6.5-signed.fpk
 ```
 
 ## 4. 脚本一览
@@ -81,7 +84,7 @@ env -i PATH=/var/apps/nodejs_v24/target/bin:/usr/local/bin:/usr/bin:/bin \
   HOME=$T/home TMPDIR=$T/tmp \
   GATEWAY_SOCKET=$T/target/app.sock GATEWAY_PREFIX=/app/opencode-fnos GATEWAY_DEBUG_TCP=8117 \
   OPENCODE_UPSTREAM=127.0.0.1:4332 OPENCODE_PASSWORD_FILE=$T/etc/pwd \
-  OPENCODE_BIN=$T/target/opencode OPENCODE_UPSTREAM_VERSION=2.6.5 GATEWAY_VERSION=2.6.5 \
+  OPENCODE_BIN=$T/target/opencode OPENCODE_UPSTREAM_VERSION=2.6.5 GATEWAY_VERSION=2.6.5-1 \
   TRIM_PKGVAR=$T/data TRIM_PKGTMP=$T/tmp \
   XDG_CONFIG_HOME=$T/.config XDG_DATA_HOME=$T/.local/share XDG_STATE_HOME=$T/.state XDG_CACHE_HOME=$T/.cache \
   nohup /var/apps/nodejs_v24/target/bin/node $T/target/gateway-proxy.mjs > $T/gw.out 2>&1 &

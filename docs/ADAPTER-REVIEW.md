@@ -1,6 +1,6 @@
 # 飞牛适配层审查与优化
 
-> 最新：**v2.6.5 / OpenCode 2.6.5**（版本对齐、元数据与重建包）审查见 §13；§12 为 v2.2.0（上游同步、浏览器兼容扩展、反向代理修复）；§11 为 v2.1.0/2.6.3、§10 为 v2.0.3、§9 为 v2.0.2、§8 为 v2.0.1、§7 为 v2.0.0 记录；§1–§6 为 v1.0.17–v1.0.20 历史审查记录。
+> 最新：**v2.6.5-1 / OpenCode 2.6.5**（适配层安全与生命周期修复）审查见 §14；§13 为 v2.6.5（版本对齐、元数据与重建包）；§12 为 v2.2.0（上游同步、浏览器兼容扩展、反向代理修复）；§11 为 v2.1.0/2.6.3、§10 为 v2.0.3、§9 为 v2.0.2、§8 为 v2.0.1、§7 为 v2.0.0 记录；§1–§6 为 v1.0.17–v1.0.20 历史审查记录。
 
 > 范围：`gateway-proxy.mjs`、`cmd/*`、打包/签名脚本、manifest/wizard/i18n；**不涉及上游 OpenCode 代码/二进制**（见 `UPSTREAM-INTEGRITY.md`）。
 
@@ -271,7 +271,7 @@
 2.2.0 完成 OpenCode 2.6.5 同步；适配层无需新改动，上游 2.6.4 的浏览器兼容与同源反向代理修复降低了旧浏览器/会话过期风险。继续一包一版，可签名提交；浏览器与 ARM 需真机验证。
 
 
-## 13. v2.6.5：应用版本号与上游对齐、开发者/发布者链接（当前）
+## 13. v2.6.5：应用版本号与上游对齐、开发者/发布者链接（历史）
 
 ### 变更
 
@@ -298,3 +298,24 @@
 ### 结论
 
 2.6.5 完成应用版本与上游版本对齐及开发者/发布者链接修正，构建/校验通过，可签名提交；ARM 与真机待验证。
+
+
+## 14. v2.6.5-1：适配层安全与生命周期修复（当前）
+
+在 §13 的 2.6.5 基础上，按 [REMEDIATION-PLAN-2.6.5.md](REMEDIATION-PLAN-2.6.5.md) 实施修复；上游二进制仍是 OpenCode 2.6.5（未改）。
+
+| 类别 | 修复 |
+| --- | --- |
+| 同源/CSRF | 代理写请求与 WebSocket 升级执行同源校验；Referer 只与可信 Host 比较，不再与请求 Origin 互相印证；WS 对无 Referer 的 fnOS 去端口 Host 做 hostname 匹配；校验后才改写 Origin |
+| 进程管理 | 并发 restart 共享同一 Promise；exit handler 只处理当前子进程；`cmd/main` 用 `/proc/<pid>/cmdline` 校验网关 PID，PID 无效时不 kill；已有 socket 且 PID 无效时拒绝启动第二实例；启动就绪失败先 stop |
+| 运行控制 | `stop`/`status` 不再依赖 curl/Node/密码文件；status 对非本应用 PID 返回未运行；端口上限 65535；未知命令写 `TRIM_TEMP_LOGFILE` |
+| 数据清理 | 卸载 remove 删除 `settings/` 快照、pid、`settings.env`、tmp；配置文案统一“保存后重启”；密码文件为空/权限错误时失败 |
+| 升级 | `upgrade_init` 先 `umask 077` 并立即建 0700 备份；`upgrade_callback` 先 `set -u`、先设 PATH 再 git 初始化 |
+| 反代/头 | 前缀按段匹配；`..` 按段判断；重复 `X-Trim-*` 用 rawHeaders 拒绝；剥离 NAS Cookie、`X-Trim-*`、客户端伪造的 `Forwarded`/`X-Forwarded-*`/`X-Real-IP`；proto 仅 http/https |
+| 资源/并发 | 运行期日志 5MB 轮转；stderr 独立文件；WS TCP keepalive；监听失败正确退出；设置快照按 uid 串行化+随机 tmp；HTML 5MB 上限、上游响应头 30s 超时 |
+| 打包 | `licenses/Apache-2.0.txt`、`licenses/OpenCode-MIT.txt` 入包并在 NOTICE 引用；`verify-fpk --require-signature`；BASELINE/大小/版本断言 |
+| 测试 | `tests/gateway/gateway.test.mjs` 13 项集成测试，CI 与 Release 均运行 |
+
+验证：13 项网关测试通过；2.6.5 真实 UI 经模拟 fnOS 网关 + Chromium 1255（Chrome 159）：447 个请求全部带 Cookie、0 失败、0 console 异常；双 origin 设置同步一致。x86/arm 2.6.5-1 unsigned 包构建并通过 `verify-fpk`；ARM 仍无真机，仅交叉校验。
+
+结论：2.6.5-1 修复了审查中的 P1/P2 代码问题（ARM 真机验证除外），可签名提交 x86；ARM 包保留但不得在无真机验证时提交商店。

@@ -1,6 +1,6 @@
-# 验证记录（v2.6.5 / OpenCode 2.6.5，2026-12-20）
+# 验证记录（v2.6.5-1 / OpenCode 2.6.5，2026-12-21）
 
-> 环境：fnOS 1.2.1202 x86（构建/测试）；Node 24；OpenCode 官方 2.6.5 二进制（x86 + arm64）；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。§3–§10 为 2.0.x/OpenCode 2.6.1 阶段的历史记录；§11 为 2.1.0/2.6.3；§12 为 2.2.0/2.6.5 过渡构建；当前版本（v2.6.5 / OpenCode 2.6.5，应用版本与上游同步）见 §13，§1–§2 为当前基线与门禁。
+> 环境：fnOS 1.2.1202 x86（构建/测试）；Node 24；OpenCode 官方 2.6.5 二进制（x86 + arm64）；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。§3–§10 为 2.0.x/OpenCode 2.6.1 阶段的历史记录；§11 为 2.1.0/2.6.3；§12 为 2.2.0/2.6.5 过渡构建；§13 为 2.6.5；当前版本（v2.6.5-1 / OpenCode 2.6.5）见 §14，§1–§2 为当前基线与门禁。
 > 浏览器：Chromium 1259（Chrome for Testing 160），headless；经网关 `/app/opencode-fnos/` 访问。注：2.6.4+ 上游已改用标准 async WebAssembly、不再要求 JSPI；当前文档中 2.6.1 历史的 JSPI 说明仅用于当时验证。
 
 ## 1. 上游基线与官方校验（2.6.5，x86 + arm64）
@@ -17,7 +17,7 @@
 
 > 2.6.1/2.6.3 历史基线见 §11（及 §8–§10）；当前以 2.6.5 为准。
 
-## 2. 构建/打包门禁（v2.6.5）
+## 2. 构建/打包门禁（v2.6.5-1）
 
 | 项 | 结果 |
 | --- | --- |
@@ -27,9 +27,9 @@
 | `scripts/stage-app.sh` | x86/arm staging 成功：manifest `platform=x86`/`arm`；`UPSTREAM-INFO.json` 含 arch/platform/归档哈希/二进制哈希/fpkVersion |
 | `scripts/build-fpk.sh --arch all` | 成功；两包均无 `server/ui`、无 UI 构建步骤 |
 | `scripts/verify-fpk.sh`（两个 unsigned 包） | 成员/体积/`platform`/无 `server/ui`/对应架构二进制哈希/`UPSTREAM-INFO.json`/网关特性全部通过 |
-| x86 unsigned | `dist/opencode-fnos-x86-v2.6.5-oc-2.6.5-unsigned.fpk`，**132,177,522 B**，SHA256 `6323fe5dc4efdba1344a42e36f30f9894c9b68aae5a7bacdba9eb61d7baec901` |
-| arm unsigned | `dist/opencode-fnos-arm-v2.6.5-oc-2.6.5-unsigned.fpk`，**131,333,068 B**，SHA256 `7d7ecc4f8b58156481cd064d8e9a9160e8e2b6e294603964e078c793745fd86a` |
-| 签名包 | 待维护者 Root 执行 `sign-build/sign.sh` 生成 x86 与 arm 两个 signed 包 |
+| x86 unsigned | `dist/opencode-fnos-x86-v2.6.5-1-oc-2.6.5-unsigned.fpk`，**132,179,100 B**，SHA256 `053c02cacb15d84563d298e089ba5c3113425b6ab6498b1058d2208a3f98f380` |
+| arm unsigned | `dist/opencode-fnos-arm-v2.6.5-1-oc-2.6.5-unsigned.fpk`，**131,337,282 B**，SHA256 `6a4b6397a1e5ce1c500810dd038c03ad13ef33cd0e4a46d6f0ddd5fe7e3052b4` |
+| 签名包 | 上一版 2.6.5 signed 已由维护者签发（x86 `695c7421…`、arm `9e3b8fd3…`）；2.6.5-1 尚未签名，本次 Release 按决定只提供 unsigned 测试包 |
 
 ## 3. 网关反代 2.6.1 内置 UI（Chromium 160 / headless）
 
@@ -242,7 +242,7 @@
 2.2.0 同步 2.6.5，适配层无需新功能改动（继续原生同源凭据、设置同步注入、`X-Fnos-Adapter` 校验、`session_asset` 启用）；浏览器要求放宽和同源反代会话过期修复属于上游收益。继续一包一版（2026-12-20 决策）；待真机 x86/ARM 与多浏览器复验后发布。
 
 
-## 13. v2.6.5：应用版本与上游同步、开发者/发布者链接、重建包（2026-12-20，当前）
+## 13. v2.6.5：应用版本与上游同步、开发者/发布者链接、重建包（2026-12-20，历史）
 
 ### 13.1 变更
 
@@ -263,3 +263,39 @@
 ### 13.3 结论
 
 2.6.5 完成应用版本号与上游同步、开发者/发布者链接更新与重建；构建、元数据与既有功能验证通过；等待维护者签名与真机复验。仅适配层修复而上游版本未变时，需另议三段式版本号方案（当前无法复用 2.6.5）。
+
+## 14. v2.6.5-1：适配层安全/生命周期修复与重建（2026-12-21，当前）
+
+### 14.1 范围
+
+基于 2.6.5（上游 OpenCode 2.6.5）的适配层修复：网关同源/CSRF 与 WebSocket、并发重启、PID/启动清理、卸载数据、路径/头/日志、许可证入包、集成测试。上游二进制未改。
+
+### 14.2 修复摘要
+
+- 代理写请求与 WS 升级执行同源校验；Referer 只与可信 Host 比较；WS 兼容 fnOS 去端口 Host 且无 Referer 的场景；校验后才改写 Origin。
+- 并发 restart 互斥；exit handler 只处理当前子进程；`cmd/main` 通过 `/proc/<pid>/cmdline` 校验 PID，已有 socket 且 PID 无效时拒绝启动第二实例；启动就绪失败先 stop。
+- `stop`/`status` 不再依赖 curl/Node/密码文件；端口上限 65535；未知命令写 `TRIM_TEMP_LOGFILE`。
+- 卸载 remove 删除 `settings/`、pid、`settings.env`、tmp；配置文案统一；密码为空/权限错误时失败。
+- `upgrade_init` 先 `umask 077` 并立即建 0700 备份；`upgrade_callback` 先 `set -u`、先设 PATH 再 git 初始化。
+- 前缀按段匹配；`..` 按段判断；重复 `X-Trim-*` 拒绝；剥离 NAS Cookie、`X-Trim-*`、客户端伪造的 `Forwarded`/`X-Forwarded-*`/`X-Real-IP`；proto 仅 http/https。
+- 运行期日志 5MB 轮转；stderr 独立文件；WS TCP keepalive；监听失败正确退出；设置快照按 uid 串行化；HTML 5MB 上限；上游响应头 30s 超时。
+- FPK 内加入 `licenses/Apache-2.0.txt`、`licenses/OpenCode-MIT.txt`；`verify-fpk --require-signature`。
+
+### 14.3 验证
+
+| 项 | 结果 |
+| --- | --- |
+| 网关集成测试 | `node --test tests/gateway/*.test.mjs`：**13/13 通过**（管理员门槛、HTML 注入、前缀边界、路径穿越、重复头、Cookie/转发头清洗、跨站 POST/WS 拒绝、同源 WS、去端口 Host WS、设置快照 0600/0700、并发设置合并、并发重启） |
+| 真实 UI（2.6.5 + 2.6.5-1 网关） | 模拟 fnOS 网关（Cookie 门控 + Host 去端口）+ Chromium 1255（Chrome 159）：**447 个请求全部带 Cookie、0 失败、0 console 异常**；双 origin 设置同步一致（`settings.v3` 2164 字符，两个开关一致）；会话资产接口 200 |
+| 上游默认配置 | `session_asset` 仍默认关闭（`/api/experimental/session/<id>/asset` → 503）；2.6.5-1 启动配置启用后 → 200 |
+| x86 unsigned | `dist/opencode-fnos-x86-v2.6.5-1-oc-2.6.5-unsigned.fpk`，**132,179,100 B**，SHA256 `053c02cacb15d84563d298e089ba5c3113425b6ab6498b1058d2208a3f98f380`；`verify-fpk` 通过 |
+| arm unsigned | `dist/opencode-fnos-arm-v2.6.5-1-oc-2.6.5-unsigned.fpk`，**131,337,282 B**，SHA256 `6a4b6397a1e5ce1c500810dd038c03ad13ef33cd0e4a46d6f0ddd5fe7e3052b4`；`verify-fpk` 通过 |
+| 上游一致性 | 两个架构二进制 SHA256 与 2.6.5 基线一致；`verify-upstream-integrity` x86/arm 通过 |
+
+### 14.4 未完成 / 限制
+
+- **ARM 真机**：无 ARM 设备，arm 包只做哈希、ELF AArch64、FPK 校验；不得据此提交 ARM 商店包。
+- **真机 x86 2.6.5-1**：尚未安装复验（当前真机为 2.6.5）。
+- **2.6.5-1 签名**：尚未用真实私钥签发；Release 只提供 unsigned 测试包。
+- **多浏览器**：只在 Chromium 1255 上验证；Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+ 的最低版本来自上游说明，未逐一实测。
+- **签名密码学校验**：fnpack 无 verify 子命令，仅校验包内 `META-INF` 结构与证书一致性。

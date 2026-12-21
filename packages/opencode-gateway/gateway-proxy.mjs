@@ -46,6 +46,8 @@ const LOG_FILE = path.join(LOG_DIR, "gateway.log")
 const SETTINGS_DIR = path.join(PKGVAR, "settings")
 const SETTINGS_META_KEY = "fnos.ui-sync.meta"
 const MAX_SETTINGS_BYTES = 1024 * 1024
+const MAX_HTML_BYTES = 5 * 1024 * 1024
+const MAX_LOG_BYTES = 5 * 1024 * 1024
 const VERSION = env.GATEWAY_VERSION || "1.0.17"
 const UPSTREAM_VERSION = env.OPENCODE_UPSTREAM_VERSION || "unknown"
 const MAX_RESTARTS = Number(env.GATEWAY_MAX_RESTARTS || 5)
@@ -69,23 +71,30 @@ if (!PASSWORD) {
 const BASIC_AUTH = "Basic " + Buffer.from(`opencode:${PASSWORD}`, "utf8").toString("base64")
 
 fs.mkdirSync(LOG_DIR, { recursive: true })
-// Rotate gateway.log at startup (keep one previous file) so logs cannot grow without bound.
+let logBytes = 0
 try {
-  const st = fs.statSync(LOG_FILE)
-  if (st.size > 5 * 1024 * 1024) {
-    fs.rmSync(LOG_FILE + ".1", { force: true })
-    fs.renameSync(LOG_FILE, LOG_FILE + ".1")
-  }
+  logBytes = fs.statSync(LOG_FILE).size
 } catch {}
 
 // ---------------------------------------------------------------------------
 // logging
 // ---------------------------------------------------------------------------
+function rotateLog() {
+  try {
+    fs.rmSync(LOG_FILE + ".1", { force: true })
+    fs.renameSync(LOG_FILE, LOG_FILE + ".1")
+    logBytes = 0
+  } catch {}
+}
+if (logBytes > MAX_LOG_BYTES) rotateLog()
+
 function log(level, msg, extra) {
   const line = `${new Date().toISOString()} [${level}] ${msg}${extra ? " " + JSON.stringify(extra) : ""}\n`
   if (level === "ERROR") process.stderr.write(line)
   try {
     fs.appendFileSync(LOG_FILE, line)
+    logBytes += Buffer.byteLength(line)
+    if (logBytes > MAX_LOG_BYTES) rotateLog()
   } catch {}
 }
 
@@ -174,9 +183,9 @@ function resolvePath(rawUrl) {
   }
   if (decoded.includes("\0") || decoded.includes("\\")) return null
   const normalized = path.posix.normalize(decoded)
-  if (!normalized.startsWith(PREFIX)) return null
+  if (PREFIX && normalized !== PREFIX && !normalized.startsWith(PREFIX + "/")) return null
   const rest = normalized.slice(PREFIX.length) || "/"
-  if (rest.includes("..")) return null
+  if (rest.split("/").some((segment) => segment === "..")) return null
   const rel = rest.startsWith("/") ? rest : `/${rest}`
   const decodedRel = rel === "" ? "/" : rel
   const encodedRel = encodeRelativePath(decodedRel)
@@ -212,7 +221,12 @@ const HOP_BY_HOP = new Set([
 function proxyRequestHeaders(req, { identityEncoding = true, stripConditional = false } = {}) {
   const headers = {}
   for (const [k, v] of Object.entries(req.headers)) {
-    if (HOP_BY_HOP.has(k.toLowerCase())) continue
+    const lower = k.toLowerCase()
+    // Strip hop-by-hop, client-supplied forwarding headers, the NAS session cookie and
+    // fnOS identity headers: upstream only needs the gateway's own trusted values.
+    if (HOP_BY_HOP.has(lower)) continue
+    if (lower === "cookie" || lower.startsWith("x-trim-")) continue
+    if (["forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-port", "x-forwarded-server", "x-real-ip", "x-forwarded-proto"].includes(lower)) continue
     headers[k] = v
   }
   // Upstream runs on loopback and performs Origin/Host checks for CSRF/PTY tickets.
@@ -222,7 +236,7 @@ function proxyRequestHeaders(req, { identityEncoding = true, stripConditional = 
   headers["x-forwarded-host"] = String(req.headers.host || headers.host)
   headers.authorization = BASIC_AUTH
   if (identityEncoding) headers["accept-encoding"] = "identity"
-  headers["x-forwarded-proto"] = String(req.headers["x-forwarded-proto"] || "http")
+  headers["x-forwarded-proto"] = String(req.headers["x-forwarded-proto"] || "").toLowerCase() === "https" ? "https" : "http"
   if (req.headers.origin) headers.origin = `http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`
   if (stripConditional) {
     delete headers["if-none-match"]
@@ -268,17 +282,27 @@ function proxyHttp(req, res, upstreamPath, { identityEncoding = true, injectHtml
       headers: proxyRequestHeaders(req, { identityEncoding, stripConditional: injectHtml }),
     },
     (upstreamRes) => {
+      settled = true
+      upstreamReq.setTimeout(0)
       const contentType = String(upstreamRes.headers["content-type"] || "").toLowerCase()
       const isSse = contentType.includes("text/event-stream")
       const isHtml = injectHtml && contentType.includes("text/html")
       if (isHtml && req.method !== "HEAD") {
         // Buffer HTML only (small) so the settings-sync adapter script can be injected.
         const chunks = []
-        upstreamRes.on("data", (chunk) => chunks.push(chunk))
+        let htmlBytes = 0
+        upstreamRes.on("data", (chunk) => {
+          htmlBytes += chunk.length
+          if (htmlBytes > MAX_HTML_BYTES) {
+            upstreamRes.destroy(new Error("upstream html too large"))
+            return
+          }
+          chunks.push(chunk)
+        })
         upstreamRes.on("error", (err) => {
           log("ERROR", "upstream html stream error", { error: String(err.message || err) })
           if (!res.headersSent) sendText(res, 502, "bad gateway")
-          else res.end()
+          else res.destroy()
         })
         upstreamRes.on("end", () => {
           if (res.writableEnded) return
@@ -328,6 +352,8 @@ function proxyHttp(req, res, upstreamPath, { identityEncoding = true, injectHtml
       upstreamRes.pipe(res)
     },
   )
+  // Bound only the wait for response headers; SSE/streaming bodies may legitimately idle.
+  upstreamReq.setTimeout(30000, () => upstreamReq.destroy(new Error("upstream response timeout")))
   upstreamReq.on("error", (err) => {
     if (settled) return
     settled = true
@@ -336,6 +362,9 @@ function proxyHttp(req, res, upstreamPath, { identityEncoding = true, injectHtml
     else sendJson(res, 502, { error: "bad_gateway", message: "OpenCode 服务不可用，请稍后重试或联系管理员。" })
   })
   req.on("aborted", () => upstreamReq.destroy())
+  res.on("close", () => {
+    if (!res.writableEnded) upstreamReq.destroy()
+  })
   req.pipe(upstreamReq)
 }
 
@@ -348,7 +377,18 @@ function handleUpgrade(req, socket, head) {
     socket.write("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n")
     return socket.destroy()
   }
+  for (const name of ["x-trim-userid", "x-trim-isadmin", "x-trim-username"]) {
+    if (hasDuplicateHeader(req, name)) {
+      socket.write("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n")
+      return socket.destroy()
+    }
+  }
   if (!isAdminRequest(req)) {
+    socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n")
+    return socket.destroy()
+  }
+  if (!isSameOriginUpgrade(req)) {
+    log("WARN", "cross-origin websocket rejected", { origin: headerValue(req, "origin"), host: headerValue(req, "host"), site: headerValue(req, "sec-fetch-site") })
     socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n")
     return socket.destroy()
   }
@@ -364,13 +404,14 @@ function handleUpgrade(req, socket, head) {
     const value = req.rawHeaders[i + 1]
     const lower = key.toLowerCase()
     if (["connection", "upgrade", "host", "origin", "authorization", "proxy-connection"].includes(lower)) continue
-    if (lower.startsWith("x-forwarded-")) continue
+    if (lower === "cookie" || lower.startsWith("x-trim-")) continue
+    if (lower.startsWith("x-forwarded-") || lower === "forwarded" || lower === "x-real-ip") continue
     lines.push(`${key}: ${value}`)
   }
   const forwardedHost = String(req.headers.host || `${UPSTREAM_HOST}:${UPSTREAM_PORT}`)
   lines.push(`Host: ${UPSTREAM_HOST}:${UPSTREAM_PORT}`)
   lines.push(`X-Forwarded-Host: ${forwardedHost}`)
-  lines.push(`X-Forwarded-Proto: ${String(req.headers["x-forwarded-proto"] || "http")}`)
+  lines.push(`X-Forwarded-Proto: ${String(req.headers["x-forwarded-proto"] || "").toLowerCase() === "https" ? "https" : "http"}`)
   if (req.headers.origin) lines.push(`Origin: http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`)
   lines.push(`Authorization: ${BASIC_AUTH}`)
   lines.push("Connection: Upgrade")
@@ -386,10 +427,14 @@ function handleUpgrade(req, socket, head) {
     socket.destroy()
   })
   socket.on("error", () => upstream.destroy())
+  socket.on("close", () => upstream.destroy())
+  upstream.on("close", () => socket.destroy())
   socket.setTimeout(0)
   upstream.setTimeout(0)
   upstream.setNoDelay(true)
   socket.setNoDelay(true)
+  socket.setKeepAlive(true, WS_PING_MS)
+  upstream.setKeepAlive(true, WS_PING_MS)
 }
 
 // ---------------------------------------------------------------------------
@@ -399,6 +444,15 @@ function headerValue(req, name) {
   const value = req.headers[name]
   if (Array.isArray(value)) return null // duplicated header: treat as invalid
   return typeof value === "string" ? value : null
+}
+
+/** Node joins most duplicate headers with ", "; rawHeaders is the only reliable check. */
+function hasDuplicateHeader(req, name) {
+  let count = 0
+  for (let i = 0; i < req.rawHeaders.length; i += 2) {
+    if (req.rawHeaders[i].toLowerCase() === name) count += 1
+  }
+  return count > 1
 }
 
 /** Browsers send Origin on state-changing requests; require it to match Host for local POST routes. */
@@ -415,17 +469,18 @@ function isSameOriginRequest(req) {
   // without a CORS preflight, which this gateway never grants.
   const adapter = headerValue(req, "x-fnos-adapter")
   if (adapter === "ui-sync" || adapter === "ui-restart") return true
+  const host = headerValue(req, "host")
   // Fallback for proxies that forward neither Sec-Fetch-Site nor custom headers:
-  // browser-generated Origin/Referer must agree and the referrer must be our app page.
+  // the Referer must belong to the app origin derived from the trusted Host, not to
+  // the (attacker-controlled) Origin header.
   const referer = headerValue(req, "referer")
-  if (referer) {
+  if (referer && host) {
     try {
-      const o = new URL(origin)
       const r = new URL(referer)
-      if (r.origin === o.origin && (r.pathname === PREFIX || r.pathname.startsWith(PREFIX + "/"))) return true
+      const h = new URL(`http://${host}`)
+      if (r.hostname === h.hostname && (!h.port || r.port === h.port) && (r.pathname === PREFIX || r.pathname.startsWith(PREFIX + "/"))) return true
     } catch {}
   }
-  const host = headerValue(req, "host")
   if (!host) return false
   try {
     const o = new URL(origin)
@@ -434,6 +489,33 @@ function isSameOriginRequest(req) {
     // When Host carries an explicit port, require an exact match. A port-less Host
     // (fnOS nginx $host) is accepted only via the browser-set checks above.
     return Boolean(h.port) && o.port === h.port
+  } catch {
+    return false
+  }
+}
+
+/**
+ * WebSocket handshakes do not always carry Referer, and fnOS nginx forwards a port-less Host.
+ * Accept a matching Origin hostname in that case (cross-site origins are still rejected);
+ * non-browser clients without Origin remain allowed.
+ */
+function isSameOriginUpgrade(req) {
+  const site = headerValue(req, "sec-fetch-site")
+  if (site === "same-origin") return true
+  if (site && site !== "same-origin") return false
+  const origin = headerValue(req, "origin")
+  if (!origin) return true
+  const host = headerValue(req, "host")
+  if (!host) return false
+  try {
+    const o = new URL(origin)
+    const h = new URL(`http://${host}`)
+    if (o.hostname !== h.hostname) return false
+    if (h.port) return o.port === h.port
+    const referer = headerValue(req, "referer")
+    if (!referer) return true
+    const r = new URL(referer)
+    return r.hostname === h.hostname && (r.pathname === PREFIX || r.pathname.startsWith(PREFIX + "/"))
   } catch {
     return false
   }
@@ -538,7 +620,7 @@ function writeSettingsSnapshot(uid, values) {
   fs.mkdirSync(SETTINGS_DIR, { recursive: true, mode: 0o700 })
   const savedAt = Date.now()
   const file = settingsSnapshotFile(uid)
-  const tmp = `${file}.${process.pid}.${savedAt}.tmp`
+  const tmp = `${file}.${process.pid}.${savedAt}.${Math.random().toString(36).slice(2)}.tmp`
   fs.writeFileSync(tmp, JSON.stringify({ version: 1, savedAt, values }), { mode: 0o600 })
   try {
     fs.renameSync(tmp, file)
@@ -547,6 +629,18 @@ function writeSettingsSnapshot(uid, values) {
     throw err
   }
   return savedAt
+}
+
+// Serialize read-merge-write per user so two concurrent PUTs cannot lose keys.
+const settingsWriteQueues = new Map()
+function withSettingsLock(uid, fn) {
+  const prev = settingsWriteQueues.get(uid) || Promise.resolve()
+  const next = prev.then(fn, fn)
+  settingsWriteQueues.set(uid, next)
+  next.catch(() => {}).finally(() => {
+    if (settingsWriteQueues.get(uid) === next) settingsWriteQueues.delete(uid)
+  })
+  return next
 }
 
 function readJsonBody(req, maxBytes) {
@@ -794,7 +888,7 @@ button.sec{background:#eef0f2;color:#1f2328}textarea{width:100%;box-sizing:borde
 <p id="msg" class="hint" style="min-height:18px"></p>
 <textarea id="data" placeholder="点击“导出当前设置”，或粘贴另一访问地址导出的 JSON…"></textarea>
 <p class="hint">仅导出/导入本应用的 <code>opencode.*</code> 与 <code>settings.v3</code>；不含 Provider 密钥与会话（它们在服务端）。备份可能包含服务器连接信息，请勿公开。若同一地址使用久了设置仍丢失，可能是浏览器/WebView 清理站点数据或 localStorage 配额驱逐，可在本页随时导出备份。</p>
-<p><a href="/app/opencode-fnos/">返回应用</a></p>
+<p><a href="${PREFIX}/">返回应用</a></p>
 </div><script>
 var data=document.getElementById('data');
 document.getElementById('origin').textContent=location.origin;
@@ -838,15 +932,17 @@ function handleLocalRoute(req, res, rel) {
           if (!isSyncSettingKey(key) || typeof value !== "string") continue
           cleaned[key] = value
         }
-        // Merge with the existing snapshot: a missing key (e.g. localStorage quota eviction)
-        // must never erase a previously saved preference.
-        const existing = readSettingsSnapshot(uid)
-        const merged = { ...(existing ? existing.values : {}), ...cleaned }
-        const bytes = Buffer.byteLength(JSON.stringify(merged))
-        if (bytes > MAX_SETTINGS_BYTES) return sendJson(res, 413, { error: "too_large", message: "设置快照超过大小限制。" })
-        const savedAt = writeSettingsSnapshot(uid, merged)
-        log("INFO", "ui settings saved", { uid, keys: Object.keys(merged).length, incoming: Object.keys(cleaned).length, bytes, savedAt })
-        return sendJson(res, 200, { ok: true, savedAt, keys: Object.keys(merged).length })
+        return withSettingsLock(uid, () => {
+          // Merge with the existing snapshot: a missing key (e.g. localStorage quota eviction)
+          // must never erase a previously saved preference.
+          const existing = readSettingsSnapshot(uid)
+          const merged = { ...(existing ? existing.values : {}), ...cleaned }
+          const bytes = Buffer.byteLength(JSON.stringify(merged))
+          if (bytes > MAX_SETTINGS_BYTES) return sendJson(res, 413, { error: "too_large", message: "设置快照超过大小限制。" })
+          const savedAt = writeSettingsSnapshot(uid, merged)
+          log("INFO", "ui settings saved", { uid, keys: Object.keys(merged).length, incoming: Object.keys(cleaned).length, bytes, savedAt })
+          return sendJson(res, 200, { ok: true, savedAt, keys: Object.keys(merged).length })
+        })
       })
       .catch((err) => {
         const status = Number(err && err.status) || 500
@@ -1030,6 +1126,7 @@ class UpstreamSupervisor {
     this.stopping = false
     this.restartTimer = null
     this.readyTimer = null
+    this.restartPromise = null
     this.pid = null
     this.lastError = ""
   }
@@ -1104,6 +1201,8 @@ class UpstreamSupervisor {
       log("ERROR", "failed to spawn upstream", { error: this.lastError })
     })
     child.on("exit", (code, signal) => {
+      // A newer child may already have replaced this one (e.g. after a restart).
+      if (this.child !== child) return
       this.child = null
       try {
         const pidFile = path.join(PKGVAR, "upstream.pid")
@@ -1188,8 +1287,6 @@ class UpstreamSupervisor {
       this.readyTimer = null
     }
     const child = this.child
-    this.child = null
-    this.pid = null
     if (!child) {
       this.state = "stopped"
       return
@@ -1214,15 +1311,23 @@ class UpstreamSupervisor {
         finish()
       }, 10000)
     })
+    if (this.child === child) this.child = null
+    this.pid = null
     this.state = "stopped"
   }
 
   async restart() {
-    this.stopping = true
-    await this.stop()
-    this.stopping = false
-    this.attempts = 0
-    this.start()
+    if (this.restartPromise) return this.restartPromise
+    this.restartPromise = (async () => {
+      this.stopping = true
+      await this.stop()
+      this.stopping = false
+      this.attempts = 0
+      this.start()
+    })().finally(() => {
+      this.restartPromise = null
+    })
+    return this.restartPromise
   }
 }
 
@@ -1254,7 +1359,7 @@ function handleRequest(req, res) {
 
     // Basic hardening: duplicated identity headers are never legitimate behind trim_http_cgi.
     for (const name of ["x-trim-userid", "x-trim-isadmin", "x-trim-username"]) {
-      if (Array.isArray(req.headers[name])) return sendText(res, 400, "bad request")
+      if (hasDuplicateHeader(req, name)) return sendText(res, 400, "bad request")
     }
 
     const { rel } = parsed
@@ -1262,6 +1367,15 @@ function handleRequest(req, res) {
     if (rel === "/__gateway/health" && req.method === "GET") return handleLocalRoute(req, res, rel)
     if (!isAdminRequest(req)) return sendAdminOnly(res)
     if (rel.startsWith("/__gateway/")) return handleLocalRoute(req, res, rel)
+
+    // State-changing proxied requests must be same-origin. Non-browser API clients have no
+    // Origin and remain allowed; cross-site browser requests are rejected before reaching
+    // the upstream (whose own Origin check is neutralized by the loopback rewrite).
+    const method = String(req.method || "").toUpperCase()
+    if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && !isSameOriginRequest(req)) {
+      log("WARN", "cross-origin proxy request rejected", { method, path: rel, origin: headerValue(req, "origin"), host: headerValue(req, "host"), site: headerValue(req, "sec-fetch-site") })
+      return sendJson(res, 403, { error: "forbidden", message: "跨站请求被拒绝。" })
+    }
 
     const search = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : ""
     const api = isApiPath(rel)
@@ -1348,7 +1462,7 @@ async function shutdown(reason) {
     } catch {}
   }
   log("INFO", "shutdown complete")
-  process.exit(0)
+  process.exit(process.exitCode || 0)
 }
 
 process.on("SIGTERM", () => void shutdown("SIGTERM"))

@@ -63,7 +63,7 @@ PY
   [ "$ACTUAL_ARCHIVE_SHA" = "$ARCHIVE_SHA" ] || { echo "FAIL: $ASSET archive sha256 mismatch: expected $ARCHIVE_SHA, got $ACTUAL_ARCHIVE_SHA" >&2; exit 1; }
   mkdir -p "$TMP/$ARCH"
   tar -xzf "$ARCHIVE" -C "$TMP/$ARCH"
-  BIN="$(find "$TMP/$ARCH" -maxdepth 3 -type f -name opencode | head -1)"
+  BIN="$(find "$TMP/$ARCH" -maxdepth 3 -type f -name opencode -print -quit)"
   [ -n "$BIN" ] || { echo "FAIL: opencode binary not found in $ASSET" >&2; exit 1; }
   ACTUAL_BIN_SHA="$(sha256sum "$BIN" | awk '{print $1}')"
   [ "$ACTUAL_BIN_SHA" = "$BINARY_SHA" ] || { echo "FAIL: extracted binary sha256 mismatch for $ARCH: expected $BINARY_SHA, got $ACTUAL_BIN_SHA" >&2; exit 1; }
