@@ -16,3 +16,5 @@ node_modules/
 *.sock
 .DS_Store
 .cache/
+sign-build/SHA256SUMS.txt
+artifacts/

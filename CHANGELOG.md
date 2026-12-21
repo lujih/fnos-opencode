@@ -1,6 +1,6 @@
 # 更新日志（Changelog）
 
-本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.6.1**。
+本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.6.5**（应用版本号与上游同步）。
 完整技术细节见 `docs/` 与 git 历史；历史逐版本验证记录已合并到 [docs/VALIDATION.md](docs/VALIDATION.md)。
 
 ## [2.6.5] - 2026-12-20

@@ -21,12 +21,13 @@ case "$ARCH_ARG" in
   *) echo "FAIL: unsupported --arch '$ARCH_ARG' (x86|arm|all)" >&2; exit 1 ;;
 esac
 VERSION="$(awk -F'=' '/^version/{gsub(/ /,"",$2);print $2}' "$APP/manifest")"
+BASE_UPSTREAM="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["upstream"])' "$ROOT/docs/upstream-baseline.json")"
 if [ -n "${UPSTREAM:-}" ]; then
+  [ "$UPSTREAM" = "$BASE_UPSTREAM" ] || { echo "FAIL: UPSTREAM $UPSTREAM != baseline upstream $BASE_UPSTREAM (BASELINE not modified)" >&2; exit 1; }
   printf '%s\n' "$UPSTREAM" > "$APP/app/server/BASELINE"
 fi
 UPSTREAM_VER="$(tr -d '[:space:]' < "$APP/app/server/BASELINE" 2>/dev/null || true)"
 [ -n "$UPSTREAM_VER" ] || { echo "FAIL: missing apps/opencode-fnos/app/server/BASELINE" >&2; exit 1; }
-BASE_UPSTREAM="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["upstream"])' "$ROOT/docs/upstream-baseline.json")"
 [ "$UPSTREAM_VER" = "$BASE_UPSTREAM" ] || { echo "FAIL: BASELINE $UPSTREAM_VER != baseline upstream $BASE_UPSTREAM" >&2; exit 1; }
 cd "$ROOT"
 "$ROOT/scripts/dev-check.sh" >/dev/null || { echo "[build] dev-check failed (i18n/wizard/script/docs)"; exit 1; }

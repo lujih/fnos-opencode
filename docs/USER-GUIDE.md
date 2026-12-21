@@ -2,7 +2,7 @@
 
 ## 1. 安装
 
-- 应用中心 → 搜索/手动安装 `Fncode for OpenCode`（或下载 GitHub Release 中的签名包后在应用中心手动安装）；
+- 应用中心 → 搜索/手动安装 `Fncode for OpenCode`（或由维护者提供签名包后在应用中心手动安装；GitHub Release 当前可能只有 unsigned 测试包）；
 - 首次启动会自动创建私有工作区与本地服务，入口仅管理员可见；
 - 先确认已安装 fnOS 的 `nodejs_v24` 运行时；安装包需与设备架构匹配（x86 → `opencode-fnos-x86-*`，ARM64 → `opencode-fnos-arm-*`）。
 

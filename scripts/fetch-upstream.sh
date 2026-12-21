@@ -41,11 +41,23 @@ PY
 )
   ARCHIVE="$ROOT/.cache/$ASSET"
   if [ -f "$ARCHIVE" ]; then
-    echo "[fetch] $ARCH: using cached .cache/$ASSET"
-  else
+    CACHED_SHA="$(sha256sum "$ARCHIVE" | awk '{print $1}')"
+    if [ "$CACHED_SHA" = "$ARCHIVE_SHA" ]; then
+      echo "[fetch] $ARCH: using cached .cache/$ASSET"
+    else
+      echo "[fetch] $ARCH: cached .cache/$ASSET sha256 mismatch; re-downloading" >&2
+      rm -f "$ARCHIVE"
+    fi
+  fi
+  if [ ! -f "$ARCHIVE" ]; then
     mkdir -p "$ROOT/.cache"
     echo "[fetch] $ARCH: downloading $ASSET"
-    curl -fSL --retry 3 --retry-delay 2 -o "$ARCHIVE" "$REPO_URL/releases/download/$TAG/$ASSET"
+    # Download into the per-run temp dir first: an interrupted transfer must never
+    # leave a partial file in .cache that later runs mistake for a valid archive.
+    curl -fSL --retry 3 --retry-delay 2 -o "$TMP/$ASSET" "$REPO_URL/releases/download/$TAG/$ASSET"
+    DOWNLOADED_SHA="$(sha256sum "$TMP/$ASSET" | awk '{print $1}')"
+    [ "$DOWNLOADED_SHA" = "$ARCHIVE_SHA" ] || { echo "FAIL: downloaded $ASSET sha256 mismatch: expected $ARCHIVE_SHA, got $DOWNLOADED_SHA" >&2; exit 1; }
+    mv -f "$TMP/$ASSET" "$ARCHIVE"
   fi
   ACTUAL_ARCHIVE_SHA="$(sha256sum "$ARCHIVE" | awk '{print $1}')"
   [ "$ACTUAL_ARCHIVE_SHA" = "$ARCHIVE_SHA" ] || { echo "FAIL: $ASSET archive sha256 mismatch: expected $ARCHIVE_SHA, got $ACTUAL_ARCHIVE_SHA" >&2; exit 1; }

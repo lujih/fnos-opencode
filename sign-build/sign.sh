@@ -3,6 +3,7 @@
 # 用法: bash sign-build/sign.sh [私钥路径] [all|x86|arm] [证书路径]
 #   默认: 私钥 /root/developer.key；架构 all；证书 sign-build/developer.crt
 # 产物: sign-build/opencode-fnos-{x86,arm}-v<版本>-oc-<上游版本>-signed.fpk
+set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 KEY="${1:-/root/developer.key}"
 ARCHS="${2:-all}"
@@ -18,8 +19,8 @@ case "$ARCHS" in all) ARCH_LIST="x86 arm" ;; x86|arm) ARCH_LIST="$ARCHS" ;; *) f
 bash "$REPO/scripts/dev-check.sh" >/dev/null || fail "dev-check 失败（i18n 占位符/语法/JSON/文档链接）"
 
 echo "== 校验私钥与证书是否配对 =="
-CERT_PUB="$(openssl x509 -in "$CRT" -noout -pubkey 2>/dev/null)"
-KEY_PUB="$(openssl pkey -in "$KEY" -pubout 2>/dev/null)"
+CERT_PUB="$(openssl x509 -in "$CRT" -noout -pubkey 2>/dev/null || true)"
+KEY_PUB="$(openssl pkey -in "$KEY" -pubout 2>/dev/null || true)"
 [ -n "$CERT_PUB" ] && [ "$CERT_PUB" = "$KEY_PUB" ] || fail "私钥与证书不匹配（请确认证书是用这套 key 的 CSR 签发的）"
 echo "OK: key/crt 匹配"
 
@@ -47,6 +48,6 @@ for ARCH in $ARCH_LIST; do
   ls -la "$OUT"
   sha256sum "$OUT"
   tar -tzf "$OUT" | grep -E '^META-INF/' || echo "WARN: 包内未见 META-INF（可能未签名）"
-  bash "$REPO/scripts/verify-fpk.sh" "$OUT" || fail "签名包校验失败：$ARCH"
+  bash "$REPO/scripts/verify-fpk.sh" "$OUT" --require-signature || fail "签名包校验失败：$ARCH"
   echo "SIGNED_PACKAGE=$OUT"
 done

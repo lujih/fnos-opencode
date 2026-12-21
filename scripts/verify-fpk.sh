@@ -1,8 +1,11 @@
 #!/bin/bash
-# FPK 产物门禁：存在性/成员/体积/签名（可选）/上游架构、二进制与元数据
+# FPK 产物门禁：存在性/成员/体积/签名（可选或强制）/上游架构、二进制与元数据
+# 用法: verify-fpk.sh <file.fpk> [--require-signature]
 # 注意: fnpack 失败时退出码仍可能为 0，因此必须以产物与内容断言为准。
 set -euo pipefail
-FPK="${1:?usage: $0 <file.fpk>}"
+FPK="${1:?usage: $0 <file.fpk> [--require-signature]}"
+MODE="${2:-}"
+case "$MODE" in ""|--require-signature) ;; *) echo "usage: $0 <file.fpk> [--require-signature]" >&2; exit 2 ;; esac
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BASELINE="$ROOT/docs/upstream-baseline.json"
 [ -f "$FPK" ] || { echo "FAIL: missing $FPK"; exit 1; }
@@ -23,11 +26,11 @@ done
 if grep -qE '^server/ui(/|$)' <<<"$APP_LIST"; then
   echo "FAIL: package bundles static UI under server/ui (2.6.1+ serves UI from the upstream binary)"; exit 1
 fi
-tar -xzf "$TMP/app.tgz" -C "$TMP" server/UPSTREAM-INFO.json server/opencode server/gateway-proxy.mjs
-python3 - "$TMP/server/UPSTREAM-INFO.json" "$BASELINE" "$TMP/server/opencode" "$TMP/manifest" <<'PY'
+tar -xzf "$TMP/app.tgz" -C "$TMP" server/UPSTREAM-INFO.json server/opencode server/gateway-proxy.mjs server/BASELINE
+python3 - "$TMP/server/UPSTREAM-INFO.json" "$BASELINE" "$TMP/server/opencode" "$TMP/manifest" "$TMP/server/BASELINE" <<'PY'
 import json,sys,hashlib,os
 info=json.load(open(sys.argv[1])); base=json.load(open(sys.argv[2]))
-binp=sys.argv[3]; manifest=open(sys.argv[4],encoding='utf-8').read()
+binp=sys.argv[3]; manifest=open(sys.argv[4],encoding='utf-8').read(); pkg_baseline=open(sys.argv[5],encoding='utf-8').read().strip()
 def field(name):
     vals=[l.split('=',1)[1].strip() for l in manifest.splitlines() if l.strip().startswith(name) and l.split('=',1)[0].strip()==name]
     assert vals, f"manifest missing {name}"
@@ -44,9 +47,14 @@ assert info.get("arch")==platform, f"UPSTREAM-INFO arch {info.get('arch')} != ma
 assert info.get("platform")==platform, f"UPSTREAM-INFO platform {info.get('platform')} != manifest platform {platform}"
 assert info.get("binarySha256")==a["binarySha256"], "UPSTREAM-INFO binarySha256 != baseline for arch"
 assert info.get("archiveSha256")==a["archiveSha256"], "UPSTREAM-INFO archiveSha256 != baseline for arch"
+assert info.get("archiveSize")==a["archiveSize"], "UPSTREAM-INFO archiveSize != baseline for arch"
+assert info.get("binarySize")==a["binarySize"], "UPSTREAM-INFO binarySize != baseline for arch"
+assert info.get("binaryVersion")==a["binaryVersion"], "UPSTREAM-INFO binaryVersion != baseline for arch"
 assert (info.get("ui") or {}).get("mode")=="upstream-bundled", "UPSTREAM-INFO ui.mode != upstream-bundled"
 actual=hashlib.sha256(open(binp,'rb').read()).hexdigest()
 assert actual==a["binarySha256"], "packaged opencode binary sha256 != upstream baseline for arch"
+assert os.path.getsize(binp)==a["binarySize"], "packaged opencode binary size != baseline for arch"
+assert pkg_baseline==str(base.get("upstream")), f"server/BASELINE {pkg_baseline} != baseline {base.get('upstream')}"
 assert info.get("fpkVersion")==ver, f"UPSTREAM-INFO fpkVersion {info.get('fpkVersion')} != manifest {ver}"
 print(f"[verify] upstream metadata ok: {info.get('upstream')} {platform} binary={info.get('binarySha256')[:12]}")
 PY
@@ -60,6 +68,14 @@ assert "nativeFetch" not in s, "gateway still carries the removed credential shi
 print("[verify] gateway proxy ok (upstream UI proxy + settings sync/CSRF adapter)")
 PY
 echo "[verify] app members ok"
-echo "$LIST" | grep -q '^META-INF/signature.json$' && echo "[verify] signed package" || echo "[verify] unsigned package (local/CI only)"
+if echo "$LIST" | grep -q '^META-INF/signature.json$'; then
+  for m in META-INF/signature.json META-INF/checksums.json META-INF/developer.crt; do
+    grep -qx "$m" <<<"$LIST" || { echo "FAIL: signed package missing $m"; exit 1; }
+  done
+  echo "[verify] signed package"
+else
+  [ "$MODE" != "--require-signature" ] || { echo "FAIL: signature required but package is unsigned"; exit 1; }
+  echo "[verify] unsigned package (local/CI only)"
+fi
 echo "$LIST" | grep -q '^LICENSE$' || echo "WARN: LICENSE missing at top level"
 echo "[verify] ok"

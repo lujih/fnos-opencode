@@ -85,12 +85,12 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           if [ -n "${FNPACK_DEVELOPER_KEY:-}" ] && [ -n "${FNPACK_DEVELOPER_CERT:-}" ]; then
+            cleanup_key() { rm -f "$RUNNER_TEMP/developer.key" "$RUNNER_TEMP/developer.crt"; }
+            trap cleanup_key EXIT
             printf '%s' "$FNPACK_DEVELOPER_KEY" > "$RUNNER_TEMP/developer.key"
             printf '%s' "$FNPACK_DEVELOPER_CERT" > "$RUNNER_TEMP/developer.crt"
             chmod 600 "$RUNNER_TEMP/developer.key"
-            cp "$RUNNER_TEMP/developer.crt" sign-build/developer.crt
             bash sign-build/sign.sh "$RUNNER_TEMP/developer.key" all "$RUNNER_TEMP/developer.crt"
-            rm -f "$RUNNER_TEMP/developer.key" "$RUNNER_TEMP/developer.crt"
             FILES=(sign-build/opencode-fnos-x86-*-signed.fpk sign-build/opencode-fnos-arm-*-signed.fpk)
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
@@ -99,8 +99,19 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
           [ "${#FILES[@]}" -gt 0 ] || { echo "no packages to publish"; exit 1; }
-          sha256sum "${FILES[@]}" > SHA256SUMS.txt
-          cat SHA256SUMS.txt
+          # Use bare filenames: users download all assets into one directory and run
+          # `sha256sum -c SHA256SUMS.txt`; entries like `dist/foo.fpk` would not resolve.
+          SUMS="$PWD/SHA256SUMS.txt"
+          : > "$SUMS"
+          for f in "${FILES[@]}"; do
+            ( cd "$(dirname "$f")" && sha256sum "$(basename "$f")" ) >> "$SUMS"
+          done
+          cat "$SUMS"
+          CHECK_DIR="$(mktemp -d)"
+          cp "${FILES[@]}" "$CHECK_DIR/"
+          cp "$SUMS" "$CHECK_DIR/SHA256SUMS.txt"
+          ( cd "$CHECK_DIR" && sha256sum -c SHA256SUMS.txt )
+          rm -rf "$CHECK_DIR"
 
       - name: Publish GitHub Release
         env:

@@ -25,7 +25,7 @@
 bash sign-build/sign.sh                            # 默认 /root/developer.key；同时签 x86 与 arm
 ```
 
-6. 校验签名包（`sign.sh` 会自动调用 `verify-fpk.sh`）：确认版本 2.6.5（= 上游 2.6.5）、x86 与 arm 两个包、`META-INF/{checksums.json,signature.json,cert}`、manifest `platform` 与 `maintainer_url`/`distributor_url`、无 `server/ui`、对应架构二进制 SHA256 匹配、`x-fnos-adapter`/`session_asset` 存在且无旧凭据 shim（`nativeFetch`）；记录两个 SHA256；
+6. 校验签名包（`sign.sh` 会自动调用 `verify-fpk.sh`）：确认版本 2.6.5（= 上游 2.6.5）、x86 与 arm 两个包、`META-INF/{checksums.json,signature.json,developer.crt}`、manifest `platform` 与 `maintainer_url`/`distributor_url`、无 `server/ui`、对应架构二进制 SHA256 匹配、`x-fnos-adapter`/`session_asset` 存在且无旧凭据 shim（`nativeFetch`）；记录两个 SHA256；
 7. 在真实 fnOS 上安装/升级并完成 [NEXT-STEPS.md](NEXT-STEPS.md) 的验收项（重点：使用 **Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+** 浏览器打开新 Rune UI（2.6.4+ 不再要求 JSPI）；2.5.1 设置迁移；跨地址同步）；
 8. 提交并推送 `main`，创建并推送 tag：
 

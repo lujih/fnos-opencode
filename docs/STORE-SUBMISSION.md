@@ -1,6 +1,6 @@
 # 上架提交材料包（v2.6.5 / OpenCode 2.6.5，x86 + ARM64）
 
-> 状态：v1.0.0 已通过审核；**本轮为 v2.6.5 更新提交（需分别提交 x86 与 arm 两个架构包）**；**应用版本号与上游 OpenCode 版本同步**，开发者（上游）`https://github.com/anomalyco/opencode`、发布者 `https://github.com/lujih/fnos-opencode`。上游同步到 OpenCode 2.6.5：浏览器最低要求降至 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（不再要求 JSPI）；修复同源反向代理/SSO 会话过期后 Web 卡在连接服务器；Web 粘贴不再依赖 clipboard-read；保留 2.6.3 的 Rune 崩溃修复、原生同源凭据、设置跨地址同步与 `session_asset` 默认启用。签名包由维护者 Root 执行 `sign-build/sign.sh` 生成（预期 `sign-build/opencode-fnos-x86-v2.6.5-oc-2.6.5-signed.fpk` 与 `sign-build/opencode-fnos-arm-v2.6.5-oc-2.6.5-signed.fpk`）。
+> 状态：v1.0.0 已通过审核；**本轮为 v2.6.5 更新提交（需分别提交 x86 与 arm 两个架构包）**；**应用版本号与上游 OpenCode 版本同步**，开发者（上游）`https://github.com/anomalyco/opencode`、发布者 `https://github.com/lujih/fnos-opencode`。上游同步到 OpenCode 2.6.5：浏览器最低要求降至 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（不再要求 JSPI）；修复同源反向代理/SSO 会话过期后 Web 卡在连接服务器；Web 粘贴不再依赖 clipboard-read；保留 2.6.3 的 Rune 崩溃修复、原生同源凭据、设置跨地址同步与 `session_asset` 默认启用。签名包已由维护者用 fnOS 开发者证书签发（本地 `sign-build/`，不入 git）：`opencode-fnos-x86-v2.6.5-oc-2.6.5-signed.fpk`（132,179,287 B，SHA256 `695c7421…`）与 `opencode-fnos-arm-v2.6.5-oc-2.6.5-signed.fpk`（131,334,312 B，SHA256 `9e3b8fd3…`）。
 > 关联：[PRIVACY.md](PRIVACY.md)、[SECURITY.md](SECURITY.md)、[AUTHORIZED-DIRECTORIES.md](AUTHORIZED-DIRECTORIES.md)、[SETTINGS-PERSISTENCE.md](SETTINGS-PERSISTENCE.md)、[UPSTREAM-INTEGRITY.md](UPSTREAM-INTEGRITY.md)、[VALIDATION.md](VALIDATION.md)
 
 ---
@@ -16,7 +16,7 @@
 | 本次版本 | **2.6.5**（应用版本号与上游 OpenCode 2.6.5 同步；包含 2.6.4 浏览器兼容扩展） |
 | 平台 | **x86** 与 **arm**（ARM64；两个独立 FPK） |
 | 运行基线 | OpenCode **2.6.5**（x86 归档 `cf5c9430…` / 二进制 `e28957f7…`；arm64 归档 `4e0eff93…` / 二进制 `c8781f96…`；均与官方 `SHA256SUMS` 一致） |
-| **签字包（本次提交）** | 预期 `sign-build/opencode-fnos-x86-v2.6.5-oc-2.6.5-signed.fpk`、`sign-build/opencode-fnos-arm-v2.6.5-oc-2.6.5-signed.fpk`（Root 运行 `sign-build/sign.sh` 生成） |
+| **签字包（本次提交）** | `sign-build/opencode-fnos-x86-v2.6.5-oc-2.6.5-signed.fpk`（132,179,287 B，SHA256 `695c7421…`）、`sign-build/opencode-fnos-arm-v2.6.5-oc-2.6.5-signed.fpk`（131,334,312 B，SHA256 `9e3b8fd3…`）；含 `META-INF/{signature.json,checksums.json,developer.crt}` |
 | unsigned 包 | `dist/opencode-fnos-x86-v2.6.5-oc-2.6.5-unsigned.fpk`：**132,177,522 B**，SHA256 `6323fe5dc4efdba1344a42e36f30f9894c9b68aae5a7bacdba9eb61d7baec901`<br>`dist/opencode-fnos-arm-v2.6.5-oc-2.6.5-unsigned.fpk`：**131,333,068 B**，SHA256 `7d7ecc4f8b58156481cd064d8e9a9160e8e2b6e294603964e078c793745fd86a` |
 | 依赖 | `nodejs_v24`（网关）；git/python 为可选自适应，不声明依赖 |
 | 上游一致性 | 上游二进制/内置 Rune UI 未修改；按架构分别校验归档与二进制；包内无 `server/ui`；运行时配置仅用上游支持项（`update:"disable"` + `experimental.session_asset`）；2.6.3+ 原生同源凭据（旧 shim 已移除） |
@@ -121,7 +121,7 @@ bash /vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode/sig
 | 5 | 付费内容首行声明 | desc 第一句：免费/不含模型服务/需自备 Key/第三方收费；表单备注与审核说明同步 |
 | 6 | 版本号三段式 + 更新升版 | 应用版本与上游同步：manifest `version = 2.6.5`（= OpenCode 2.6.5），`dev-check.sh`/`verify-fpk.sh` 强制校验；替换过渡构建 2.2.0 |
 | 7 | 名称不得以「飞牛」开头 | 显示名 `Fncode for OpenCode`；非官方声明五处 |
-| 非 7 条 | 介绍/截图/更新说明一致；依赖/配置错误可预期；签名包真机复验；只暴露必要能力 | 截图用最终 v2.6.5 签名包真机拍摄；浏览器最低要求与新兼容性说明已更新；未配 Key 时 UI 正常且不请求模型；网关仅暴露反代路径与管理员本地接口；会话资产 API 经统一网关鉴权；ARM 包需 ARM 设备验证 |
+| 非 7 条 | 介绍/截图/更新说明一致；依赖/配置错误可预期；签名包真机复验；只暴露必要能力 | 截图**待**用最终 v2.6.5 签名包在真机拍摄（见 [STATUS.md](STATUS.md)；勿把待办当已完成）；浏览器最低要求与新兼容性说明已更新；未配 Key 时 UI 正常且不请求模型；网关仅暴露反代路径与管理员本地接口；会话资产 API 经统一网关鉴权；ARM 包需 ARM 设备验证 |
 
 ---
 
@@ -135,7 +135,7 @@ bash /vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode/sig
 | 4 | 应用设置（授权目录） | 展示授权目录与说明（端口/模型不在向导中）；目录名可打码 |
 | 附 | 应用详情页截图 | 应用中心 → 本应用详情页（应用名/版本 2.6.5/平台可见） |
 
-> 截图必须用**最终 v2.6.5 签名包**在真机拍摄（旧版本存在已知问题或已过时，勿用旧包）。ARM 版如需商店截图，请在 ARM 真机用 arm 包拍摄。
+> 截图**必须**用最终 v2.6.5 签名包在真机拍摄（旧版本存在已知问题或已过时，勿用旧包）；当前为待办。ARM 版如需商店截图，请在 ARM 真机用 arm 包拍摄。
 
 ---
 

@@ -210,7 +210,7 @@ fnos-opencode/
 │   └── LICENSE
 ├── packages/opencode-gateway/   # 零依赖 ESM 网关适配层（gateway-proxy.mjs 为唯一源码）
 ├── scripts/                     # fetch-upstream / build-fpk / verify-fpk / verify-upstream-integrity / dev-check / clean
-├── sign-build/                  # sign.sh + 证书 + 签名输入缓存 + 当前签名包
+├── sign-build/                  # sign.sh + 开发者证书 + 当前签名包（本地生成，不入 git；无签名输入缓存）
 ├── dist/                        # 当前 unsigned 包 + SHA256SUMS
 ├── docs/                        # 架构/安全/隐私/审核/状态/验证/设置同步
 └── .github/                     # CI / Release 工作流 / 模板
@@ -250,7 +250,7 @@ flowchart LR
 /var/apps/python312/target/bin
 ```
 
-存在则优先使用（Git 2.56 / Python 3.14 等），不存在回退系统命令（Git 2.39 / Python 3.11）。不声明 `install_dep_apps` 强依赖，官方环境仍可安装运行。
+存在则优先使用（Git 2.56 / Python 3.14 等），不存在回退系统命令（Git 2.39 / Python 3.11）。`manifest` 已声明必需的 `install_dep_apps=nodejs_v24`（网关运行时）；git/python 为可选增强。
 
 ## 10. 关键设计决策
 

@@ -3,11 +3,12 @@ name: ci
 # 每次 push / PR 自动：
 # 1) 静态检查（shell、JSON、manifest、i18n 占位符、文档链接、上游基线结构）；
 # 2) 下载并校验 OpenCode 2.6.5 官方二进制（x86 + arm64），构建 x86 / arm 两个 FPK；
-#    若仓库配置了签名 secrets 且不是 PR，则同时签名；
+#    若仓库配置了签名 secrets 且是 main 分支 push，则同时签名；
 # 3) 把产物（signed 或 unsigned）+ SHA256SUMS.txt 上传为 Actions artifact，可在 Run 页面下载。
 # 打 tag（v*）时由 release.yml 继续创建 GitHub Release。
 on:
   push:
+    branches: ["**"]
   pull_request:
   workflow_dispatch:
 
@@ -103,7 +104,7 @@ jobs:
 
       - name: Sign FPKs when signing secrets are configured
         id: sign
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           FNPACK_DEVELOPER_KEY: ${{ secrets.FNPACK_DEVELOPER_KEY }}
           FNPACK_DEVELOPER_CERT: ${{ secrets.FNPACK_DEVELOPER_CERT }}

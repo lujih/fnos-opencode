@@ -4,7 +4,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VER="$(awk -F'=' '/^version/{gsub(/ /,"",$2);print $2}' "$ROOT/apps/opencode-fnos/manifest")"
-UP="$(tr -d '[:space:]' < "$ROOT/apps/opencode-fnos/app/server/BASELINE" 2>/dev/null || echo 2.6.3)"
+UP="$(tr -d '[:space:]' < "$ROOT/apps/opencode-fnos/app/server/BASELINE" 2>/dev/null || true)"
+[ -n "$UP" ] || { echo "FAIL: missing apps/opencode-fnos/app/server/BASELINE (refusing to guess the current version)" >&2; exit 1; }
 echo "[clean] version=$VER upstream=$UP"
 for f in "$ROOT"/dist/*.fpk; do
   [ -e "$f" ] || continue

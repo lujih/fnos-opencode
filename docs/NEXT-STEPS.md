@@ -2,12 +2,12 @@
 
 ## 0. 立即（P0）
 
-1. **签名 v2.6.5（x86 + arm）**：
+1. ~~**签名 v2.6.5（x86 + arm）**~~ ✅ 已完成（维护者签发，本地 `sign-build/`，不入 git）：
    ```bash
    bash /vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode/sign-build/sign.sh
    ```
    生成 `sign-build/opencode-fnos-x86-v2.6.5-oc-2.6.5-signed.fpk` 与 `sign-build/opencode-fnos-arm-v2.6.5-oc-2.6.5-signed.fpk`；脚本会分别 `verify-fpk.sh`。
-2. **x86 真机升级 2.6.5**（应用中心手动安装 x86 signed 包，保留数据）：
+2. ~~**x86 真机升级 2.6.5**~~ ✅ 已安装（2026-12-21 核对为 2.6.5 / OpenCode 2.6.5）；以下功能仍需复验：
    - 验证此前报错的 Web UI panic 不再出现；
    - **重点验证浏览器兼容**：上游 2.6.4 起最低要求降为 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI；用旧手机浏览器/华为浏览器重新尝试；
    - 验证同源反向代理会话过期后不再卡“Connect to a server”（2.6.4 修复）；Web 粘贴可用；

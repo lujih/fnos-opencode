@@ -106,7 +106,7 @@
 | 依赖 | `nodejs_v24`（网关）；git/python 为可选自适应，不声明依赖 |
 | 浏览器 | 上游 2.6.4+ Web UI 使用标准 async WebAssembly：**Chrome/Edge 114+、Firefox 112+、Safari 17.4+（iOS 17.4+）**；不再要求 JSPI |
 | 当前 unsigned 产物 | `dist/opencode-fnos-x86-v2.6.5-oc-2.6.5-unsigned.fpk`（132,177,522 B，SHA256 `6323fe5dc4efdba1344a42e36f30f9894c9b68aae5a7bacdba9eb61d7baec901`）<br>`dist/opencode-fnos-arm-v2.6.5-oc-2.6.5-unsigned.fpk`（131,333,068 B，SHA256 `7d7ecc4f8b58156481cd064d8e9a9160e8e2b6e294603964e078c793745fd86a`） |
-| GitHub Release | `v2.6.5`：x86 + arm signed 包（如配置签名 secrets）或 unsigned 包 + 单一 `SHA256SUMS.txt` |
+| GitHub Release | `v2.6.5`：x86 + arm unsigned 包 + `SHA256SUMS.txt`（当前仓库未配置签名 secrets）；signed 包由维护者本地签发（`sign-build/`，不入 git） |
 | fnOS 应用中心 | 1.0.0 已审核；2.0.x/2.1.0 真机问题均已修复；**2.6.5 为本次提交**（x86 与 arm 分架构包）；材料见 [STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) |
 
 > 签名包仅由维护者用 fnOS 开发者证书生成；仓库不包含私钥。没有签名 secrets 时 Release 自动回退为 unsigned 包（仅用于开发/测试；上架应用中心需 signed 包）。
@@ -115,14 +115,14 @@
 
 ### 从 fnOS 应用中心
 
-1. 应用中心搜索 **Fncode for OpenCode**（或手动安装 Release 中与设备架构匹配的签名 FPK：x86 设备装 `*-x86-*`，ARM 设备装 `*-arm-*`）；
+1. 应用中心搜索 **Fncode for OpenCode**（或手动安装与设备架构匹配的**签名** FPK：x86 设备装 `*-x86-*`，ARM 设备装 `*-arm-*`）；
 2. 从桌面入口打开应用（仅管理员账号可见）；使用 Chrome/Edge 114+、Firefox 112+、Safari 17.4+（iOS 17.4+）等受支持浏览器；
 3. 在应用内 OpenCode 设置（Providers/Auth）中配置模型/API Key；
 4. 如需访问 `/vol1` 文件：应用设置 → **授权目录** → 添加具体子目录 → 重启应用；在「打开项目」输入完整路径（工作区 `PROJECT-PATHS.md` 有清单）。
 
 ### 从 GitHub Releases 手动安装
 
-- 下载最新 Release 中**与你设备架构匹配**的 `*.fpk`（`x86` 或 `arm`；`signed` 为应用中心包；`unsigned` 仅本地测试）；
+- 下载最新 Release 中**与你设备架构匹配**的 `*.fpk`（`x86` 或 `arm`；`signed` 为应用中心包；`unsigned` 仅本地测试）。当前 `v2.6.5` Release 仅有 unsigned；可安装的 signed 包需由维护者签发或从应用中心获取；
 - 应用中心 → 手动安装 → 选择 FPK；首次安装请先确认已安装 `nodejs_v24` 运行时；
 - **升级提示**：2.6.1 起 Web UI 为上游内置 Rune 界面（无旧静态 UI）；升级后首次打开会由上游自动迁移 2.5.1 的界面设置/标签页状态；
 - **遇到 “OpenCode ran into a problem / range … index out of range for slice…”（Web UI panic）请升级 2.6.5**：该问题属于上游 Rune 运行时崩溃，2.6.3 已包含修复（2.6.5 继续保留）；详见 [VALIDATION.md](docs/VALIDATION.md) §11/§12。
@@ -200,6 +200,7 @@ bash sign-build/sign.sh                  # 默认 /root/developer.key + sign-bui
 | [AUTHORIZED-DIRECTORIES.md](docs/AUTHORIZED-DIRECTORIES.md) | 私有工作区、授权目录、权限边界与排障 |
 | [VALIDATION.md](docs/VALIDATION.md) | 当前验证记录（构建门禁、UI 反代、设置同步、迁移、媒体、崩溃修复说明） |
 | [ADAPTER-REVIEW.md](docs/ADAPTER-REVIEW.md) · [ADAPTER-REVIEW-500.md](docs/ADAPTER-REVIEW-500.md) | 适配层审查报告（完整版 / 500 字版） |
+| [REVIEW-2.6.5.md](docs/REVIEW-2.6.5.md) | v2.6.5 全面审查报告（飞牛规范、网关安全、构建发布、文档一致性；含已修/待修分级） |
 | [STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) | 上架表单、审核说明、x86/arm 提交与截图清单 |
 | [NEXT-STEPS.md](docs/NEXT-STEPS.md) | 当前待办与后续路线 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更记录 |

@@ -1,4 +1,4 @@
-# 项目状态（v2.6.5 / OpenCode 2.6.5，2026-12-20）
+# 项目状态（v2.6.5 / OpenCode 2.6.5，2026-12-21 更新）
 
 ## 1. 当前版本与产物
 
@@ -12,10 +12,10 @@
 | 官方校验 | `.cache/` 两份归档与官方 v2.6.5 `SHA256SUMS` 一致；x86 二进制 `opencode --version` = `opencode v2.6.5`；arm64 在 x86 主机用哈希 + ELF AArch64 校验（未执行） |
 | 平台 | **x86** 与 **arm**（`os_min_version=1.2.1202`，依赖 `nodejs_v24`；分架构独立 FPK） |
 | 当前 unsigned | `dist/opencode-fnos-x86-v2.6.5-oc-2.6.5-unsigned.fpk`：**132,177,522 B**，SHA256 `6323fe5dc4efdba1344a42e36f30f9894c9b68aae5a7bacdba9eb61d7baec901`<br>`dist/opencode-fnos-arm-v2.6.5-oc-2.6.5-unsigned.fpk`：**131,333,068 B**，SHA256 `7d7ecc4f8b58156481cd064d8e9a9160e8e2b6e294603964e078c793745fd86a` |
-| 最新 signed | 待维护者 Root 执行 `sign-build/sign.sh` 生成 x86/arm 两个 signed 包 |
-| CI 自动打包 | `.github/workflows/ci.yml`：push/PR 自动静态检查 + 构建 x86/arm FPK（有签名 secrets 且为 push 时签名）并上传 artifact；tag `v2.6.5` 由 `release.yml` 发布 Release |
+| 最新 signed | 维护者已签发（本地 `sign-build/`，不入 git）：`opencode-fnos-x86-v2.6.5-oc-2.6.5-signed.fpk` **132,179,287 B**，SHA256 `695c7421…`；`opencode-fnos-arm-v2.6.5-oc-2.6.5-signed.fpk` **131,334,312 B**，SHA256 `9e3b8fd3…`（含 `META-INF/{signature.json,checksums.json,developer.crt}`） |
+| CI 自动打包 | `.github/workflows/ci.yml`：push/PR 自动静态检查 + 构建 x86/arm FPK（有签名 secrets 且为 main push 时签名）并上传 artifact；tag `v2.6.5` 由 `release.yml` 发布 Release（当前 Release 资产为 unsigned，因仓库未配置签名 secrets） |
 | 包结构 | `server/opencode`（2.6.5，对应架构）+ `server/gateway-proxy.mjs` + `server/UPSTREAM-INFO.json` + `server/BASELINE`；无 `server/ui`；manifest `platform=x86`/`arm` |
-| 已安装（本机） | 真机 x86 当前 **2.1.0 / OpenCode 2.6.3**（12-18 18:50 升级）；需升级 **2.6.5**；ARM 包仍待 ARM 设备验证 |
+| 已安装（本机） | 真机 x86 当前 **2.6.5 / OpenCode 2.6.5**（`/var/apps/opencode-fnos/manifest` 与 `opencode --version` 于 2026-12-21 核对）；ARM 包仍待 ARM 设备验证 |
 
 ## 2. 本轮上游变化（2.6.3 → 2.6.5）
 
