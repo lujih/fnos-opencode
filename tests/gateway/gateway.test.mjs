@@ -225,6 +225,28 @@ test("cross-site state-changing requests are rejected", async () => {
   assert.equal(same.status, 200)
 })
 
+test("port-less fnOS Host accepts a matching Origin but rejects an explicit cross-site Origin", async () => {
+  const body = "{}"
+  const raw = (origin, extra = []) => [
+    `POST ${PREFIX}/api/session HTTP/1.1`,
+    "Host: 127.0.0.1",
+    "X-Trim-Isadmin: true",
+    "X-Trim-Userid: 1000",
+    `Origin: ${origin}`,
+    ...extra,
+    "Content-Type: application/json",
+    `Content-Length: ${Buffer.byteLength(body)}`,
+    "", body,
+  ].join("\r\n")
+
+  // fnOS nginx forwards Host without its port and can strip Sec-Fetch-Site.
+  const sameHost = await rawRequest(raw(`http://127.0.0.1:${gwPort}`))
+  assert.match(sameHost, /^HTTP\/1\.1 200/)
+
+  const cross = await rawRequest(raw("https://evil.example", ["Sec-Fetch-Site: cross-site"]))
+  assert.match(cross, /^HTTP\/1\.1 403/)
+})
+
 test("cross-origin WebSocket upgrade is rejected", async () => {
   const raw = [
     `GET ${PREFIX}/ws HTTP/1.1`,

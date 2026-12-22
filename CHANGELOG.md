@@ -3,6 +3,17 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.6.6**（应用版本号与上游同步）。
 完整技术细节见 `docs/` 与 git 历史；历史逐版本验证记录已合并到 [docs/VALIDATION.md](docs/VALIDATION.md)。
 
+## [2.6.6-2] - 2026-12-22
+
+### Fixed
+- **fnOS 统一网关下 POST 被误判为跨站（403）**：fnOS nginx 以 `Host $host` 转发（端口被去掉），并可能剥离 `Sec-Fetch-Site`。`isSameOriginRequest()` 现在在 Host 无端口时接受主机名匹配的 Origin；Host 带端口时仍要求端口完全一致；显式 `Sec-Fetch-Site: cross-site` 仍拒绝。
+- 保留 opt-in 请求诊断日志（`OPENCODE_FNOS_DIAG=1`），正式包默认关闭；`cmd/main` 不再默认开启。
+
+### Verification
+- 2.6.6-1 真机诊断日志确认根因：terminal/prompt/client-mcp 等 POST 均为 `host=192.168.3.57`、`origin=http://192.168.3.57:5666`、`site=""`、Cookie 与 X-Trim 身份头存在、`status=403`、`reason=cross-origin`；同页 GET 均 200。
+- 新增网关集成测试：port-less Host + 匹配 Origin + 无 Sec-Fetch-Site → **200**；显式 cross-site Origin → **403**；14/14 通过。
+- x86/arm 2.6.6-2 unsigned 包：x86 **132,615,788 B**（SHA256 `2944bb5f…`）、arm **131,784,922 B**（SHA256 `397c0514…`）；`verify-fpk` 通过。
+
 ## [2.6.6-1] - 2026-12-22
 
 ### Added — 诊断
@@ -141,6 +152,7 @@
 - 文档/审核材料更新为 2.0.1；未修改上游 OpenCode 源码/二进制/内置 UI。
 
 [2.6.6]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.6
+[2.6.6-2]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.6-2
 [2.6.6-1]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.6-1
 [2.6.5-1]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.5-1
 [2.6.5]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.5

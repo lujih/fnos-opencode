@@ -1,6 +1,6 @@
 # 上架提交材料包（v2.6.6 待签名；下方模板为 v2.6.5-1 / OpenCode 2.6.5，x86 + ARM64）
 
-> **2.6.6 状态（2026-12-21）**：2.6.6 已构建并通过本地验证（x86 132,616,938 B `547cc451…`；arm 131,783,677 B `01106ae2…`），但**尚未签名、未真机复验**，因此尚不可提交。下文表格与审核文案仍是上一版 2.6.5-1 的记录/模板；生成 2.6.6 signed 包并完成 x86 真机验收后必须整体更新。
+> **2.6.6-2 状态（2026-12-22）**：2.6.6-2 已构建并通过本地验证（x86 132,615,788 B `2944bb5f…`；arm 131,784,922 B `397c0514…`），修复了 fnOS 统一网关下 POST 被误判跨站的问题；但**尚未签名、未完成真机复验**，因此尚不可提交。下文表格与审核文案仍是上一版 2.6.5-1 的记录/模板；生成 2.6.6-2 signed 包并完成 x86 真机验收后必须整体更新。
 
 > 状态：v1.0.0 已通过审核；**本轮为 v2.6.5-1 更新提交（只提交 x86；arm 包已构建但无 ARM 真机，不提交）**；**应用版本基于上游 OpenCode 2.6.5**，开发者（上游）`https://github.com/anomalyco/opencode`、发布者 `https://github.com/lujih/fnos-opencode`。上游同步到 OpenCode 2.6.5：浏览器最低要求降至 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（不再要求 JSPI）；修复同源反向代理/SSO 会话过期后 Web 卡在连接服务器；Web 粘贴不再依赖 clipboard-read；保留 2.6.3 的 Rune 崩溃修复、原生同源凭据、设置跨地址同步与 `session_asset` 默认启用。上一版 2.6.5 的签名包已由维护者用 fnOS 开发者证书签发（本地 `sign-build/`，不入 git）：x86 `695c7421…`、arm `9e3b8fd3…`；**2.6.5-1 需重新签名**。
 > 关联：[PRIVACY.md](PRIVACY.md)、[SECURITY.md](SECURITY.md)、[AUTHORIZED-DIRECTORIES.md](AUTHORIZED-DIRECTORIES.md)、[SETTINGS-PERSISTENCE.md](SETTINGS-PERSISTENCE.md)、[UPSTREAM-INTEGRITY.md](UPSTREAM-INTEGRITY.md)、[VALIDATION.md](VALIDATION.md)

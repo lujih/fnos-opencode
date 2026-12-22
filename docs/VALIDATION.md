@@ -1,6 +1,6 @@
-# 验证记录（v2.6.6-1 诊断版 / OpenCode 2.6.6，2026-12-22）
+# 验证记录（v2.6.6-2 修复版 / OpenCode 2.6.6，2026-12-22）
 
-> 环境：fnOS 1.2.1202 x86（构建/测试）；Node 24；OpenCode 官方 2.6.6 二进制（x86 + arm64）；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。§3–§10 为 2.0.x/OpenCode 2.6.1 阶段的历史记录；§11 为 2.1.0/2.6.3；§12 为 2.2.0/2.6.5 过渡构建；§13 为 2.6.5；§14 为 2.6.5-1；§15 为 2.6.6；当前诊断版本（v2.6.6-1）见 §16，§1–§2 为当前基线与门禁。
+> 环境：fnOS 1.2.1202 x86（构建/测试）；Node 24；OpenCode 官方 2.6.6 二进制（x86 + arm64）；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。§3–§10 为 2.0.x/OpenCode 2.6.1 阶段的历史记录；§11 为 2.1.0/2.6.3；§12 为 2.2.0/2.6.5 过渡构建；§13 为 2.6.5；§14 为 2.6.5-1；§15 为 2.6.6；§16 为 2.6.6-1 诊断构建；当前修复版本（v2.6.6-2）见 §17，§1–§2 为当前基线与门禁。
 > 浏览器：Chromium 1255（Chrome for Testing 159），headless；经网关 `/app/opencode-fnos/` 访问。注：2.6.4+ 上游已改用标准 async WebAssembly、不再要求 JSPI；当前文档中 2.6.1 历史的 JSPI 说明仅用于当时验证。
 
 ## 1. 上游基线与官方校验（2.6.6，x86 + arm64）
@@ -325,6 +325,34 @@
 - **待真机复现**：需安装 2.6.6-1，打开终端/发送消息各一次，让日志记录失败请求；随后由维护者读取 `/tmp/opencode-fnos-request-diag.log` 判断是 `admin-only`、`cross-origin` 还是 fnOS 登录重定向。
 - 本版**不含根因修复**；确认日志后再发正式修复版。
 - ARM 仍仅交叉校验，无 ARM 真机。
+
+## 17. v2.6.6-2：修复 fnOS 统一网关下 POST 误判跨站（2026-12-22，当前）
+
+### 17.1 根因
+
+2.6.6-1 真机诊断日志显示：所有失败 POST（terminal、session prompt、client-mcp token、goal/get 等）均为 `host=192.168.3.57`（无端口）、`origin=http://192.168.3.57:5666`、`site=""`（Sec-Fetch-Site 被网关剥离）、`cookie=yes`、`trimAdmin=yes`、`trimUser=yes`、`status=403`、`reason=cross-origin`；同一页面的 GET 请求均为 200。旧 `isSameOriginRequest()` 在 Host 无端口时直接返回 false，导致所有带 Origin 的 POST 被误判。
+
+### 17.2 修复
+
+- `isSameOriginRequest()`：Host 无端口时，若 Origin 主机名与 Host 一致则放行；显式 `Sec-Fetch-Site: cross-site` 仍拒绝；Host 带端口时仍要求 Origin 端口完全一致。
+- 保留 opt-in 诊断日志（`OPENCODE_FNOS_DIAG=1`），正式包默认关闭。
+- 新增集成测试覆盖 port-less Host + 匹配 Origin + 无 Sec-Fetch-Site（放行）与显式 cross-site（拒绝）。
+
+### 17.3 验证
+
+| 项 | 结果 |
+| --- | --- |
+| 网关集成测试 | **14/14 通过**（新增 port-less Host 用例） |
+| port-less Host + 匹配 Origin + 无 Sec-Fetch-Site | **200** |
+| port-less Host + `Origin: https://evil.example` + `Sec-Fetch-Site: cross-site` | **403** |
+| 真机 | 待安装 2.6.6-2 后复验终端/消息发送 |
+| x86 unsigned | `dist/opencode-fnos-x86-v2.6.6-2-oc-2.6.6-unsigned.fpk`，**132,615,788 B**，SHA256 `2944bb5f089155ab0abaee9ad2d966dbe3fac8f682fc9a09bdadcb4785463077`；`verify-fpk` 通过 |
+| arm unsigned | `dist/opencode-fnos-arm-v2.6.6-2-oc-2.6.6-unsigned.fpk`，**131,784,922 B**，SHA256 `397c051409faed9292e3295302b464b491f272ee976b754f9007892993b35a3b`；`verify-fpk` 通过 |
+
+### 17.4 未完成 / 限制
+
+- **2.6.6-2 真机复验**：需安装后重试终端与消息发送；若仍失败，可用 `OPENCODE_FNOS_DIAG=1` 重新开启日志。
+- **ARM 真机/签名/商店提交**仍未完成。
 - **签名密码学校验**：fnpack 无 verify 子命令，仅校验包内 `META-INF` 结构与证书一致性。
 
 ## 15. v2.6.6：同步 OpenCode 2.6.6（2026-12-21，当前）

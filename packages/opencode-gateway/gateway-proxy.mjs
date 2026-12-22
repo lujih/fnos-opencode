@@ -467,7 +467,6 @@ function isSameOriginRequest(req) {
   // Browsers cannot forge Sec-Fetch-Site, so a same-origin value is authoritative.
   const site = headerValue(req, "sec-fetch-site")
   if (site === "same-origin") return true
-  if (site && site !== "same-origin") return false
   // The adapter script sets this custom header. Cross-origin JS cannot attach it
   // without a CORS preflight, which this gateway never grants.
   const adapter = headerValue(req, "x-fnos-adapter")
@@ -489,9 +488,11 @@ function isSameOriginRequest(req) {
     const o = new URL(origin)
     const h = new URL(`http://${host}`)
     if (o.hostname !== h.hostname) return false
-    // When Host carries an explicit port, require an exact match. A port-less Host
-    // (fnOS nginx $host) is accepted only via the browser-set checks above.
-    return Boolean(h.port) && o.port === h.port
+    if (site === "cross-site") return false
+    // When Host carries an explicit port, require an exact match. fnOS nginx forwards
+    // a port-less Host ($host) and may also strip Sec-Fetch-Site, so the port is not
+    // available for comparison; a matching Origin hostname is then the strongest check.
+    return h.port ? o.port === h.port : true
   } catch {
     return false
   }
