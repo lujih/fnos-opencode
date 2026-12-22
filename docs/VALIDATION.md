@@ -1,6 +1,6 @@
-# 验证记录（v2.6.6 / OpenCode 2.6.6，2026-12-21）
+# 验证记录（v2.6.6-1 诊断版 / OpenCode 2.6.6，2026-12-22）
 
-> 环境：fnOS 1.2.1202 x86（构建/测试）；Node 24；OpenCode 官方 2.6.6 二进制（x86 + arm64）；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。§3–§10 为 2.0.x/OpenCode 2.6.1 阶段的历史记录；§11 为 2.1.0/2.6.3；§12 为 2.2.0/2.6.5 过渡构建；§13 为 2.6.5；§14 为 2.6.5-1；当前版本（v2.6.6 / OpenCode 2.6.6）见 §15，§1–§2 为当前基线与门禁。
+> 环境：fnOS 1.2.1202 x86（构建/测试）；Node 24；OpenCode 官方 2.6.6 二进制（x86 + arm64）；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。§3–§10 为 2.0.x/OpenCode 2.6.1 阶段的历史记录；§11 为 2.1.0/2.6.3；§12 为 2.2.0/2.6.5 过渡构建；§13 为 2.6.5；§14 为 2.6.5-1；§15 为 2.6.6；当前诊断版本（v2.6.6-1）见 §16，§1–§2 为当前基线与门禁。
 > 浏览器：Chromium 1255（Chrome for Testing 159），headless；经网关 `/app/opencode-fnos/` 访问。注：2.6.4+ 上游已改用标准 async WebAssembly、不再要求 JSPI；当前文档中 2.6.1 历史的 JSPI 说明仅用于当时验证。
 
 ## 1. 上游基线与官方校验（2.6.6，x86 + arm64）
@@ -298,6 +298,33 @@
 - **真机 x86 2.6.5-1**：尚未安装复验（当前真机为 2.6.5）。
 - **2.6.5-1 签名**：尚未用真实私钥签发；Release 只提供 unsigned 测试包。
 - **多浏览器**：只在 Chromium 1255 上验证；Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+ 的最低版本来自上游说明，未逐一实测。
+
+## 16. v2.6.6-1：诊断构建（2026-12-22，当前诊断版）
+
+### 16.1 范围
+
+基于 2.6.6（OpenCode 2.6.6）的诊断构建，不修改上游二进制；用于定位终端创建/消息发送 POST 被 403 的问题。`cmd/main` 设置 `OPENCODE_FNOS_DIAG=1`，网关将脱敏请求事实写入 `/tmp/opencode-fnos-request-diag.log`（0644、2 MB 轮转）。
+
+记录字段：时间、method、path（不含 query）、Host、Origin、Sec-Fetch-Site、Cookie 是否存在、X-Trim-Isadmin/Userid 是否存在、响应状态、拒绝原因（`admin-only` / `cross-origin`）、耗时。**不记录任何头部值、Cookie 或 token。**
+
+### 16.2 验证
+
+| 项 | 结果 |
+| --- | --- |
+| 静态检查 | `dev-check.sh` 通过；`node --check gateway-proxy.mjs`、`bash -n cmd/main` 通过 |
+| 网关集成测试 | 13/13 通过 |
+| 正常 POST | `/api/session` → **200**，日志 `status=200`、`reason=""`、`trimAdmin=yes`、`trimUser=yes` |
+| 缺管理员头 | `/api/session` → **403**，日志 `reason=admin-only`、`trimAdmin=no`、`trimUser=yes` |
+| Host 去端口 + Origin 带端口 + 无 Sec-Fetch-Site | `/api/session` → **403**，日志 `reason=cross-origin`、`host=127.0.0.1`、`site=""` |
+| 日志脱敏/权限 | 0644；仅记录存在性布尔值与 Host/Origin/Site，无头部值 |
+| x86 unsigned | `dist/opencode-fnos-x86-v2.6.6-1-oc-2.6.6-unsigned.fpk`，**132,614,826 B**，SHA256 `a6201a0a5a608ba22559d46ad53c249223cb671dc812127b9f2a5212ef3f994b`；`verify-fpk` 通过 |
+| arm unsigned | `dist/opencode-fnos-arm-v2.6.6-1-oc-2.6.6-unsigned.fpk`，**131,785,366 B**，SHA256 `0f724a2fa26adc1addb0ceb620ad2d4bcf035fd9c101c163d71486e947fa8748`；`verify-fpk` 通过 |
+
+### 16.3 未完成 / 限制
+
+- **待真机复现**：需安装 2.6.6-1，打开终端/发送消息各一次，让日志记录失败请求；随后由维护者读取 `/tmp/opencode-fnos-request-diag.log` 判断是 `admin-only`、`cross-origin` 还是 fnOS 登录重定向。
+- 本版**不含根因修复**；确认日志后再发正式修复版。
+- ARM 仍仅交叉校验，无 ARM 真机。
 - **签名密码学校验**：fnpack 无 verify 子命令，仅校验包内 `META-INF` 结构与证书一致性。
 
 ## 15. v2.6.6：同步 OpenCode 2.6.6（2026-12-21，当前）
@@ -326,6 +353,6 @@
 ### 15.4 未完成 / 限制
 
 - **ARM 真机**：无 ARM 设备，arm 包只做哈希、ELF AArch64、FPK 校验；不得据此提交 ARM 商店包。
-- **真机 x86 2.6.6**：尚未安装复验（当前真机为 2.6.5）。
+- **真机 x86 2.6.6**：已安装（2026-12-22 00:12），但尚未完成功能复验；2.6.6-1 诊断包未安装。
 - **2.6.6 签名与发布**：尚未用真实私钥签发，GitHub Release 尚未发布 `v2.6.6`。
 - **多浏览器**：只在 Chromium 1255 上验证；Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+ 的最低版本来自上游说明，未逐一实测。

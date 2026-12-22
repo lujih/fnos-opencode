@@ -53,6 +53,9 @@ const UPSTREAM_VERSION = env.OPENCODE_UPSTREAM_VERSION || "unknown"
 const MAX_RESTARTS = Number(env.GATEWAY_MAX_RESTARTS || 5)
 const KEEPALIVE_MS = Number(env.GATEWAY_SSE_KEEPALIVE_MS || 15000)
 const WS_PING_MS = Number(env.GATEWAY_WS_PING_MS || 30000)
+// Diagnostic build only: append redacted per-request facts so an administrator can
+// determine why the fnOS gateway rejected a request. Never logs header values.
+const REQUEST_DIAG = env.GATEWAY_REQUEST_DIAG || (env.OPENCODE_FNOS_DIAG === "1" ? "/tmp/opencode-fnos-request-diag.log" : "")
 
 if (!SOCKET_PATH && !DEBUG_TCP) {
   console.error("[gateway] missing GATEWAY_SOCKET (or GATEWAY_DEBUG_TCP for development)")
@@ -527,7 +530,8 @@ function isAdminRequest(req) {
   return value === "true"
 }
 
-function sendAdminOnly(res) {
+function sendAdminOnly(req, res) {
+  res.fnosDiagReason = "admin-only"
   const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>仅管理员可用</title>
 <style>body{font:14px/1.6 system-ui;background:#fafafa;color:#1f1f1f;display:grid;place-items:center;min-height:100vh;margin:0}
 .card{max-width:420px;padding:28px;border:1px solid #ddd;border-radius:16px;background:#fff}h1{font-size:18px;margin:0 0 8px}p{color:#666;margin:0}</style>
@@ -1338,8 +1342,45 @@ const supervisor = new UpstreamSupervisor()
 // ---------------------------------------------------------------------------
 const LOG_REQUESTS = env.GATEWAY_LOG_REQUESTS === "1"
 
+/**
+ * Diagnostic build only: record method/path/host/origin/Sec-Fetch-Site and whether
+ * identity/cookie headers were present. Values are never written, and only API,
+ * gateway and state-changing requests are recorded.
+ */
+function noteRequestDiag(req, res) {
+  if (!REQUEST_DIAG) return
+  const reqPath = String(req.url || "").split("?")[0]
+  const method = String(req.method || "").toUpperCase()
+  if (!(reqPath.startsWith(PREFIX + "/api/") || reqPath.startsWith(PREFIX + "/__gateway/") || method !== "GET")) return
+  const startedAt = Date.now()
+  res.on("finish", () => {
+    try {
+      const entry = {
+        ts: new Date().toISOString(),
+        method,
+        path: reqPath,
+        host: headerValue(req, "host") || "",
+        origin: headerValue(req, "origin") || "",
+        site: headerValue(req, "sec-fetch-site") || "",
+        cookie: req.headers.cookie ? "yes" : "no",
+        trimAdmin: headerValue(req, "x-trim-isadmin") ? "yes" : "no",
+        trimUser: headerValue(req, "x-trim-userid") ? "yes" : "no",
+        status: res.statusCode,
+        reason: res.fnosDiagReason || "",
+        ms: Date.now() - startedAt,
+      }
+      fs.appendFileSync(REQUEST_DIAG, JSON.stringify(entry) + "\n", { mode: 0o644 })
+      // The app may run with umask 077; the diagnostic file is deliberately readable
+      // by the administrator (it contains no header values or secrets).
+      fs.chmodSync(REQUEST_DIAG, 0o644)
+      if (fs.statSync(REQUEST_DIAG).size > 2 * 1024 * 1024) fs.renameSync(REQUEST_DIAG, REQUEST_DIAG + ".1")
+    } catch {}
+  })
+}
+
 function handleRequest(req, res) {
   const startedAt = Date.now()
+  noteRequestDiag(req, res)
   if (LOG_REQUESTS) {
     res.on("finish", () => {
       log("INFO", "request", { method: req.method, path: (req.url || "").split("?")[0], status: res.statusCode, ms: Date.now() - startedAt })
@@ -1365,7 +1406,7 @@ function handleRequest(req, res) {
     const { rel } = parsed
     // Health is safe to expose unauthenticated (only gateway/upstream state) and is used by monitors.
     if (rel === "/__gateway/health" && req.method === "GET") return handleLocalRoute(req, res, rel)
-    if (!isAdminRequest(req)) return sendAdminOnly(res)
+    if (!isAdminRequest(req)) return sendAdminOnly(req, res)
     if (rel.startsWith("/__gateway/")) return handleLocalRoute(req, res, rel)
 
     // State-changing proxied requests must be same-origin. Non-browser API clients have no
@@ -1374,6 +1415,7 @@ function handleRequest(req, res) {
     const method = String(req.method || "").toUpperCase()
     if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && !isSameOriginRequest(req)) {
       log("WARN", "cross-origin proxy request rejected", { method, path: rel, origin: headerValue(req, "origin"), host: headerValue(req, "host"), site: headerValue(req, "sec-fetch-site") })
+      res.fnosDiagReason = "cross-origin"
       return sendJson(res, 403, { error: "forbidden", message: "跨站请求被拒绝。" })
     }
 

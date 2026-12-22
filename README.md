@@ -14,7 +14,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/fnOS-Native-1677FF" alt="fnOS Native">
   <img src="https://img.shields.io/badge/OpenCode-2.6.6-000000" alt="OpenCode 2.6.6">
-  <img src="https://img.shields.io/badge/FPK-2.6.6-2F6FED" alt="FPK 2.6.6">
+  <img src="https://img.shields.io/badge/FPK-2.6.6--1-2F6FED" alt="FPK 2.6.6-1">
   <img src="https://img.shields.io/badge/Node.js-24%2B-339933?logo=node.js&logoColor=white" alt="Node.js 24+">
   <img src="https://img.shields.io/badge/Platform-x86%20%7C%20ARM64-555555" alt="x86 | ARM64">
 </p>
@@ -97,7 +97,7 @@
 | --- | --- |
 | 开发者（上游） | [OpenCode](https://github.com/anomalyco/opencode)（`maintainer = anomalyco/opencode`，`maintainer_url = https://github.com/anomalyco/opencode`） |
 | 发布者（打包） | [lujih/fnos-opencode](https://github.com/lujih/fnos-opencode)（`distributor = lujih/fnos-opencode`，`distributor_url = https://github.com/lujih/fnos-opencode`） |
-| FPK 版本 | **2.6.6**（纯上游同步版；包含 2.6.4 起的浏览器兼容扩展，保留 x86/ARM64、Web UI 崩溃修复与设置同步/媒体修复） |
+| FPK 版本 | **2.6.6-1**（诊断构建：基于 2.6.6/OpenCode 2.6.6，新增脱敏请求诊断日志；不含 403 根因修复） |
 | 版本号策略 | 应用/FPK 版本号以 `manifest version` 为准，基线段必须等于上游 OpenCode 版本（当前 `2.6.6`，基线 2.6.6；`dev-check.sh`/`verify-fpk.sh` 强制）。纯上游同步用 `X.Y.Z`，仅适配层修复时用 `X.Y.Z-N`。 |
 | 上游基线 | OpenCode **2.6.6**（[Release](https://github.com/anomalyco/opencode/releases/tag/v2.6.6)，2026-12-20T07:28:46Z） |
 | 上游 x86 | 归档 `opencode-linux-x64.tar.gz`（130,344,867 B，SHA256 `66c939505a2f03124afbe472501be419ab12c41458563ae09932c8bc6aa5072e`）；二进制 271,636,656 B，SHA256 `5328c4344c275168580a3c44657079ecfa4edd5d63602cf98acd3aec76463134`，v2.6.6 |
@@ -105,9 +105,9 @@
 | 平台 | **x86** 与 **arm**（`os_min_version=1.2.1202`；按设备架构分别安装对应 FPK） |
 | 依赖 | `nodejs_v24`（网关）；git/python 为可选自适应，不声明依赖 |
 | 浏览器 | 上游 2.6.4+ Web UI 使用标准 async WebAssembly：**Chrome/Edge 114+、Firefox 112+、Safari 17.4+（iOS 17.4+）**；不再要求 JSPI |
-| 当前 unsigned 产物 | `dist/opencode-fnos-x86-v2.6.6-oc-2.6.6-unsigned.fpk`（132,616,938 B，SHA256 `547cc451e7b6f23f2ab9b1417492a1eb2d02aa8fd7104a2d492f2a87d7df01a2`）<br>`dist/opencode-fnos-arm-v2.6.6-oc-2.6.6-unsigned.fpk`（131,783,677 B，SHA256 `01106ae2a8d8b772d01dc4ff72c7e19497caac6c180b89791f635805c70f8270`） |
+| 当前 unsigned 产物 | `dist/opencode-fnos-x86-v2.6.6-1-oc-2.6.6-unsigned.fpk`（132,614,826 B，SHA256 `a6201a0a5a608ba22559d46ad53c249223cb671dc812127b9f2a5212ef3f994b`）<br>`dist/opencode-fnos-arm-v2.6.6-1-oc-2.6.6-unsigned.fpk`（131,785,366 B，SHA256 `0f724a2fa26adc1addb0ceb620ad2d4bcf035fd9c101c163d71486e947fa8748`） |
 | GitHub Release | 最新已发布为 `v2.6.5-1`（x86 + arm unsigned 测试包）；**`v2.6.6` 尚未发布**。按当前决定不配置签名 secrets、不上传 signed；可安装的 signed 包由维护者在本地签发（`sign-build/`，不入 git） |
-| fnOS 应用中心 | 1.0.0 已审核；2.0.x/2.1.0 真机问题均已修复；**2.6.6 为当前测试构建**（尚未提交）；商店只提交已真机验证的架构（ARM 待 ARM 设备）；材料见 [STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) |
+| fnOS 应用中心 | 1.0.0 已审核；2.0.x/2.1.0 真机问题均已修复；**2.6.6 已安装为当前构建，2.6.6-1 为诊断构建**（尚未提交）；商店只提交已真机验证的架构（ARM 待 ARM 设备）；材料见 [STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) |
 
 > 签名包仅由维护者用 fnOS 开发者证书生成；仓库不包含私钥。没有签名 secrets 时 Release 自动回退为 unsigned 包（仅用于开发/测试；上架应用中心需 signed 包）。
 

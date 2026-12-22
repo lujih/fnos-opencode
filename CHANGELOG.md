@@ -3,6 +3,17 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.6.6**（应用版本号与上游同步）。
 完整技术细节见 `docs/` 与 git 历史；历史逐版本验证记录已合并到 [docs/VALIDATION.md](docs/VALIDATION.md)。
 
+## [2.6.6-1] - 2026-12-22
+
+### Added — 诊断
+- **诊断构建**：设置 `OPENCODE_FNOS_DIAG=1` 时，网关向 `/tmp/opencode-fnos-request-diag.log` 追加脱敏请求记录（method/path/host/origin/sec-fetch-site、Cookie 与 X-Trim 身份头是否存在、状态码、拒绝原因、耗时）；**不记录头部值**，文件 0644，超过 2 MB 轮转。
+- 用于定位终端创建/消息发送 POST 被 403 的问题；`cmd/main` 在本诊断版设置 `OPENCODE_FNOS_DIAG=1`。
+
+### Verification
+- 本地隔离网关：正常 POST 200；缺管理员头 → 403 `reason=admin-only`；Host 去端口 + Origin 带端口且无 `Sec-Fetch-Site` → 403 `reason=cross-origin`；诊断日志字段正确且无敏感值。
+- 13 项网关集成测试通过；x86/arm 2.6.6-1 unsigned 包构建并通过 `verify-fpk`：x86 **132,614,826 B**（SHA256 `a6201a0a…`）、arm **131,785,366 B**（SHA256 `0f724a2f…`）。
+- 本版为诊断构建，不含 403 根因修复；确认日志后再发正式修复版。
+
 ## [2.6.6] - 2026-12-21
 
 ### Changed — 上游同步
@@ -130,6 +141,7 @@
 - 文档/审核材料更新为 2.0.1；未修改上游 OpenCode 源码/二进制/内置 UI。
 
 [2.6.6]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.6
+[2.6.6-1]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.6-1
 [2.6.5-1]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.5-1
 [2.6.5]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.5
 [2.2.0]: https://github.com/lujih/fnos-opencode/releases/tag/v2.2.0

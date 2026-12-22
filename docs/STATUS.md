@@ -1,21 +1,22 @@
-# 项目状态（v2.6.6 / OpenCode 2.6.6，2026-12-21）
+# 项目状态（v2.6.6-1 诊断版 / OpenCode 2.6.6，2026-12-22）
 
 ## 1. 当前版本与产物
 
 | 项 | 值 |
 | --- | --- |
-| FPK 版本 | **2.6.6**（纯上游同步版：OpenCode 2.6.6；适配层无功能改动，2.6.5-1 的网关/生命周期加固全部保留；详见 [CHANGELOG.md](../CHANGELOG.md)） |
+| FPK 版本 | **2.6.6-1**（诊断构建：基于 2.6.6/OpenCode 2.6.6，新增脱敏请求诊断日志；不含 403 根因修复；详见 [CHANGELOG.md](../CHANGELOG.md)） |
 | 开发者 / 发布者 | 开发者（上游）`anomalyco/opencode` — https://github.com/anomalyco/opencode；发布者 `lujih/fnos-opencode` — https://github.com/lujih/fnos-opencode |
 | 上游基线 | OpenCode **2.6.6**（[v2.6.6](https://github.com/anomalyco/opencode/releases/tag/v2.6.6)，2026-12-20T07:28:46Z） |
 | 上游 x86 | `opencode-linux-x64.tar.gz`（130,344,867 B，SHA256 `66c93950…`）；二进制 271,636,656 B，SHA256 `5328c4344c275168580a3c44657079ecfa4edd5d63602cf98acd3aec76463134`，`opencode v2.6.6` |
 | 上游 arm64 | `opencode-linux-arm64.tar.gz`（128,178,443 B，SHA256 `503b9673…`）；二进制 265,145,336 B，SHA256 `d5eb9afd279ce040003a899e31dbd872a8cd8c48af4310d259f771623f461712`，ELF AArch64 |
 | 官方校验 | `.cache/` 两份归档的大小与 SHA256 与 GitHub Release v2.6.6 资产 digest 一致；x86 二进制 `opencode --version` = `opencode v2.6.6`；arm64 在 x86 主机用哈希 + ELF AArch64 校验（未执行） |
 | 平台 | **x86** 与 **arm**（`os_min_version=1.2.1202`，依赖 `nodejs_v24`；分架构独立 FPK） |
-| 当前 unsigned | `dist/opencode-fnos-x86-v2.6.6-oc-2.6.6-unsigned.fpk`：**132,616,938 B**，SHA256 `547cc451e7b6f23f2ab9b1417492a1eb2d02aa8fd7104a2d492f2a87d7df01a2`<br>`dist/opencode-fnos-arm-v2.6.6-oc-2.6.6-unsigned.fpk`：**131,783,677 B**，SHA256 `01106ae2a8d8b772d01dc4ff72c7e19497caac6c180b89791f635805c70f8270` |
-| 最新 signed | **2.6.6 尚未签名**；现有本地签名为上一版 2.6.5（不入 git）。商店提交前需用真实私钥重新签发 2.6.6。 |
-| CI 自动打包 | `.github/workflows/ci.yml`：push/PR 自动静态检查 + 构建 x86/arm FPK（有签名 secrets 且为 main push 时签名）并上传 artifact；tag `v2.6.6` 由 `release.yml` 发布 Release（按当前决定只保留 unsigned 测试包，不配置签名 secrets） |
+| 当前 unsigned | `dist/opencode-fnos-x86-v2.6.6-1-oc-2.6.6-unsigned.fpk`：**132,614,826 B**，SHA256 `a6201a0a5a608ba22559d46ad53c249223cb671dc812127b9f2a5212ef3f994b`<br>`dist/opencode-fnos-arm-v2.6.6-1-oc-2.6.6-unsigned.fpk`：**131,785,366 B**，SHA256 `0f724a2fa26adc1addb0ceb620ad2d4bcf035fd9c101c163d71486e947fa8748` |
+| 最新 signed | **2.6.6 与 2.6.6-1 均未签名**；现有本地签名为上一版 2.6.5（不入 git）。商店提交前需用真实私钥重新签发。 |
+| CI 自动打包 | `.github/workflows/ci.yml`：push/PR 自动静态检查 + 构建 x86/arm FPK（有签名 secrets 且为 main push 时签名）并上传 artifact；tag `v2.6.6` 由 `release.yml` 发布 Release（按当前决定只保留 unsigned 测试包，不配置签名 secrets）。2.6.6-1 为本地诊断构建，不发布。 |
 | 包结构 | `server/opencode`（2.6.6，对应架构）+ `server/gateway-proxy.mjs` + `server/UPSTREAM-INFO.json` + `server/BASELINE`；无 `server/ui`；manifest `platform=x86`/`arm` |
-| 已安装（本机） | 真机 x86 当前 **2.6.5 / OpenCode 2.6.5**；**2.6.5-1 与 2.6.6 均未安装复验**；ARM 包可构建但仍无 ARM 真机验证 |
+| 已安装（本机） | 真机 x86 当前 **2.6.6 / OpenCode 2.6.6**（2026-12-22 00:12 安装）；**2.6.6-1 诊断包未安装**；ARM 包可构建但仍无 ARM 真机验证 |
+| 诊断日志（2.6.6-1） | `/tmp/opencode-fnos-request-diag.log`（0644；仅 method/path/host/origin/sec-fetch-site、Cookie/X-Trim 头是否存在、状态码/拒绝原因/耗时；2 MB 轮转） |
 
 ## 2. 本轮上游变化（2.6.5-1 → 2.6.6）
 
