@@ -224,7 +224,7 @@
 - 链接/锚点：覆盖全部 34 个 Markdown，支持 `<>` 目标、`#Lx-Ly` 行锚点与标题锚点。
 - lifecycle 测试：`tests/lifecycle/lifecycle.test.sh` 14 项（install_init 空间、upgrade_callback 写入失败/端口保留、upgrade_init 备份保留 2 份、uninstall keep/remove、main stop 不误杀 PID）。
 - shellcheck：本机未安装且无网络，未运行；CI ubuntu runner 自带 shellcheck，可在有网络时接入。
-- e2e CDP 脚本：原为一次性临时脚本、未入库，待重建（需要隔离网关 + Chromium 环境）。
+- e2e CDP 脚本：重建为 `tests/e2e/ui-settings-sync.mjs`（隔离网关 + 无头 Chromium + 双 origin：A 写入 → NAS 快照 → B 恢复；设置 `CHROME=...` 时由 `dev-check.sh` 运行，已实测通过）。
 - R-24：版本/哈希漂移已由一致性测试覆盖；未发布版本链接与 README 版本标签待网络核对。
 
 ### B6 真机、商店与 ARM（发布阻断）
@@ -335,7 +335,7 @@
 ### B5
 - [x] 文档一致性测试
 - [x] 链接/锚点检查扩展
-- [ ] e2e CDP 脚本入库
+- [x] e2e CDP 脚本入库
 - [x] lifecycle 测试（install/upgrade/uninstall/stop 14 项）
 - [ ] shellcheck（本机未安装；CI 本机有）
 - [ ] R-24 剩余文档项

@@ -109,4 +109,14 @@ elif OUT="$(node --test "$ROOT/tests/docs/consistency.test.mjs" 2>&1)"; then
 else
   echo 'FAIL docs consistency'; echo "$OUT" | tail -30; FAIL=1
 fi
+echo '== e2e (headless Chromium) =='
+if ! command -v node >/dev/null 2>&1; then
+  echo 'SKIP e2e (node not found)'
+elif [ -z "${CHROME:-}" ] || [ ! -x "$CHROME" ]; then
+  echo 'SKIP e2e (set CHROME=/path/to/chrome to run tests/e2e/ui-settings-sync.mjs)'
+elif OUT="$(node "$ROOT/tests/e2e/ui-settings-sync.mjs" 2>&1)"; then
+  echo 'OK   e2e ui settings sync'
+else
+  echo 'FAIL e2e ui settings sync'; echo "$OUT" | tail -30; FAIL=1
+fi
 exit $FAIL
