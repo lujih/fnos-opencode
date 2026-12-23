@@ -6,6 +6,8 @@ for d in /var/apps/git/target/bin /var/apps/python314/target/bin /var/apps/pytho
   [ -d "$d" ] && RUNTIME_PATHS="${RUNTIME_PATHS:+$RUNTIME_PATHS:}$d"
 done
 export PATH="${RUNTIME_PATHS:+$RUNTIME_PATHS:}${PATH}"
+LOG_DIR="${TRIM_PKGVAR}/logs"; mkdir -p "$LOG_DIR" 2>/dev/null || true
+log_msg(){ echo "$(date '+%F %T') [upgrade] $*" >> "${LOG_DIR}/install.log" 2>/dev/null || true; }
 
 # 升级时确保默认项目就绪
 WS="${TRIM_PKGVAR}/workspace"
@@ -24,7 +26,13 @@ if [ -r "${TRIM_PKGETC}/settings.env" ]; then
   . "${TRIM_PKGETC}/settings.env"
   PV="${UPSTREAM_PORT:-}"
 fi
-printf 'UPSTREAM_PORT=%s\n' "${PV:-4096}" > "${TRIM_PKGETC}/settings.env"
-chmod 600 "${TRIM_PKGETC}/settings.env" 2>/dev/null || true
+if ! printf 'UPSTREAM_PORT=%s\n' "${PV:-4096}" > "${TRIM_PKGETC}/settings.env"; then
+  msg="升级失败：无法写入 ${TRIM_PKGETC}/settings.env（请检查存储空间与权限）"
+  log_msg "ERROR: $msg"
+  echo "$msg" > "${TRIM_TEMP_LOGFILE:-/dev/null}" 2>/dev/null || true
+  echo "$msg" >&2
+  exit 1
+fi
+chmod 600 "${TRIM_PKGETC}/settings.env" 2>/dev/null || log_msg "WARN: cannot chmod settings.env"
 rm -f "${TRIM_APPDEST}/app.sock" 2>/dev/null || true
 exit 0

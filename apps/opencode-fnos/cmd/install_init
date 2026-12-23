@@ -1,11 +1,24 @@
 #!/bin/bash
-# 安装前预检：磁盘空间（FPK ~132MB + target 解压 ~272MB + DB/日志/备份余量 => 预留 900MB）
+# 安装前预检：目标卷与数据卷空间（FPK ~132MB + target 解压 ~272MB + DB/日志/备份余量 => 预留 900MB）
 set -uo pipefail
-TARGET_DIR="${TRIM_APPDEST}"
-[ -d "$TARGET_DIR" ] || TARGET_DIR="${TRIM_APPDEST_VOL:-/tmp}"
-AVAIL_KB=$(df -Pk "$TARGET_DIR" 2>/dev/null | awk 'NR==2 {print $4}')
-if [ -n "${AVAIL_KB:-}" ] && [ "$AVAIL_KB" -lt 921600 ] 2>/dev/null; then
-  echo "安装失败：存储空间不足（至少需要 900 MB 可用空间，当前约 $((AVAIL_KB/1024)) MB）。" > "${TRIM_TEMP_LOGFILE:-/dev/null}"
+NEED_KB=921600
+fail() {
+  echo "安装失败：$*" > "${TRIM_TEMP_LOGFILE:-/dev/null}" 2>/dev/null || true
+  echo "安装失败：$*" >&2
   exit 1
-fi
+}
+check_volume() {
+  local label="$1" dir="$2" probe avail
+  [ -n "$dir" ] || fail "缺少${label}路径，无法预检磁盘空间。"
+  # 安装前目录可能尚未创建：向上找到已存在的卷/父目录再统计。
+  probe="$dir"
+  while [ ! -d "$probe" ] && [ "$probe" != "/" ]; do probe="$(dirname "$probe")"; done
+  [ -d "$probe" ] || fail "无法定位${label}目录：$dir"
+  avail=$(df -Pk "$probe" 2>/dev/null | awk 'NR==2 {print $4}')
+  [ -n "$avail" ] || fail "无法读取${label}可用空间：$dir"
+  [ "$avail" -ge "$NEED_KB" ] 2>/dev/null || fail "${label}存储空间不足（至少需要 900 MB 可用空间，当前约 $((avail/1024)) MB）：$dir"
+  echo "[install] ${label} $dir -> $probe, available $((avail/1024)) MB"
+}
+check_volume "安装目标卷" "${TRIM_APPDEST:-}"
+check_volume "数据卷" "${TRIM_PKGVAR:-}"
 exit 0

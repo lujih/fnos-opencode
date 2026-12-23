@@ -13,6 +13,8 @@
 | `@tnnevol/fnos-gateway`（FNOSP/fnos-dsh） | Apache-2.0 | 网关适配层骨架/思路来源；本项目做了修改（反代、设置同步桥、生命周期守护；2.6.1 起无静态托管）；Copyright (c) fnOS DSH contributors；<https://github.com/FNOSP/fnos-dsh>；许可全文见 [THIRD-PARTY-LICENSES/Apache-2.0.txt](THIRD-PARTY-LICENSES/Apache-2.0.txt) |
 | fnOS 打包规范/工具 | 飞牛官方 | `fnpack` 与 fnOS 开发者文档；本仓库不包含 fnpack 本体 |
 
+内嵌于上游二进制的 Bun/ripgrep/node-pty/tree-sitter 的 MIT 全文与版权行见 [THIRD-PARTY-LICENSES/Third-Party-MIT.txt](THIRD-PARTY-LICENSES/Third-Party-MIT.txt)（随包副本：`apps/opencode-fnos/app/licenses/Third-Party-MIT.txt`）。
+
 ## 说明
 
 - 完整随包声明位于 `apps/opencode-fnos/app/NOTICE`（随 FPK 分发）；

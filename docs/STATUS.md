@@ -11,7 +11,7 @@
 | 上游 arm64 | `opencode-linux-arm64.tar.gz`（127,608,651 B，SHA256 `0dfa90d9…`）；二进制 264,752,120 B，SHA256 `1eeba81d810fff55f6cfbbacbeb566ee8b39c542b21650137000879294643634`，ELF AArch64 |
 | 官方校验 | `.cache/` 两份归档的大小与 SHA256 与 GitHub Release v2.6.7 资产 digest 一致；x86 二进制 `opencode --version` = `opencode v2.6.7`；arm64 在 x86 主机用哈希 + ELF AArch64 校验（未执行） |
 | 平台 | **x86** 与 **arm**（`os_min_version=1.2.1202`，依赖 `nodejs_v24`；分架构独立 FPK） |
-| 当前 unsigned | `dist/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**132,054,756 B**，SHA256 `8ba5b7a60ab94b3026fb41f68fcc8e8f781516b61ca6b3622fe2938ab8f41945`<br>`dist/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**131,231,524 B**，SHA256 `6e97d65af1183568717406a97f74d0ec3933e398969f76995eec55405277f7e2` |
+| 当前 unsigned | `dist/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**132,056,968 B**，SHA256 `176fbc9ae47cedca84568984c4f50284786b3ffe6a1264dad4f279e4bf37101b`<br>`dist/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**131,231,390 B**，SHA256 `9600d12c697b19f967408ca8bbacb77e100bddbd23c0a9dc172ac3508cbbef9c` |
 | 最新 signed | **2.6.7 x86 + arm 已由维护者签发**（`sign-build/`，不入 git；x86 132,056,939 B `a89c4ee1…`、arm 131,234,113 B `f5c57dda…`，均通过 `verify-fpk --require-signature`）；**2.6.7-1 尚未签名**（需 Root 私钥）。历史 2.6.5/2.6.6 signed 保留。 |
 | CI 自动打包 | `.github/workflows/ci.yml`：push/PR 自动静态检查 + 构建 x86/arm FPK（有签名 secrets 且为 main push 时签名）并上传 artifact；tag `v2.6.7-1` 由 `release.yml` 发布 Release（tag 必须等于 manifest 完整版本；按当前决定只保留 unsigned 测试包，不配置签名 secrets）。2.6.6-1/-2 为本地修复构建，不发布。推送因 github.com 不可达/无凭据受阻。 |
 | 包结构 | `server/opencode`（2.6.7，对应架构）+ `server/gateway-proxy.mjs` + `server/UPSTREAM-INFO.json` + `server/BASELINE`；无 `server/ui`；manifest `platform=x86`/`arm` |
@@ -37,6 +37,7 @@
 - **B0 止损修复（2026-12-23）**：`clean.sh` 默认不再删除任何 signed 包（`--prune-signed` 才归档旧包）；`verify-fpk.sh` 逐成员校验 `checksums.json`（22/22）并断言 `manifest.checksum == md5(app.tgz)`、证书与 `signature.json` 匹配（RSA 签名由应用中心解析，本地不声称已验证）；`build-fpk.sh`/`sign.sh` 结束自动重写并自检 `SHA256SUMS.txt`。回归见 [VALIDATION.md](VALIDATION.md) §18.3；
 - **B1 产物一致性（2026-12-23）**：unsigned 2.6.7 由 HEAD 重建（后被 B3 的 `2.6.7-1` 取代）；`verify-fpk` 新增包内文件与仓库源码 SHA256 比对（顶层 21 + app.tgz 11）；
 - **B2 供应链加固（2026-12-23）**：fnpack SHA256 固定并在执行前校验；checkout 不持久化凭据、release 权限收敛并加并发；`stage-app` 拒绝危险 DEST；缓存下载成功后才替换；`.gitignore` 补密钥模式并允许跟踪 `dist/README.md`。Actions 按 SHA 固定待网络核对；
+- **B4 低风险修复（2026-12-23）**：安装预检同时检查目标卷与数据卷；升级写 settings.env 失败会记录并退出；就绪探测改用 node 读取密码文件（不出现在 argv）；上游版本号精确比较；内嵌组件补齐 MIT 全文；图标嵌入 sRGB。R-26（maintainer 名称）待决策，R-32 待真机；
 - Chromium 1255（Chrome 159）+ CDP 双 origin（隔离网关 + 2.6.7 x86）：
   - A（`127.0.0.1`）64 个应用请求、B（`localhost`）56 个应用请求，均无 4xx/5xx、0 console 错误；A 仅 1 个主动中止的 `fetch`（`ERR_ABORTED`）；
   - Service Worker 注册、安装并 `activated`，控制两个客户端；

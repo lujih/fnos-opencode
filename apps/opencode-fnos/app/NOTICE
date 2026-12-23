@@ -10,6 +10,7 @@ Fncode for OpenCode — third-party notices
 - ripgrep: MIT/Unlicense (bundled).
 - node-pty: MIT (bundled).
 - tree-sitter grammars: MIT/Apache-2.0 (bundled wasm).
+- Full MIT text and copyright lines for the bundled components above: licenses/Third-Party-MIT.txt.
 - models.dev model data (bundled snapshot): see upstream project for terms.
 - @tnnevol/fnos-gateway (gateway proxy skeleton, Apache-2.0), Copyright (c) fnOS DSH contributors;
   modified for this project (static hosting + API reverse proxy). See https://github.com/FNOSP/fnos-dsh.

@@ -63,20 +63,20 @@
 | R-12 | P2 | 构建不可复现 | 已确认并声明（B3，2026-12-23）：fnpack 写入构建时刻 mtime，不可复现；固定 builtAt/epoch 并归档 provenance |
 | R-13 | P2 | gitignore 缺密钥模式 | 已修（B2，2026-12-23） |
 | R-14 | P2 | SHA256SUMS 过期 | 已修（B0，2026-12-23） |
-| R-15 | P2 | 第三方许可文本 | 待确认（B4） |
+| R-15 | P2 | 第三方许可文本 | 已修（B4，2026-12-23：补 MIT 全文与版权行，随包分发） |
 | R-16 | P2 | 配置保存后的重启依赖 | 待真机确认（B3） |
-| R-17 | P3 | 密码出现在 curl argv | 待修（B4） |
+| R-17 | P3 | 密码出现在 curl argv | 已修（B4，2026-12-23：node 读文件探测） |
 | R-18 | P3 | 上游日志未脱敏 | 已修（B3，2026-12-23） |
-| R-19 | P3 | 安装空间只查 target 卷 | 待修（B4） |
-| R-20 | P3 | 升级写 settings.env 未检查 | 待修（B4） |
+| R-19 | P3 | 安装空间只查 target 卷 | 已修（B4，2026-12-23：目标卷+数据卷） |
+| R-20 | P3 | 升级写 settings.env 未检查 | 已修（B4，2026-12-23：失败记录并退出） |
 | R-21 | P3 | 超限请求体未销毁 | 已修（B3，2026-12-23：pause + 413 + Connection: close） |
 | R-22 | P3 | 缺失 userid 时共享 default 快照 | 已修（B3，2026-12-23：缺 userid 拒绝写入） |
 | R-23 | P3 | 文档/测试门禁覆盖不足 | 待修（B5） |
 | R-24 | P3 | 文档引用/版本口径漂移 | 部分已修（B5） |
-| R-25 | P3 | 图标无 sRGB 块 | 待修（B4） |
+| R-25 | P3 | 图标无 sRGB 块 | 已修（B4，2026-12-23：4 个包内 PNG 嵌入 sRGB，像素数据未变） |
 | R-26 | P3 | maintainer/distributor 用 slug | 待决策（B4） |
 | R-27 | P3 | 安装向导只有 tips | 可保留（B4） |
-| R-28 | P3 | 版本子串匹配 | 待修（B4） |
+| R-28 | P3 | 版本子串匹配 | 已修（B4，2026-12-23：精确比较 `opencode v<version>`） |
 | R-29 | P3 | Release tag 校验宽松 | 已修（B2，2026-12-23） |
 | R-30 | P3 | 产物目录属主/权限 | 已修（B2，2026-12-23） |
 | R-31 | P3 | dist/README 无法跟踪 | 已修（B2，2026-12-23） |
@@ -196,6 +196,17 @@
 - **R-28**：版本输出精确比较。
 - **R-32**：真机确认 i18n 占位符解析；不解析则内联默认文案。
 
+**完成记录（2026-12-23）**：
+
+- R-17：`cmd/main` 就绪探测改为 node 内联脚本，只把密码文件路径放入 argv；用 mock auth 服务验证 200/401/000。
+- R-19：`install_init` 同时检查目标卷与数据卷；路径缺失/不可读空间明确失败，目录未创建时向上探测已存在父目录；用 fake `df` 验证低空间失败。
+- R-20：`upgrade_callback` 写 `settings.env` 失败会写 `install.log` 与 `TRIM_TEMP_LOGFILE` 并非零退出；只读目录实测 rc=1。
+- R-15：核对上游归档仅含二进制、无许可文件；随包补充 Bun/ripgrep/node-pty/tree-sitter 的 MIT 全文与版权行（`licenses/Third-Party-MIT.txt`），NOTICE 与 THIRD-PARTY-NOTICES 引用。
+- R-25：4 个包内 PNG 在 IHDR 后插入 sRGB 块；解析确认块顺序，IDAT 哈希不变，图片仍可正常读取。
+- R-28：`verify-upstream-integrity.sh` 改为精确比较 `opencode v<version>`；已验证 `v2.6.70`/`v2.6.7-rc` 不再通过。
+- R-26（待决策）：`maintainer`/`distributor` 仍是仓库 slug，改为团队名需确认商店展示影响。
+- R-32（待真机）：i18n 占位符解析需在应用中心确认。
+
 ### B5 文档与测试基础设施（P3，持续）
 
 1. **文档一致性测试**（`tests/docs/consistency.test.mjs` 或 dev-check 扩展）：
@@ -303,13 +314,13 @@
 - [ ] 新测试 + 双架构构建/签名/校验
 
 ### B4
-- [ ] R-17 netrc 传密码
-- [ ] R-19 数据卷空间检查
-- [ ] R-20 settings.env 失败处理
-- [ ] R-15 第三方许可文本核对
-- [ ] R-25 图标 sRGB
+- [x] R-17 就绪探测不在 argv 暴露密码（node 读 0600 文件）
+- [x] R-19 数据卷空间检查
+- [x] R-20 settings.env 失败处理
+- [x] R-15 第三方许可文本核对
+- [x] R-25 图标 sRGB
 - [ ] R-26 maintainer 名称决策
-- [ ] R-28 版本精确匹配
+- [x] R-28 版本精确匹配
 - [ ] R-32 i18n 真机确认
 
 ### B5

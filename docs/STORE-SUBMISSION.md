@@ -19,7 +19,7 @@
 | 平台 | 本轮仅提交 **x86**；arm 已有签名包并完成交叉校验，但无 ARM 真机，不提交 |
 | 运行基线 | OpenCode **2.6.7**（x86 归档 `528ca8f3…` / 二进制 `e92f7128…`；arm64 归档 `0dfa90d9…` / 二进制 `1eeba81d…`；均与官方 GitHub 资产 digest 一致） |
 | **签字包（本次提交）** | `sign-build/opencode-fnos-x86-v2.6.7-oc-2.6.7-signed.fpk`：**132,056,939 B**，SHA256 `a89c4ee1f604957a1e1304a7b5aa38970ea08c3610d58909456f7dbb1065418a`（已通过 `verify-fpk --require-signature`）；arm 签名包 131,234,113 B `f5c57dda…` 本轮不提交。`2.6.7-1` 待签名后替代。本次 Release 按决定只提供 unsigned 测试包 |
-| unsigned 包 | `dist/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**132,054,756 B**，SHA256 `8ba5b7a60ab94b3026fb41f68fcc8e8f781516b61ca6b3622fe2938ab8f41945`<br>`dist/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**131,231,524 B**，SHA256 `6e97d65af1183568717406a97f74d0ec3933e398969f76995eec55405277f7e2` |
+| unsigned 包 | `dist/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**132,056,968 B**，SHA256 `176fbc9ae47cedca84568984c4f50284786b3ffe6a1264dad4f279e4bf37101b`<br>`dist/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**131,231,390 B**，SHA256 `9600d12c697b19f967408ca8bbacb77e100bddbd23c0a9dc172ac3508cbbef9c` |
 | 依赖 | `nodejs_v24`（网关）；git/python 为可选自适应，不声明依赖 |
 | 上游一致性 | 上游二进制/内置 Rune UI 未修改；按架构分别校验归档与二进制；包内无 `server/ui`；运行时配置仅用上游支持项（`update:"disable"` + `experimental.session_asset`）；2.6.3+ 原生同源凭据（旧 shim 已移除） |
 | 浏览器要求 | 上游 2.6.4+ 使用标准 async WebAssembly，**不再要求 JSPI**；最低 **Chrome/Edge 114+、Firefox 112+、Safari 17.4+（iPhone/iPad 需 iOS 17.4+）** |

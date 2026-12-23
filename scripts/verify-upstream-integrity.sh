@@ -8,6 +8,11 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ARCH="${2:-x86}"
 INFO="$ROOT/docs/upstream-baseline.json"
 fail(){ echo "FAIL: $*" >&2; exit 1; }
+check_bin_version() {
+  local out
+  out="$("$BIN" --version 2>&1 | tr -d '\r')" || fail "cannot execute $BIN --version"
+  [ "$out" = "opencode v${EXPECTED_VERSION}" ] || fail "binary version mismatch: expected 'opencode v${EXPECTED_VERSION}', got '$out'"
+}
 case "$ARCH" in
   x86) DEFAULT_BIN="$ROOT/apps/opencode-fnos/app/server/opencode" ;;
   arm) DEFAULT_BIN="$ROOT/apps/opencode-fnos/app/server/opencode-arm" ;;
@@ -35,11 +40,11 @@ esac
 ACTUAL_SHA="$(sha256sum "$BIN" | awk '{print $1}')"
 [ "$ACTUAL_SHA" = "$EXPECTED_SHA" ] || fail "binary sha256 mismatch ($ARCH): expected $EXPECTED_SHA, got $ACTUAL_SHA"
 if [ "$ARCH" = "x86" ]; then
-  "$BIN" --version 2>&1 | grep -q "v${EXPECTED_VERSION}" || fail "binary version does not match upstream $EXPECTED_VERSION"
+  check_bin_version
 else
   HOST_ARCH="$(uname -m)"
   if [ "$HOST_ARCH" = "aarch64" ] || [ "$HOST_ARCH" = "arm64" ]; then
-    "$BIN" --version 2>&1 | grep -q "v${EXPECTED_VERSION}" || fail "arm binary version does not match upstream $EXPECTED_VERSION"
+    check_bin_version
   else
     python3 - "$BIN" <<'PY' || fail "arm binary is not an AArch64 ELF executable"
 import sys

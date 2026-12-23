@@ -10,6 +10,17 @@ PID_FILE="${TRIM_PKGVAR}/gateway.pid"
 SOCK="${TRIM_APPDEST}/app.sock"
 PASS_FILE="${TRIM_PKGETC}/opencode.password"
 NODE_BIN="/var/apps/nodejs_v24/target/bin"
+# 就绪探测用 node 发起请求：密码只从 0600 文件读入进程内，不出现在 argv（R-17）
+READY_JS='const fs=require("fs"),http=require("http");
+const [file,port]=process.argv.slice(1);
+let pass="";
+try { pass=fs.readFileSync(file,"utf8").trim(); } catch {}
+const auth="Basic "+Buffer.from("opencode:"+pass).toString("base64");
+const req=http.get({host:"127.0.0.1",port:Number(port),path:"/api/info",headers:{authorization:auth},timeout:2000},res=>{
+  process.stdout.write(String(res.statusCode)); res.resume();
+});
+req.on("error",()=>process.stdout.write("000"));
+req.on("timeout",()=>{req.destroy();process.stdout.write("000");});'
 # 本机运行时优先（不声明强依赖）：若用户安装了 git / python314 应用则优先使用，否则回退系统命令
 RUNTIME_PATHS=""
 for d in /var/apps/git/target/bin /var/apps/python314/target/bin /var/apps/python312/target/bin; do
@@ -131,7 +142,6 @@ persist_port() {
 export PATH="${RUNTIME_PATHS:+$RUNTIME_PATHS:}${NODE_BIN}:${PATH}"
 
 start_app() {
-  command -v curl >/dev/null 2>&1 || fail "缺少 curl 命令，无法进行服务就绪检查。"
   [ -x "${NODE_BIN}/node" ] || fail "缺少 Node.js 运行时（nodejs_v24），请在应用中心安装/启用 Node.js 24 后重试。"
   local node_major
   node_major="$("${NODE_BIN}/node" -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)"
@@ -196,7 +206,7 @@ start_app() {
   # 就绪检查：/api/info 200 视为就绪（503 = 启动中；首次启动/DB 迁移可能较慢，等待 60s）
   local i code
   for i in $(seq 1 120); do
-    code=$(curl -s -o /dev/null -w '%{http_code}' -m 2 -u "opencode:$(cat "$PASS_FILE")" "http://127.0.0.1:${PORT}/api/info" 2>/dev/null || true)
+    code="$("${NODE_BIN}/node" -e "$READY_JS" "$PASS_FILE" "$PORT" 2>/dev/null || echo 000)"
     if [ "$code" = "200" ]; then log_msg "ready"; return 0; fi
     check_process "$(read_pid "$PID_FILE")" || break
     sleep 0.5
