@@ -1,6 +1,6 @@
-# 上架提交材料包（v2.6.7 已签名，待真机复验；v2.6.5-1 内容为历史模板）
+# 上架提交材料包（v2.6.7-1 已签名，待真机复验；v2.6.5-1 内容为历史模板）
 
-> **2.6.7 / 2.6.7-1 状态（2026-12-23）**：商店可提交的签名包仍为 **2.6.7**（x86 132,056,939 B `a89c4ee1…`、arm 131,234,113 B `f5c57dda…`，均通过 `verify-fpk --require-signature`）；x86 真机已安装并运行 2.6.7，但**功能验收清单未完成**，因此尚不可提交。仓库源码已升级为 **2.6.7-1**（B0–B3 适配层安全加固，unsigned 已重建：x86 132,054,756 B `8ba5b7a6…`；arm 131,231,524 B `6e97d65a…`），**待 Root 签名与真机验收后替代 2.6.7**。完成验收后再更新截图与表单。
+> **2.6.7-1 状态（2026-12-23）**：**2.6.7-1 已由维护者签名**（x86 132,061,137 B `892d4624…`、arm 131,233,101 B `db3015d6…`，均通过 `verify-fpk --require-signature`）；x86 真机当前安装/运行的是 2.6.7，且**功能验收清单未完成**，因此尚不可提交。安装 2.6.7-1 完成验收后再更新截图与表单。
 
 > 历史：v1.0.0 已通过审核；2.6.5-1 曾按本文件下方模板提交（只提交 x86，arm 无真机不提交）。2.6.7 的签名包与校验值见 §1。
 > 关联：[PRIVACY.md](PRIVACY.md)、[SECURITY.md](SECURITY.md)、[AUTHORIZED-DIRECTORIES.md](AUTHORIZED-DIRECTORIES.md)、[SETTINGS-PERSISTENCE.md](SETTINGS-PERSISTENCE.md)、[UPSTREAM-INTEGRITY.md](UPSTREAM-INTEGRITY.md)、[VALIDATION.md](VALIDATION.md)
@@ -15,10 +15,10 @@
 | 显示名 | `Fncode for OpenCode` |
 | 开发者（上游） | `Anomaly`（anomalyco/opencode） — https://github.com/anomalyco/opencode |
 | 发布者（打包） | `Fncode`（lujih/fnos-opencode） — https://github.com/lujih/fnos-opencode |
-| 本次版本 | 可提交签名包 **2.6.7**（纯上游同步；包含 2.6.6-2 的网关 POST 同源判定修复）；仓库当前源码 **2.6.7-1**（适配层安全加固，待签名） |
+| 本次版本 | 可提交签名包 **2.6.7-1**（适配层安全加固，基于上游 OpenCode 2.6.7）；真机待安装验收 |
 | 平台 | 本轮仅提交 **x86**；arm 已有签名包并完成交叉校验，但无 ARM 真机，不提交 |
 | 运行基线 | OpenCode **2.6.7**（x86 归档 `528ca8f3…` / 二进制 `e92f7128…`；arm64 归档 `0dfa90d9…` / 二进制 `1eeba81d…`；均与官方 GitHub 资产 digest 一致） |
-| **签字包（本次提交）** | `sign-build/opencode-fnos-x86-v2.6.7-oc-2.6.7-signed.fpk`：**132,056,939 B**，SHA256 `a89c4ee1f604957a1e1304a7b5aa38970ea08c3610d58909456f7dbb1065418a`（已在 2.6.7 树上通过 `verify-fpk --require-signature`；当前 HEAD 为 2.6.7-1，复核用 `--no-source-compare`）；arm 签名包 131,234,113 B `f5c57dda…` 本轮不提交。`2.6.7-1` 待签名后替代。本次 Release 按决定只提供 unsigned 测试包 |
+| **签字包（本次提交）** | `sign-build/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-signed.fpk`：**132,061,137 B**，SHA256 `892d4624e80fa56cf05a7833012941c17384136753bdb5eb1c2b9eaf42029d20`（通过 `verify-fpk --require-signature`）；arm 签名包 131,233,101 B `db3015d6…` 本轮不提交。本次 Release 按决定只提供 unsigned 测试包 |
 | unsigned 包 | `dist/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**132,057,329 B**，SHA256 `1c116947eafde802eeae243f7b06b11677f6819b5b7a0682b2b65a80501273a0`<br>`dist/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**131,231,622 B**，SHA256 `bb40831ad7c78b509d5dcae9f384cc2eaad27b6c5f7e5da28e6e2a3f3605e07e` |
 | 依赖 | `nodejs_v24`（网关）；git/python 为可选自适应，不声明依赖 |
 | 上游一致性 | 上游二进制/内置 Rune UI 未修改；按架构分别校验归档与二进制；包内无 `server/ui`；运行时配置仅用上游支持项（`update:"disable"` + `experimental.session_asset`）；2.6.3+ 原生同源凭据（旧 shim 已移除） |

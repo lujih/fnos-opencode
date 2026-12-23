@@ -12,7 +12,7 @@
 | 官方校验 | `.cache/` 两份归档的大小与 SHA256 与 GitHub Release v2.6.7 资产 digest 一致；x86 二进制 `opencode --version` = `opencode v2.6.7`；arm64 在 x86 主机用哈希 + ELF AArch64 校验（未执行） |
 | 平台 | **x86** 与 **arm**（`os_min_version=1.2.1202`，依赖 `nodejs_v24`；分架构独立 FPK） |
 | 当前 unsigned | `dist/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**132,057,329 B**，SHA256 `1c116947eafde802eeae243f7b06b11677f6819b5b7a0682b2b65a80501273a0`<br>`dist/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**131,231,622 B**，SHA256 `bb40831ad7c78b509d5dcae9f384cc2eaad27b6c5f7e5da28e6e2a3f3605e07e` |
-| 最新 signed | **2.6.7 x86 + arm 已由维护者签发**（`sign-build/`，不入 git；x86 132,056,939 B `a89c4ee1…`、arm 131,234,113 B `f5c57dda…`，均通过 `verify-fpk --require-signature`）；**2.6.7-1 尚未签名**（需 Root 私钥）。历史 2.6.5/2.6.6 signed 保留。 |
+| 最新 signed | **2.6.7-1 x86 + arm 已由维护者签发**（`sign-build/`，不入 git；x86 132,061,137 B `892d4624…`、arm 131,233,101 B `db3015d6…`，均通过 `verify-fpk --require-signature`，并已离机备份）。历史 2.6.5/2.6.6/2.6.7 signed 保留。 |
 | CI 自动打包 | `.github/workflows/ci.yml`：push/PR 自动静态检查 + 构建 x86/arm FPK（有签名 secrets 且为 main push 时签名）并上传 artifact；tag `v2.6.7-1` 由 `release.yml` 发布 Release（tag 必须等于 manifest 完整版本；按当前决定只保留 unsigned 测试包，不配置签名 secrets）。2.6.6-1/-2 为本地修复构建，不发布。推送因 github.com 不可达/无凭据受阻。 |
 | 包结构 | `server/opencode`（2.6.7，对应架构）+ `server/gateway-proxy.mjs` + `server/UPSTREAM-INFO.json` + `server/BASELINE`；无 `server/ui`；manifest `platform=x86`/`arm` |
 | 已安装（本机） | 真机 x86 已安装并运行 **2.6.7**（2026-12-23 13:33；网关与上游均以包用户运行，仅监听 127.0.0.1）；**2.6.7-1 待安装验收**；2.6.6-2 的“终端无法打开”修复已由用户确认；功能验收待完成；ARM 包可构建但仍无 ARM 真机验证 |

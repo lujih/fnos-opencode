@@ -18,6 +18,9 @@
 - 包内代码变化，版本升至 `2.6.7-1`（上游仍为 OpenCode 2.6.7）。
 - manifest 的 `maintainer`/`distributor` 改为可读名称 `Anomaly`/`Fncode`（URL 不变）。
 
+### Verification
+- x86/arm signed `2.6.7-1` 已由维护者签发并通过 `verify-fpk --require-signature`（x86 `892d4624…`、arm `db3015d6…`），同时离机备份。
+
 ## [2.6.7] - 2026-12-23
 
 ### Changed — 上游同步

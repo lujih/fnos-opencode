@@ -106,7 +106,7 @@
 | 依赖 | `nodejs_v24`（网关）；git/python 为可选自适应，不声明依赖 |
 | 浏览器 | 上游 2.6.4+ Web UI 使用标准 async WebAssembly：**Chrome/Edge 114+、Firefox 112+、Safari 17.4+（iOS 17.4+）**；不再要求 JSPI |
 | 当前 unsigned 产物 | `dist/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk`（132,057,329 B，SHA256 `1c116947eafde802eeae243f7b06b11677f6819b5b7a0682b2b65a80501273a0`）<br>`dist/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk`（131,231,622 B，SHA256 `bb40831ad7c78b509d5dcae9f384cc2eaad27b6c5f7e5da28e6e2a3f3605e07e`） |
-| 当前 signed 产物 | `sign-build/opencode-fnos-x86-v2.6.7-oc-2.6.7-signed.fpk`（132,056,939 B，SHA256 `a89c4ee1f604957a1e1304a7b5aa38970ea08c3610d58909456f7dbb1065418a`）<br>`sign-build/opencode-fnos-arm-v2.6.7-oc-2.6.7-signed.fpk`（131,234,113 B，SHA256 `f5c57dda853c9533ec1859f310f6d19a235b9e9fb486a7354010135eb62a085d`）；本地签发，不入 git，已通过 `verify-fpk --require-signature` |
+| 当前 signed 产物 | `sign-build/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-signed.fpk`（132,061,137 B，SHA256 `892d4624e80fa56cf05a7833012941c17384136753bdb5eb1c2b9eaf42029d20`）<br>`sign-build/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-signed.fpk`（131,233,101 B，SHA256 `db3015d6341486e61fe730ea41a7d2b9a673c95f99940e3d45ef3abf0f531a81`）；本地签发，不入 git，已通过 `verify-fpk --require-signature` |
 | GitHub Release | 最新已发布为 `v2.6.5-1`（x86 + arm unsigned 测试包）；**`v2.6.7` 尚未发布**。按当前决定不配置签名 secrets、不上传 signed；可安装的 signed 包由维护者在本地签发（`sign-build/`，不入 git） |
 | fnOS 应用中心 | 1.0.0 已审核；2.0.x/2.1.0 真机问题均已修复；**2.6.7 为当前同步构建**（尚未提交）；商店只提交已真机验证的架构（ARM 待 ARM 设备）；材料见 [STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) |
 

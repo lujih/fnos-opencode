@@ -1,6 +1,6 @@
 # 签名构建（sign-build）
 
-当前签名产物：**2.6.7 / OpenCode 2.6.7**（x86 + ARM64），已分别通过 `verify-fpk.sh --require-signature`（2026-12-23）。`2.6.7-1` 的 unsigned 已重建，signed 待 Root 私钥签发。本目录保存：
+当前签名产物：**2.6.7-1 / OpenCode 2.6.7**（x86 + ARM64），已分别通过 `verify-fpk.sh --require-signature`（2026-12-23，Root 签发）。本目录保存：
 
 - `sign.sh`：签名脚本；从仓库两个架构二进制通过 `scripts/stage-app.sh` staging 后调用 `fnpack` 签名构建；
 - `developer.crt`：fnOS 开发者公钥证书（可公开；私钥默认仅在 Root 的 `/root/developer.key`，**绝不入库**）；
@@ -8,8 +8,10 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `opencode-fnos-x86-v2.6.7-oc-2.6.7-signed.fpk` | **当前 x86 signed**；132,056,939 B；SHA256 `a89c4ee1f604957a1e1304a7b5aa38970ea08c3610d58909456f7dbb1065418a` |
-| `opencode-fnos-arm-v2.6.7-oc-2.6.7-signed.fpk` | **当前 ARM64 signed**；131,234,113 B；SHA256 `f5c57dda853c9533ec1859f310f6d19a235b9e9fb486a7354010135eb62a085d` |
+| `opencode-fnos-x86-v2.6.7-1-oc-2.6.7-signed.fpk` | **当前 x86 signed**；132,061,137 B；SHA256 `892d4624e80fa56cf05a7833012941c17384136753bdb5eb1c2b9eaf42029d20` |
+| `opencode-fnos-arm-v2.6.7-1-oc-2.6.7-signed.fpk` | **当前 ARM64 signed**；131,233,101 B；SHA256 `db3015d6341486e61fe730ea41a7d2b9a673c95f99940e3d45ef3abf0f531a81` |
+| `opencode-fnos-x86-v2.6.7-oc-2.6.7-signed.fpk` | 历史 x86 signed；132,056,939 B；SHA256 `a89c4ee1f604957a1e1304a7b5aa38970ea08c3610d58909456f7dbb1065418a` |
+| `opencode-fnos-arm-v2.6.7-oc-2.6.7-signed.fpk` | 历史 ARM64 signed；131,234,113 B；SHA256 `f5c57dda853c9533ec1859f310f6d19a235b9e9fb486a7354010135eb62a085d` |
 | `opencode-fnos-x86-v2.6.6-oc-2.6.6-signed.fpk` | 历史 x86 signed；132,620,660 B；SHA256 `2e031874fdf6d6054235eef1bb38558fdd6131d13065a9e33646fa64c213973a` |
 | `opencode-fnos-arm-v2.6.6-oc-2.6.6-signed.fpk` | 历史 ARM64 signed；131,785,835 B；SHA256 `8b48b33ad05dc5979939227d421b1ac7023526d2419bd85d55d250dca91d4fad` |
 | `opencode-fnos-x86-v2.6.5-oc-2.6.5-signed.fpk` | 历史 x86 signed；132,179,287 B；SHA256 `695c74216bdb4c3917aaeaaaa4257b48151cbe5b8a785f0840ce9e1f9cbff5e2` |
@@ -29,4 +31,4 @@ bash /vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode/sig
 
 - 旧的 `sign-build/apps/` 签名输入缓存已在 2.1.0 移除；不要再把缓存二进制放这里；
 - 只签一个架构：`bash sign-build/sign.sh /root/developer.key arm`；
-- 产物校验：`./scripts/verify-fpk.sh sign-build/opencode-fnos-{x86,arm}-v2.6.7-oc-2.6.7-signed.fpk --require-signature`。
+- 产物校验：`./scripts/verify-fpk.sh sign-build/opencode-fnos-{x86,arm}-v2.6.7-1-oc-2.6.7-signed.fpk --require-signature`。
