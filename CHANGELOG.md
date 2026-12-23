@@ -1,7 +1,21 @@
 # 更新日志（Changelog）
 
-本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.6.6**（应用版本号与上游同步）。
+本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.6.7**（应用版本号与上游同步）。
 完整技术细节见 `docs/` 与 git 历史；历史逐版本验证记录已合并到 [docs/VALIDATION.md](docs/VALIDATION.md)。
+
+## [2.6.7] - 2026-12-23
+
+### Changed — 上游同步
+- 同步 **OpenCode 2.6.7**：x86 归档 `528ca8f3…` / 二进制 `e92f7128…`；arm64 归档 `0dfa90d9…` / 二进制 `1eeba81d…`（归档大小与 SHA256 与官方 v2.6.7 GitHub 资产 digest 一致）。
+- **纯上游同步**：应用/FPK 版本为 `2.6.7`（不带 `-N` 后缀）；适配层无功能改动，2.6.6-2 的网关 POST 同源判定修复与 2.6.5-1 的网关/生命周期加固全部保留。
+- 2.6.7 上游变化：启动与前端包加载性能优化（核心脚本预加载、菜单/面板/对话框/设置按需加载）、更小的 Web/Desktop 包体（脚本压缩、WOFF2 字体、精简语言包/主题/图标）、插件与终端修复（含 Kitty 键盘协议、IME、后台 shell 输出保留），以及上游 UI 引擎修复。
+- 浏览器最低要求沿用 2.6.4 起标准（Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI）；保留上游原生同源凭据、`experimental.session_asset` 启动配置与设置跨地址同步。
+
+### Verification
+- `fetch-upstream.sh 2.6.7 all`、`verify-upstream-integrity.sh`（x86/arm）、`dev-check.sh`、`build-fpk.sh --arch all`、`verify-fpk.sh`（两包）通过；14 项网关集成测试通过。
+- x86/arm unsigned 包：x86 **132,056,083 B**（SHA256 `a2b765c1…`）、arm **131,231,778 B**（SHA256 `303be449…`）。
+- Chromium 1255 + CDP 双 origin：A 64 个应用请求 / B 56 个应用请求，无 4xx/5xx、0 console 错误；Service Worker `activated`；B 设置同步 `applied=true`，自定义键与 `settings.v3` 均恢复。
+- ARM64 仍仅交叉校验（哈希/ELF/FPK），无 ARM 真机；2.6.7 签名、真机复验与商店提交待完成。
 
 ## [2.6.6-2] - 2026-12-22
 

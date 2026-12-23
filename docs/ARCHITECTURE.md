@@ -1,7 +1,7 @@
-# 项目架构（v2.6.6 · OpenCode 2.6.6）
+# 项目架构（v2.6.7 · OpenCode 2.6.7）
 
 > 目标：把**原生 OpenCode** 以**飞牛 fnOS 原生应用（FPK）**方式运行。
-> 2.6.1 起上游 Web UI（Rune，Wasm）已内置于上游二进制并由 `opencode serve` 直接提供；本项目网关只做统一前缀反代、鉴权与设置同步适配。2.6.3 起上游原生发送同源凭据，2.1.0 已移除临时凭据 shim；2.6.4 起 Web UI 支持标准 async WebAssembly（Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI）；同时支持 x86 与 ARM64 分架构打包；当前同步 OpenCode 2.6.6。
+> 2.6.1 起上游 Web UI（Rune，Wasm）已内置于上游二进制并由 `opencode serve` 直接提供；本项目网关只做统一前缀反代、鉴权与设置同步适配。2.6.3 起上游原生发送同源凭据，2.1.0 已移除临时凭据 shim；2.6.4 起 Web UI 支持标准 async WebAssembly（Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI）；同时支持 x86 与 ARM64 分架构打包；当前同步 OpenCode 2.6.7。
 > 边界：不改上游源码/二进制/数据库/UI 文件；仅保留两个打包/适配例外（见 [UPSTREAM-INTEGRITY.md](UPSTREAM-INTEGRITY.md)）。
 
 ## 1. 系统总览
@@ -20,7 +20,7 @@ flowchart LR
   subgraph APP["opencode-fnos 应用（run-as: package）"]
     GW["gateway-proxy.mjs<br/>Node 24 · app.sock<br/>UI/API 反代 + 设置同步/CSRF"]
     SNAP[("UI 设置快照<br/>PKGVAR/settings/ui-uid.json")]
-    OC["opencode serve 2.6.6<br/>Bun 单文件（x86/arm64）· 127.0.0.1:PORT"]
+    OC["opencode serve 2.6.7<br/>Bun 单文件（x86/arm64）· 127.0.0.1:PORT"]
     UI["内置 Rune Web UI<br/>boot.js / app_bg.wasm / snippets / sw.js"]
     DB[("SQLite / XDG 数据<br/>TRIM_PKGVAR")]
     WS["私有工作区<br/>TRIM_PKGVAR/workspace"]
@@ -51,7 +51,7 @@ flowchart TD
   CHK --> STALE["清理残留 opencode 子进程<br/>upstream.pid + /proc 扫描"]
   STALE --> PORT["端口占用检测<br/>被占则自动切换并持久化"]
   PORT --> GW["启动 gateway-proxy.mjs<br/>监听 target/app.sock"]
-  GW --> SUP["UpstreamSupervisor<br/>spawn opencode serve（2.6.6）"]
+  GW --> SUP["UpstreamSupervisor<br/>spawn opencode serve（2.6.7）"]
   SUP --> READY["就绪检查 /api/info<br/>最多等待 60s"]
   READY -->|200| OK["cmd/main 返回 0"]
   READY -->|失败| REC["恢复页 / 日志 / 非 0 退出"]
@@ -64,12 +64,12 @@ flowchart TD
 | --- | --- | --- |
 | fnOS 统一网关 | NAS 域名 `/app/opencode-fnos` | 校验 NAS 登录态，转发到 `app.sock`（注入 `X-Trim-*`） |
 | gateway-proxy.mjs | `target/app.sock`（0700） | 上游 UI/API/WS 反代 + 设置同步桥 + 本地管理路由 + 守护 |
-| opencode serve | `127.0.0.1:${UPSTREAM_PORT}` | 2.6.6 单文件二进制（x86 或 arm64）；**自带 Rune Web UI**；端口自动管理并持久化于 `PKGETC/settings.env`，升级/重装保留 |
+| opencode serve | `127.0.0.1:${UPSTREAM_PORT}` | 2.6.7 单文件二进制（x86 或 arm64）；**自带 Rune Web UI**；端口自动管理并持久化于 `PKGETC/settings.env`，升级/重装保留 |
 | 上游 Web UI | 由 `opencode serve` 在 `/` 提供，经网关 `/app/opencode-fnos/` 反代 | `boot.js`、`app.js`、`app_bg.wasm`、`snippets/*`、`sw.js` 等；使用相对 URL，适合子路径挂载 |
 
 - **浏览器要求**：上游 2.6.4+ Rune Web UI 使用标准 async WebAssembly，不再要求 JSPI；最低 Chrome/Edge 114+、Firefox 112+、Safari 17.4+（iPhone/iPad 需 iOS 17.4+）。低于该版本可能显示上游“不支持的浏览器”提示。
 - **上游运行时配置（2.0.3 起）**：上游进程通过 `OPENCODE_CONFIG_CONTENT` 获得 `{"update":"disable","experimental":{"session_asset":true}}`：禁用自更新；启用 2.6.x 默认关闭的会话资产索引，使会话媒体面板（`/api/experimental/session/:id/asset`）可用（未启用时返回 503“无法加载会话媒体”）。不改上游文件。
-- **同源凭据（2.6.3 原生，2.6.6 保留）**：Web UI 原生以 `credentials: same-origin` 发送 API/SSE/WS/媒体请求（上游 #72149），fnOS 会话 Cookie 可被统一网关识别并注入 `X-Trim-*`；2.1.0 移除了 2.0.1 的 `window.fetch` 凭据 shim。
+- **同源凭据（2.6.3 原生，2.6.7 保留）**：Web UI 原生以 `credentials: same-origin` 发送 API/SSE/WS/媒体请求（上游 #72149），fnOS 会话 Cookie 可被统一网关识别并注入 `X-Trim-*`；2.1.0 移除了 2.0.1 的 `window.fetch` 凭据 shim。
 - **反向代理会话过期修复（2.6.4）**：上游修复同源反向代理/SSO 会话过期后 Web UI 卡在连接服务器的问题，并新增页面导航 network-first 策略；对 fnOS 统一网关会话失效/恢复更友好。
 - **分架构打包**：构建脚本对 x86 / arm 各自 staging，manifest `platform` 分别为 `x86` / `arm`，并只携带对应上游二进制；两者共用同一网关与前端适配。
 - **会话媒体**：资产索引列出会话引用的图片/视频/音频/文档；内容由 OpenCode 原生 API 提供，经网关管理员鉴权、Basic 注入后访问。
@@ -87,7 +87,7 @@ sequenceDiagram
   participant U as 浏览器（fnOS 桌面）
   participant N as fnOS 统一网关
   participant G as gateway-proxy.mjs
-  participant O as opencode serve 2.6.6
+  participant O as opencode serve 2.6.7
 
   U->>N: GET /app/opencode-fnos/...
   N->>N: 校验 NAS 会话并注入 X-Trim-*
@@ -115,7 +115,7 @@ sequenceDiagram
 
 关键点：
 - **设置写入的同源校验（2.0.2）**：fnOS 统一网关会改写 Host（nginx `Host $host` 会去掉端口）；2.0.1 直接比较 Origin 与 Host 导致设置保存被误拒（403），设置从未写入 NAS。2.0.2 在 `__gateway/ui-settings`/`restart` 接受浏览器无法伪造的 `Sec-Fetch-Site: same-origin`、适配脚本附带的 `X-Fnos-Adapter` 请求头（跨源需 CORS 预检而网关不授权）、或 Origin/Referer 同源且 Referer 位于应用前缀下；跨站/同站异源请求仍拒绝并记录日志；
-- **同源凭据（上游 2.6.3 原生，2.6.6 回归）**：2.6.1 的 Rune UI 曾以 `credentials: "omit"` 发送同源 API 请求，导致 fnOS 会话 Cookie 不生效（我们 2.0.1 曾用注入脚本临时修复）；**OpenCode 2.6.3 已原生改为 `same-origin`（#72149）**，2.1.0 因此移除该 shim。2.6.6 经隔离网关 + Chromium 1255 CDP（双 origin）验证：无 4xx/5xx、0 console 错误；设置跨地址同步 `applied=true`；
+- **同源凭据（上游 2.6.3 原生，2.6.7 回归）**：2.6.1 的 Rune UI 曾以 `credentials: "omit"` 发送同源 API 请求，导致 fnOS 会话 Cookie 不生效（我们 2.0.1 曾用注入脚本临时修复）；**OpenCode 2.6.3 已原生改为 `same-origin`（#72149）**，2.1.0 因此移除该 shim。2.6.7 经隔离网关 + Chromium 1255 CDP（双 origin）验证：无 4xx/5xx、0 console 错误；设置跨地址同步 `applied=true`；
 - 浏览器不接触 opencode 服务密码；密码由网关注入 Basic（对 UI 资源、API、WebSocket 升级全部适用）；
 - 仅管理员可用：`allUsers=false` + 网关 `X-Trim-Isadmin` 校验；
 - 路径解码校验 + 转发前按段 percent-encode（非 ASCII 路径不再 500）；拒绝 `..`/反斜杠/NUL；
@@ -222,7 +222,7 @@ fnos-opencode/
 
 ```mermaid
 flowchart LR
-  FETCH["fetch-upstream.sh 2.6.6 all<br/>官方归档 x64+arm64 校验"] --> BIN["x86/arm 二进制<br/>SHA256 5328c434… / d5eb9afd…"]
+  FETCH["fetch-upstream.sh 2.6.7 all<br/>官方归档 x64+arm64 校验"] --> BIN["x86/arm 二进制<br/>SHA256 e92f7128… / 1eeba81d…"]
   GW["packages/opencode-gateway/gateway-proxy.mjs"] --> ASM
   SKEL["apps/opencode-fnos 骨架"] --> ASM
   BIN --> ASM["组装 app/server<br/>（无静态 UI）"]
@@ -235,8 +235,8 @@ flowchart LR
 ```
 
 版本与基线：
-- **应用/FPK 版本号基线段 = 上游 OpenCode 版本号**（当前 `2.6.6`，基线 `2.6.6`；纯上游同步用 `X.Y.Z`，适配层修复用 `X.Y.Z-N`，`dev-check.sh`/`verify-fpk.sh` 校验基线段）；开发者/发布者元数据指向 `anomalyco/opencode` 与 `lujih/fnos-opencode`；上游基线 `2.6.6` 按架构写入 `docs/upstream-baseline.json`，`server/BASELINE` 记录版本；
-- 每次构建/签名校验二进制 SHA256 与基线一致；包内写入 `server/UPSTREAM-INFO.json`（fpkVersion=2.6.6）；
+- **应用/FPK 版本号基线段 = 上游 OpenCode 版本号**（当前 `2.6.7`，基线 `2.6.7`；纯上游同步用 `X.Y.Z`，适配层修复用 `X.Y.Z-N`，`dev-check.sh`/`verify-fpk.sh` 校验基线段）；开发者/发布者元数据指向 `anomalyco/opencode` 与 `lujih/fnos-opencode`；上游基线 `2.6.7` 按架构写入 `docs/upstream-baseline.json`，`server/BASELINE` 记录版本；
+- 每次构建/签名校验二进制 SHA256 与基线一致；包内写入 `server/UPSTREAM-INFO.json`（fpkVersion=2.6.7）；
 - `--nosign` 仅本地调试；上架必须开发者证书签名；
 - 仓库不保留 269MB 重复二进制；`build-fpk.sh` 与 `sign.sh` 均通过 `stage-app.sh` 临时 staging（不再有 `sign-build/apps/` 缓存）。
 

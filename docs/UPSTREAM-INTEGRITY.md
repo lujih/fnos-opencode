@@ -17,41 +17,43 @@
 
 **自 2.6.4 起**：上游 Web UI 改用标准 async WebAssembly，浏览器最低要求降为 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI（[v2.6.4 notes](https://github.com/anomalyco/opencode/releases/tag/v2.6.4)）。
 
-## 2. 当前基线与证据（OpenCode 2.6.6 / FPK 2.6.6；应用版本基于上游）
+## 2. 当前基线与证据（OpenCode 2.6.7 / FPK 2.6.7；应用版本基于上游）
 
 ```json
 {
-  "upstream": "2.6.6",
-  "release": "https://github.com/anomalyco/opencode/releases/tag/v2.6.6",
+  "upstream": "2.6.7",
+  "release": "https://github.com/anomalyco/opencode/releases/tag/v2.6.7",
   "architectures": {
     "x86": {
       "platform": "x86",
       "asset": "opencode-linux-x64.tar.gz",
-      "archiveSize": 130344867,
-      "archiveSha256": "66c939505a2f03124afbe472501be419ab12c41458563ae09932c8bc6aa5072e",
-      "binarySize": 271636656,
-      "binarySha256": "5328c4344c275168580a3c44657079ecfa4edd5d63602cf98acd3aec76463134",
-      "binaryVersion": "opencode v2.6.6"
+      "archiveSize": 129773307,
+      "archiveSha256": "528ca8f31e1260ac12e3a1898227637fec5254fd0286f0b56dbe740b8ba87217",
+      "binarySize": 271288496,
+      "binarySha256": "e92f7128630d206bd32ae5a8e9adfed106b1c97082ffdc591e742ae6a396d34f",
+      "binaryVersion": "opencode v2.6.7"
     },
     "arm": {
       "platform": "arm",
       "asset": "opencode-linux-arm64.tar.gz",
-      "archiveSize": 128178443,
-      "archiveSha256": "503b9673ef2d38ff0ac9253388b9eb51a239d7d11af2fc8388d9872e0a67bba2",
-      "binarySize": 265145336,
-      "binarySha256": "d5eb9afd279ce040003a899e31dbd872a8cd8c48af4310d259f771623f461712",
-      "binaryVersion": "opencode v2.6.6"
+      "archiveSize": 127608651,
+      "archiveSha256": "0dfa90d9c80b232d017b6d14432306e47ed491eb9e99efdf2a8c2b4e261ee184",
+      "binarySize": 264752120,
+      "binarySha256": "1eeba81d810fff55f6cfbbacbeb566ee8b39c542b21650137000879294643634",
+      "binaryVersion": "opencode v2.6.7"
     }
   },
-  "ui": { "mode": "upstream-bundled" }
+  "ui": {
+    "mode": "upstream-bundled"
+  }
 }
 ```
 
-- 两份归档的大小与 SHA256 均与官方 Release v2.6.6 的 GitHub 资产 digest 一致（x86 `66c93950…`、arm64 `503b9673…`）；`.cache/` 中归档的 SHA256 也一致；
-- 解包二进制 SHA256：x86 `5328c434…`（`opencode v2.6.6`，271,636,656 B）；arm64 `d5eb9afd…`（265,145,336 B，ELF AArch64；x86 主机上通过哈希 + ELF 校验，未执行）；
+- 两份归档的大小与 SHA256 均与官方 Release v2.6.7 的 GitHub 资产 digest 一致（x86 `528ca8f3…`、arm64 `0dfa90d9…`）；`.cache/` 中归档的 SHA256 也一致；
+- 解包二进制 SHA256：x86 `e92f7128…`（`opencode v2.6.7`，271,288,496 B）；arm64 `1eeba81d…`（264,752,120 B，ELF AArch64；x86 主机上通过哈希 + ELF 校验，未执行）；
 - 仓库内**没有**任何 `.patch` / `.diff`，也没有上游源码副本（`packages/` 下只有本项目的 `opencode-gateway`）；
 - 上游 2.6.1 起 Web UI 改为 `packages/desktop` 的 Rune WAsm 应用并内置于二进制；本项目不构建/携带 `server/ui` 静态文件，`verify-fpk.sh` 会拒绝包含 `server/ui` 的包；`UPSTREAM-INFO.json` 为每个架构 staging 时生成（含 `arch`/`platform`/归档哈希/二进制哈希），仓库本身不跟踪它；
-- 上游 2.6.4 起 Web UI 支持 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（标准 async WebAssembly，无需 JSPI）；2.6.6 为当前同步基线（包含 2.6.4 的同源反代会话过期修复、2.6.3 的原生同源凭据与 Rune 崩溃修复）；
+- 上游 2.6.4 起 Web UI 支持 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（标准 async WebAssembly，无需 JSPI）；2.6.7 为当前同步基线（包含 2.6.4 的同源反代会话过期修复、2.6.3 的原生同源凭据与 Rune 崩溃修复）；
 - **发布方式与版本号（2026-12-20）**：评估启动器/运行期更新方案后，继续一包一版（每个上游同步版本一个 FPK）；应用/FPK 版本号与上游 OpenCode 版本同步（`manifest version = upstream`，`dev-check.sh`/`verify-fpk.sh` 强制）；开发者 `maintainer_url` 指向上游 `anomalyco/opencode`，发布者 `distributor_url` 指向本仓库 `lujih/fnos-opencode`；本文件基线仍要求 FPK 内二进制与官方版本一致。
 
 ## 3. 必须遵守的发布检查清单

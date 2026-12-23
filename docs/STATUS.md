@@ -1,41 +1,41 @@
-# 项目状态（v2.6.6-2 修复版 / OpenCode 2.6.6，2026-12-22）
+# 项目状态（v2.6.7 同步版 / OpenCode 2.6.7，2026-12-23）
 
 ## 1. 当前版本与产物
 
 | 项 | 值 |
 | --- | --- |
-| FPK 版本 | **2.6.6-2**（修复 fnOS 统一网关下 POST 被误判为跨站的问题；基于 2.6.6/OpenCode 2.6.6；详见 [CHANGELOG.md](../CHANGELOG.md)） |
+| FPK 版本 | **2.6.7**（纯上游同步；包含 2.6.6-2 的网关 POST 同源判定修复；详见 [CHANGELOG.md](../CHANGELOG.md)） |
 | 开发者 / 发布者 | 开发者（上游）`anomalyco/opencode` — https://github.com/anomalyco/opencode；发布者 `lujih/fnos-opencode` — https://github.com/lujih/fnos-opencode |
-| 上游基线 | OpenCode **2.6.6**（[v2.6.6](https://github.com/anomalyco/opencode/releases/tag/v2.6.6)，2026-12-20T07:28:46Z） |
-| 上游 x86 | `opencode-linux-x64.tar.gz`（130,344,867 B，SHA256 `66c93950…`）；二进制 271,636,656 B，SHA256 `5328c4344c275168580a3c44657079ecfa4edd5d63602cf98acd3aec76463134`，`opencode v2.6.6` |
-| 上游 arm64 | `opencode-linux-arm64.tar.gz`（128,178,443 B，SHA256 `503b9673…`）；二进制 265,145,336 B，SHA256 `d5eb9afd279ce040003a899e31dbd872a8cd8c48af4310d259f771623f461712`，ELF AArch64 |
-| 官方校验 | `.cache/` 两份归档的大小与 SHA256 与 GitHub Release v2.6.6 资产 digest 一致；x86 二进制 `opencode --version` = `opencode v2.6.6`；arm64 在 x86 主机用哈希 + ELF AArch64 校验（未执行） |
+| 上游基线 | OpenCode **2.6.7**（[v2.6.7](https://github.com/anomalyco/opencode/releases/tag/v2.6.7)，2026-12-22T10:06:34Z） |
+| 上游 x86 | `opencode-linux-x64.tar.gz`（129,773,307 B，SHA256 `528ca8f3…`）；二进制 271,288,496 B，SHA256 `e92f7128630d206bd32ae5a8e9adfed106b1c97082ffdc591e742ae6a396d34f`，`opencode v2.6.7` |
+| 上游 arm64 | `opencode-linux-arm64.tar.gz`（127,608,651 B，SHA256 `0dfa90d9…`）；二进制 264,752,120 B，SHA256 `1eeba81d810fff55f6cfbbacbeb566ee8b39c542b21650137000879294643634`，ELF AArch64 |
+| 官方校验 | `.cache/` 两份归档的大小与 SHA256 与 GitHub Release v2.6.7 资产 digest 一致；x86 二进制 `opencode --version` = `opencode v2.6.7`；arm64 在 x86 主机用哈希 + ELF AArch64 校验（未执行） |
 | 平台 | **x86** 与 **arm**（`os_min_version=1.2.1202`，依赖 `nodejs_v24`；分架构独立 FPK） |
-| 当前 unsigned | `dist/opencode-fnos-x86-v2.6.6-2-oc-2.6.6-unsigned.fpk`：**132,615,788 B**，SHA256 `2944bb5f089155ab0abaee9ad2d966dbe3fac8f682fc9a09bdadcb4785463077`<br>`dist/opencode-fnos-arm-v2.6.6-2-oc-2.6.6-unsigned.fpk`：**131,784,922 B**，SHA256 `397c051409faed9292e3295302b464b491f272ee976b754f9007892993b35a3b` |
-| 最新 signed | **2.6.6、2.6.6-1、2.6.6-2 均未签名**；现有本地签名为上一版 2.6.5（不入 git）。商店提交前需用真实私钥重新签发。 |
-| CI 自动打包 | `.github/workflows/ci.yml`：push/PR 自动静态检查 + 构建 x86/arm FPK（有签名 secrets 且为 main push 时签名）并上传 artifact；tag `v2.6.6` 由 `release.yml` 发布 Release（按当前决定只保留 unsigned 测试包，不配置签名 secrets）。2.6.6-1/-2 为本地修复构建，不发布。 |
-| 包结构 | `server/opencode`（2.6.6，对应架构）+ `server/gateway-proxy.mjs` + `server/UPSTREAM-INFO.json` + `server/BASELINE`；无 `server/ui`；manifest `platform=x86`/`arm` |
-| 已安装（本机） | 真机 x86 已安装并运行 **2.6.6-1 诊断包**（据此完成 403 根因确认）；**2.6.6-2 修复包待安装**；ARM 包可构建但仍无 ARM 真机验证 |
-| 诊断日志（2.6.6-1） | `/tmp/opencode-fnos-request-diag.log`（0644，已用于根因确认）；2.6.6-2 默认关闭诊断，仅 `OPENCODE_FNOS_DIAG=1` 时启用 |
+| 当前 unsigned | `dist/opencode-fnos-x86-v2.6.7-oc-2.6.7-unsigned.fpk`：**132,056,083 B**，SHA256 `a2b765c199ad556744edb92632b0eef21edfe107f44636afd77c14fa557f615b`<br>`dist/opencode-fnos-arm-v2.6.7-oc-2.6.7-unsigned.fpk`：**131,231,778 B**，SHA256 `303be4493e050ec70aab6019f8e3a0d0231fdcd4cd7ec3769473a567779f71b3` |
+| 最新 signed | **2.6.6、2.6.6-1、2.6.6-2、2.6.7 均未签名**；现有本地签名为上一版 2.6.5（不入 git）。商店提交前需用真实私钥重新签发。 |
+| CI 自动打包 | `.github/workflows/ci.yml`：push/PR 自动静态检查 + 构建 x86/arm FPK（有签名 secrets 且为 main push 时签名）并上传 artifact；tag `v2.6.7` 由 `release.yml` 发布 Release（按当前决定只保留 unsigned 测试包，不配置签名 secrets）。2.6.6-1/-2 为本地修复构建，不发布。 |
+| 包结构 | `server/opencode`（2.6.7，对应架构）+ `server/gateway-proxy.mjs` + `server/UPSTREAM-INFO.json` + `server/BASELINE`；无 `server/ui`；manifest `platform=x86`/`arm` |
+| 已安装（本机） | 真机 x86 已安装 **2.6.6-2**，用户确认“终端无法打开”问题已修复；**2.6.7 待安装**；ARM 包可构建但仍无 ARM 真机验证 |
+| 诊断日志 | 默认关闭，仅 `OPENCODE_FNOS_DIAG=1` 时写入 `/tmp/opencode-fnos-request-diag.log`（0644、脱敏、2 MB 轮转） |
 
-## 2. 本轮上游变化（2.6.5-1 → 2.6.6）
+## 2. 本轮上游变化（2.6.6-2 → 2.6.7）
 
-- **GUI 插件（Web / 远程服务器）**：实验性 GUI 插件现在可在 OpenCode Web 与 Desktop 的远程服务器上运行，并按服务器隔离（#73679、#73713）。
-- **侧栏与分组**：可折叠 Pinned / Projects 表头、分组行缩进与引导线、表头精简，以及 “Show on row” 改为 “Show”（#73717）。
-- **媒体面板**：由 24 项 Newer/Older 分页改为无限滚动，按 48 个文件分批加载并缓存已加载页面（#73639）。
-- **性能与渲染**：启动、侧栏切换、时间线滚动、流式 Markdown/工具进度等大量优化；WebGPU 可用时启用双源混合，ARM64 JSON 字符串解码加速；修复紧凑字形崩溃、粗体发虚、选中标题位移等问题。
+- **启动与前端包加载性能**：预加载核心脚本，菜单、面板、对话框、预览、插件、主题、图标与 `Settings` 改为按需加载（#73864 等）。
+- **更小的 Web/Desktop 包体**：脚本压缩、`CommitMono` 改用 WOFF2、语言包/主题/图标/声音/插件精简（#73756 等）。
+- **插件与远程 GUI**：远程 GUI 插件按来源服务器隔离，限制特权命令与 `Console` 检查/eval/clear 到特权插件；修复插件 `Store` 持久化、fetch 超时与重复 bundle 下载（#73809、#73904 等）。
+- **终端与输入法**：窄/矮面板中保持提示符、光标与 IME 文本可见；支持 Kitty 键盘协议的重复/释放事件；失焦时清除按住键；后台 shell 输出在淘汰或重启后保留（#73811、#73956 等）。
+- **上游 UI 引擎修复**：文本测量、虚拟列表滚动、截断换行、无障碍快捷键、Windows 启动字体、提示框、框架恢复、GPU/WARP 回退、视频播放、Windows/Android IME、Wayland 剪贴板/快捷键/`$APPIMAGE` 重启，以及 OpenCode Web 的裁剪、触摸拖动与恢复（#73815 等）。
 - **浏览器要求不变**：继续沿用 2.6.4 起的标准 async WebAssembly（Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+，不再要求 JSPI）。
-- **保留**：2.6.3 上游原生同源凭据（#72149）、Rune 运行时越界 panic 修复（#72160/#72165）、旧凭据 shim 移除；网关继续注入 `experimental.session_asset=true`。
-- **版本号策略**：纯上游同步使用 `2.6.6`；仅适配层修复才使用 `2.6.6-N`。开发者链接指向上游仓库、发布者链接指向本仓库。
+- **保留**：2.6.3 上游原生同源凭据（#72149）、Rune 运行时越界 panic 修复（#72160/#72165）、旧凭据 shim 移除；网关继续注入 `experimental.session_asset=true`，并保留 2.6.6-2 的 Host 去端口同源判定修复。
+- **版本号策略**：纯上游同步使用 `2.6.7`；仅适配层修复才使用 `2.6.7-N`。开发者链接指向上游仓库、发布者链接指向本仓库。
 
-## 3. 本轮验证（2.6.6 / 2.6.6）
+## 3. 本轮验证（2.6.7 / 2.6.7）
 
-- 官方归档/二进制：缓存归档大小与 SHA256 与官方 v2.6.6 资产 digest 一致；x86 二进制版本 v2.6.6；arm64 ELF AArch64；
-- `fetch-upstream.sh 2.6.6 all`、`verify-upstream-integrity.sh`（x86/arm）、`dev-check.sh`、`build-fpk.sh --arch all`、`verify-fpk.sh`（两包）通过；产物见 §1；
-- 网关 13 项集成测试全部通过（管理员门槛、HTML 注入、前缀边界、路径穿越、重复头、Cookie/转发头清洗、跨站 POST/WS 拒绝、同源 WS、设置快照权限、并发设置合并、并发重启）；
-- 隔离网关 + 2.6.6 x86：`/api/info` 返回 `version=2.6.6`；会话资产接口经网关 **200**；设置 PUT 200 且快照 `0600`；伪造跨站 Origin **403**；`/__gateway/diagnostics` 正常；
-- Chromium 1255（Chrome 159）+ CDP 双 origin：
-  - A（`127.0.0.1`）79 个请求、B（`localhost`）72 个请求，均无 4xx/5xx、0 console 错误；B 仅 1 个主动中止的 `fetch`（`ERR_ABORTED`）；
+- 官方归档/二进制：缓存归档大小与 SHA256 与官方 v2.6.7 资产 digest 一致；x86 二进制版本 v2.6.7；arm64 ELF AArch64；
+- `fetch-upstream.sh 2.6.7 all`、`verify-upstream-integrity.sh`（x86/arm）、`dev-check.sh`、`build-fpk.sh --arch all`、`verify-fpk.sh`（两包）通过；产物见 §1；
+- 网关 **14 项**集成测试全部通过（管理员门槛、HTML 注入、前缀边界、路径穿越、重复头、Cookie/转发头清洗、跨站 POST/WS 拒绝、无端口 Host 同源判定、同源 WS、设置快照权限、并发设置合并、并发重启）；
+- Chromium 1255（Chrome 159）+ CDP 双 origin（隔离网关 + 2.6.7 x86）：
+  - A（`127.0.0.1`）64 个应用请求、B（`localhost`）56 个应用请求，均无 4xx/5xx、0 console 错误；A 仅 1 个主动中止的 `fetch`（`ERR_ABORTED`）；
   - Service Worker 注册、安装并 `activated`，控制两个客户端；
   - 设置跨地址同步：A 写入自定义键与 `settings.v3` → NAS 快照保存；B 打开后 `applied=true`，两个键均恢复；
   - 本地测试网关使用 `GATEWAY_DEV_BYPASS_ADMIN=1`：CDP 额外请求头不作用于 Service Worker 脚本请求，真实 fnOS 前置网关会为所有请求注入身份头。
@@ -44,21 +44,21 @@
 
 - **浏览器最低要求**：Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（上游 2.6.4+）；旧浏览器可能提示不支持；不再要求 JSPI；
 - **ARM64 运行未验证**：arm 包在 x86 构建机仅完成归档/二进制 SHA256、ELF AArch64 与 FPK 结构校验，需 ARM 设备安装运行验证；
-- **真机 x86 未升级**：当前仍为 2.6.5；2.6.5-1/2.6.6 均未在真机复验；
-- **2.6.6 未签名、未发布**：当前只有本地 unsigned 包；GitHub Release 最新为 v2.6.5-1；
+- **真机 x86 未升级到 2.6.7**：当前真机为 2.6.6-2（已确认终端修复）；2.6.7 尚未在真机复验；
+- **2.6.7 未签名、未发布**：当前只有本地 unsigned 包；GitHub Release 最新为 v2.6.5-1；
 - **多浏览器未实测**：仅有 Chromium 1255；Chrome/Edge、Firefox、Safari 的最低版本来自上游说明；
-- 上游 2.6.6 新增的侧栏/设置项可能带来新的 localStorage 键（`opencode.global.dat:*` 仍在同步白名单范围内）；首次跨地址迁移仍按旧版 dirty 规则，先在原地址打开 2–3 秒再换地址；
+- 上游 2.6.7 的侧栏/设置项变化可能带来新的 localStorage 键（`opencode.global.dat:*` 仍在同步白名单范围内）；首次跨地址迁移仍按旧版 dirty 规则，先在原地址打开 2–3 秒再换地址；
 - 继续默认启用上游实验性 `session_asset`（会话媒体索引）；
 - Service Worker 由上游原生实现，本项目仅反代+注入设置脚本；若上游未来改变 HTML 注入点或存储键需再适配；
 - 一包一版：每次上游更新仍需构建/签名/上架；此前评估的启动器方案暂不实施。
 
 ## 5. 待办（按顺序）
 
-1. Root 运行 `sign-build/sign.sh` 生成 **x86 与 arm 的 v2.6.6 signed 包**；
-2. x86 真机升级 **2.6.6**（保留数据）：验证 UI、设置跨地址同步、会话媒体、同源反代会话过期修复、Service Worker 与既有崩溃修复；
+1. Root 运行 `sign-build/sign.sh` 生成 **x86 与 arm 的 v2.6.7 signed 包**；
+2. x86 真机升级 **2.6.7**（保留数据）：验证 UI、设置跨地址同步、会话媒体、同源反代会话过期修复、Service Worker 与终端/消息发送；
 3. ARM 真机安装 arm 包并复验（无设备前不得提交商店）；
-4. 开发者中心上传 x86 的 v2.6.6 签名包 → 解析 → 提交审核（[STORE-SUBMISSION.md](STORE-SUBMISSION.md)）；
-5. 推送代码与 `v2.6.6` GitHub Release（x86+arm 资源；旧版本标注 superseded）；
+4. 开发者中心上传 x86 的 v2.6.7 签名包 → 解析 → 提交审核（[STORE-SUBMISSION.md](STORE-SUBMISSION.md)）；
+5. 推送代码与 `v2.6.7` GitHub Release（x86+arm 资源；旧版本标注 superseded）；
 6. 上线后补充真机（x86 + ARM）验证记录。
 
-> 历史：v1.0.20 及更早见 git 历史；2.0.0 → 2.1.0（OpenCode 2.6.3 + x86/ARM64）→ 2.2.0（OpenCode 2.6.5 过渡构建）→ 2.6.5 → 2.6.5-1（适配层安全/生命周期修复）→ **2.6.6（同步 OpenCode 2.6.6）**。
+> 历史：v1.0.20 及更早见 git 历史；2.0.0 → 2.1.0（OpenCode 2.6.3 + x86/ARM64）→ 2.2.0（OpenCode 2.6.5 过渡构建）→ 2.6.5 → 2.6.5-1（适配层安全/生命周期修复）→ 2.6.6（同步 OpenCode 2.6.6）→ 2.6.6-1/-2（网关诊断与 POST 同源修复）→ **2.6.7（同步 OpenCode 2.6.7）**。
