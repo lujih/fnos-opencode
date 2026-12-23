@@ -12,24 +12,28 @@ trap 'rm -rf "$T"' EXIT
 
 # --- install_init：空间预检 ---
 mkdir -p "$T/i1/target"
-TRIM_APPDEST="$T/i1/target" TRIM_PKGVAR="$T/i1/data" TRIM_TEMP_LOGFILE="$T/i1/log" bash "$CMD/install_init" >/dev/null 2>&1
-t "install_init: 正常空间通过" '[ $? -eq 0 ]'
+RC=0; TRIM_APPDEST="$T/i1/target" TRIM_PKGVAR="$T/i1/data" TRIM_TEMP_LOGFILE="$T/i1/log" bash "$CMD/install_init" >/dev/null 2>&1 || RC=$?
+t "install_init: 正常空间通过" '[ "$RC" -eq 0 ]'
 mkdir -p "$T/i2/bin"
 printf '#!/bin/sh\necho "Filesystem 1024-blocks Used Available Capacity Mounted on"\necho "fake 1000 900 100 90%% /"\n' > "$T/i2/bin/df"; chmod +x "$T/i2/bin/df"
-PATH="$T/i2/bin:$PATH" TRIM_APPDEST="$T/i2/target" TRIM_PKGVAR="$T/i2/data" TRIM_TEMP_LOGFILE="$T/i2/log" bash "$CMD/install_init" >/dev/null 2>&1
-t "install_init: 低空间失败" '[ $? -ne 0 ] && grep -q "空间不足" "$T/i2/log"'
-TRIM_APPDEST="$T/i1/target" TRIM_PKGVAR="" TRIM_TEMP_LOGFILE="$T/i3/log" bash "$CMD/install_init" >/dev/null 2>&1
-t "install_init: 缺数据卷路径失败" '[ $? -ne 0 ]'
+RC=0; PATH="$T/i2/bin:$PATH" TRIM_APPDEST="$T/i2/target" TRIM_PKGVAR="$T/i2/data" TRIM_TEMP_LOGFILE="$T/i2/log" bash "$CMD/install_init" >/dev/null 2>&1 || RC=$?
+t "install_init: 低空间失败" '[ "$RC" -ne 0 ] && grep -q "空间不足" "$T/i2/log"'
+RC=0; TRIM_APPDEST="$T/i1/target" TRIM_PKGVAR="" TRIM_TEMP_LOGFILE="$T/i3/log" bash "$CMD/install_init" >/dev/null 2>&1 || RC=$?
+t "install_init: 缺数据卷路径失败" '[ "$RC" -ne 0 ]'
 
 # --- upgrade_callback：settings.env 写入失败 ---
 mkdir -p "$T/u1/etc" "$T/u1/var" "$T/u1/app"; chmod 500 "$T/u1/etc"
-TRIM_PKGETC="$T/u1/etc" TRIM_PKGVAR="$T/u1/var" TRIM_APPDEST="$T/u1/app" TRIM_TEMP_LOGFILE="$T/u1/log" bash "$CMD/upgrade_callback" >/dev/null 2>&1
-t "upgrade_callback: 写入失败非零退出" '[ $? -ne 0 ]'
-t "upgrade_callback: 失败写入日志" 'grep -q "无法写入" "$T/u1/log" && grep -q "ERROR" "$T/u1/var/logs/install.log"'
+RC=0; TRIM_PKGETC="$T/u1/etc" TRIM_PKGVAR="$T/u1/var" TRIM_APPDEST="$T/u1/app" TRIM_TEMP_LOGFILE="$T/u1/log" bash "$CMD/upgrade_callback" >/dev/null 2>&1 || RC=$?
+if [ "$(id -u)" = 0 ]; then
+  echo 'SKIP upgrade_callback: 写入失败非零退出（root 可绕过 0500 权限）'
+else
+  t "upgrade_callback: 写入失败非零退出" '[ "$RC" -ne 0 ]'
+  t "upgrade_callback: 失败写入日志" 'grep -q "无法写入" "$T/u1/log" && grep -q "ERROR" "$T/u1/var/logs/install.log"'
+fi
 chmod 700 "$T/u1/etc"
 mkdir -p "$T/u2/etc"; printf 'UPSTREAM_PORT=5123\n' > "$T/u2/etc/settings.env"
-TRIM_PKGETC="$T/u2/etc" TRIM_PKGVAR="$T/u2/var" TRIM_APPDEST="$T/u2/app" TRIM_TEMP_LOGFILE="$T/u2/log" bash "$CMD/upgrade_callback" >/dev/null 2>&1
-t "upgrade_callback: 保留已有端口" '[ $? -eq 0 ] && grep -qx "UPSTREAM_PORT=5123" "$T/u2/etc/settings.env"'
+RC=0; TRIM_PKGETC="$T/u2/etc" TRIM_PKGVAR="$T/u2/var" TRIM_APPDEST="$T/u2/app" TRIM_TEMP_LOGFILE="$T/u2/log" bash "$CMD/upgrade_callback" >/dev/null 2>&1 || RC=$?
+t "upgrade_callback: 保留已有端口" '[ "$RC" -eq 0 ] && grep -qx "UPSTREAM_PORT=5123" "$T/u2/etc/settings.env"'
 
 # --- upgrade_init：备份 DB/etc，保留最近 2 份 ---
 mkdir -p "$T/g/var/data/opencode" "$T/g/var/backups" "$T/g/etc"

@@ -35,7 +35,11 @@ case "$SOURCE_DATE_EPOCH" in ''|*[!0-9]*) echo "FAIL: invalid SOURCE_DATE_EPOCH 
 export SOURCE_DATE_EPOCH
 echo "[build] SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH"
 cd "$ROOT"
-"$ROOT/scripts/dev-check.sh" >/dev/null || { echo "[build] dev-check failed (i18n/wizard/script/docs)"; exit 1; }
+if ! DEVCHECK_OUT="$("$ROOT/scripts/dev-check.sh" 2>&1)"; then
+  echo "[build] dev-check failed:" >&2
+  grep -E '^FAIL' <<<"$DEVCHECK_OUT" >&2 || echo "$DEVCHECK_OUT" | tail -40 >&2
+  exit 1
+fi
 mkdir -p "$ROOT/dist"
 TMPROOT="$(mktemp -d)"; trap 'rm -rf "$TMPROOT"' EXIT
 for ARCH in $ARCH_LIST; do

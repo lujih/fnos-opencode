@@ -16,7 +16,11 @@ case "$ARCHS" in all) ARCH_LIST="x86 arm" ;; x86|arm) ARCH_LIST="$ARCHS" ;; *) f
 [ -r "$KEY" ] || fail "私钥不可读：$KEY（请在 Root 终端运行，或传入正确路径）"
 [ -r "$CRT" ] || fail "证书缺失：$CRT"
 [ -d "$REPO/apps/opencode-fnos" ] || fail "源应用目录不存在：$REPO/apps/opencode-fnos"
-bash "$REPO/scripts/dev-check.sh" >/dev/null || fail "dev-check 失败（i18n 占位符/语法/JSON/文档链接）"
+if ! DEVCHECK_OUT="$(bash "$REPO/scripts/dev-check.sh" 2>&1)"; then
+  echo "--- dev-check 失败详情 ---" >&2
+  grep -E '^FAIL' <<<"$DEVCHECK_OUT" >&2 || echo "$DEVCHECK_OUT" | tail -40 >&2
+  fail "dev-check 失败（见上方 FAIL 行）"
+fi
 
 echo "== 校验私钥与证书是否配对 =="
 CERT_PUB="$(openssl x509 -in "$CRT" -noout -pubkey 2>/dev/null || true)"
