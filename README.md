@@ -203,6 +203,7 @@ bash sign-build/sign.sh                  # 默认 /root/developer.key + sign-bui
 | [AUTHORIZED-DIRECTORIES.md](docs/AUTHORIZED-DIRECTORIES.md) | 私有工作区、授权目录、权限边界与排障 |
 | [VALIDATION.md](docs/VALIDATION.md) | 当前验证记录（构建门禁、UI 反代、设置同步、迁移、媒体、崩溃修复说明） |
 | [ADAPTER-REVIEW.md](docs/ADAPTER-REVIEW.md) · [ADAPTER-REVIEW-500.md](docs/ADAPTER-REVIEW-500.md) | 适配层审查报告（完整版；500 字版为 2.6.5-1 历史） |
+| [REVIEW-2.6.7.md](docs/REVIEW-2.6.7.md) | **当前**：v2.6.7 全面审查报告（飞牛规范、网关安全、供应链/构建、文档与测试；含分级问题与处理顺序） |
 | [REVIEW-2.6.5.md](docs/REVIEW-2.6.5.md) | 历史：v2.6.5 全面审查报告（飞牛规范、网关安全、构建发布、文档一致性；含已修/待修分级） |
 | [REMEDIATION-PLAN-2.6.5.md](docs/REMEDIATION-PLAN-2.6.5.md) | 历史：v2.6.5 问题汇总与详细修复计划（版本策略、批次、验收标准、测试与发布） |
 | [STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) | 上架表单、审核说明、x86/arm 提交与截图清单 |

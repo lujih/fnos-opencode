@@ -78,6 +78,7 @@ bad=[]
 for f in glob.glob(os.path.join(root,'docs','*.md'))+[os.path.join(root,'README.md')]:
     text=open(f,encoding='utf-8').read()
     for link in re.findall(r'\]\(([^)#]+?)(?:#[^)]*)?\)',text):
+        link=link.strip('<>')
         if link.startswith(('http','mailto:','#')): continue
         target=os.path.normpath(os.path.join(os.path.dirname(f),link))
         if not os.path.exists(target): bad.append(f'{os.path.relpath(f,root)} -> {link}')

@@ -10,7 +10,7 @@
 | node-pty | MIT | 内置于上游二进制 |
 | tree-sitter grammars | MIT / Apache-2.0 | 内置于上游二进制（wasm） |
 | models.dev 模型数据 | 见上游项目 | 上游内置快照；可关闭目录请求 |
-| `@tnnevol/fnos-gateway`（FNOSP/fnos-dsh） | Apache-2.0 | 网关适配层骨架/思路来源；本项目做了修改（静态托管、反代、设置同步桥、生命周期守护）；Copyright (c) fnOS DSH contributors；<https://github.com/FNOSP/fnos-dsh>；许可全文见 [THIRD-PARTY-LICENSES/Apache-2.0.txt](THIRD-PARTY-LICENSES/Apache-2.0.txt) |
+| `@tnnevol/fnos-gateway`（FNOSP/fnos-dsh） | Apache-2.0 | 网关适配层骨架/思路来源；本项目做了修改（反代、设置同步桥、生命周期守护；2.6.1 起无静态托管）；Copyright (c) fnOS DSH contributors；<https://github.com/FNOSP/fnos-dsh>；许可全文见 [THIRD-PARTY-LICENSES/Apache-2.0.txt](THIRD-PARTY-LICENSES/Apache-2.0.txt) |
 | fnOS 打包规范/工具 | 飞牛官方 | `fnpack` 与 fnOS 开发者文档；本仓库不包含 fnpack 本体 |
 
 ## 说明
