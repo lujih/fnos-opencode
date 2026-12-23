@@ -33,10 +33,17 @@ UPVER="$(tr -d '[:space:]' < "$REPO/apps/opencode-fnos/app/server/BASELINE" 2>/d
 BASE_UP="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["upstream"])' "$REPO/docs/upstream-baseline.json" 2>/dev/null || true)"
 [ -n "$UPVER" ] && [ "$UPVER" = "$BASE_UP" ] || fail "BASELINE ($UPVER) 与 docs/upstream-baseline.json ($BASE_UP) 不一致"
 
-# 可复现构建：固定 builtAt 与 staging mtime（默认取 HEAD 提交时间）
-SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git -C "$REPO" log -1 --format=%ct 2>/dev/null || true)}"
-case "$SOURCE_DATE_EPOCH" in ''|*[!0-9]*) fail "invalid SOURCE_DATE_EPOCH '$SOURCE_DATE_EPOCH'" ;; esac
-export SOURCE_DATE_EPOCH
+# 可复现构建：固定 builtAt 与 staging mtime（默认取 HEAD 提交时间；git 不可用时回退当前时间）
+if [ -z "${SOURCE_DATE_EPOCH:-}" ]; then
+  SOURCE_DATE_EPOCH="$(git -c safe.directory="$REPO" -C "$REPO" log -1 --format=%ct 2>/dev/null || true)"
+fi
+if [ -n "$SOURCE_DATE_EPOCH" ]; then
+  case "$SOURCE_DATE_EPOCH" in *[!0-9]*) fail "invalid SOURCE_DATE_EPOCH '$SOURCE_DATE_EPOCH'" ;; esac
+  export SOURCE_DATE_EPOCH
+  echo "SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH"
+else
+  echo "WARN: 无法确定 SOURCE_DATE_EPOCH（git 不可用？）；builtAt 使用当前时间" >&2
+fi
 
 echo "== 校验私钥权限 =="
 KEY_MODE="$(stat -c %a "$KEY" 2>/dev/null || true)"

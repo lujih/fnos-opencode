@@ -29,10 +29,14 @@ fi
 UPSTREAM_VER="$(tr -d '[:space:]' < "$APP/app/server/BASELINE" 2>/dev/null || true)"
 [ -n "$UPSTREAM_VER" ] || { echo "FAIL: missing apps/opencode-fnos/app/server/BASELINE" >&2; exit 1; }
 [ "$UPSTREAM_VER" = "$BASE_UPSTREAM" ] || { echo "FAIL: BASELINE $UPSTREAM_VER != baseline upstream $BASE_UPSTREAM" >&2; exit 1; }
-# 可复现构建：固定 builtAt 与 staging mtime（默认取 HEAD 提交时间）
-SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git -C "$ROOT" log -1 --format=%ct 2>/dev/null || true)}"
-case "$SOURCE_DATE_EPOCH" in ''|*[!0-9]*) echo "FAIL: invalid SOURCE_DATE_EPOCH '$SOURCE_DATE_EPOCH'" >&2; exit 1 ;; esac
-export SOURCE_DATE_EPOCH
+# 可复现构建：固定 builtAt 与 staging mtime（默认取 HEAD 提交时间；git 不可用时回退当前时间）
+if [ -z "${SOURCE_DATE_EPOCH:-}" ]; then
+  SOURCE_DATE_EPOCH="$(git -c safe.directory="$ROOT" -C "$ROOT" log -1 --format=%ct 2>/dev/null || true)"
+fi
+if [ -n "$SOURCE_DATE_EPOCH" ]; then
+  case "$SOURCE_DATE_EPOCH" in *[!0-9]*) echo "FAIL: invalid SOURCE_DATE_EPOCH '$SOURCE_DATE_EPOCH'" >&2; exit 1 ;; esac
+  export SOURCE_DATE_EPOCH
+fi
 echo "[build] SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH"
 cd "$ROOT"
 if ! DEVCHECK_OUT="$("$ROOT/scripts/dev-check.sh" 2>&1)"; then
