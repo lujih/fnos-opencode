@@ -21,19 +21,28 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 env:
   FNPACK_VERSION: "1.3.3"
+  # fnpack-1.3.3-linux-amd64 的固定 SHA256；下载/缓存后必须校验，校验失败不得执行
+  FNPACK_SHA256: "1464d6aa9b995ebecb263c5ec60f0f4a7cbf45e0ce887836755fd65abd647d1e"
 
 jobs:
   build-release:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
 
       - name: Resolve upstream version and validate release tag
         env:
@@ -41,12 +50,17 @@ jobs:
         run: |
           set -euo pipefail
           UPSTREAM_VERSION="$(python3 -c 'import json;print(json.load(open("docs/upstream-baseline.json"))["upstream"])')"
+          APP_VERSION="$(awk -F'=' '/^version/{gsub(/ /,"",$2);print $2}' apps/opencode-fnos/manifest)"
+          [ -n "$APP_VERSION" ] || { echo "FAIL: manifest version missing"; exit 1; }
           echo "UPSTREAM_VERSION=$UPSTREAM_VERSION" >> "$GITHUB_ENV"
-          echo "release tag: $TAG, upstream: $UPSTREAM_VERSION"
-          case "$TAG" in
-            "v$UPSTREAM_VERSION"|"v$UPSTREAM_VERSION"-*) ;;
-            *) echo "FAIL: tag $TAG must be v$UPSTREAM_VERSION or v$UPSTREAM_VERSION-<build>"; exit 1 ;;
-          esac
+          echo "release tag: $TAG, app: $APP_VERSION, upstream: $UPSTREAM_VERSION"
+          # tag 必须等于 manifest 完整版本（含 -N 修复号），且指向本次检出的提交
+          [ "$TAG" = "v$APP_VERSION" ] || { echo "FAIL: tag $TAG must equal v$APP_VERSION (manifest)"; exit 1; }
+          if [ "${GITHUB_EVENT_NAME:-}" = "push" ]; then
+            [ "${GITHUB_REF:-}" = "refs/tags/$TAG" ] || { echo "FAIL: push event is not for tag $TAG (got ${GITHUB_REF:-})"; exit 1; }
+          fi
+          git rev-parse -q --verify "refs/tags/$TAG^{commit}" >/dev/null || { echo "FAIL: tag $TAG is not available in the checkout"; exit 1; }
+          [ "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$(git rev-parse HEAD)" ] || { echo "FAIL: tag $TAG does not point to the checked-out commit"; exit 1; }
 
       - uses: actions/setup-node@v4
         with:
@@ -62,7 +76,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/fnpack-bin/fnpack
-          key: fnpack-${{ runner.os }}-amd64-${{ env.FNPACK_VERSION }}
+          key: fnpack-${{ runner.os }}-amd64-${{ env.FNPACK_VERSION }}-${{ env.FNPACK_SHA256 }}
 
       - name: Download fnpack
         if: steps.fnpack-cache.outputs.cache-hit != 'true'
@@ -70,10 +84,12 @@ jobs:
           mkdir -p ~/.cache/fnpack-bin
           curl -fsSL "https://static2.fnnas.com/fnpack/fnpack-${FNPACK_VERSION}-linux-amd64" \
             -o ~/.cache/fnpack-bin/fnpack
+          echo "${FNPACK_SHA256}  $HOME/.cache/fnpack-bin/fnpack" | sha256sum -c -
           chmod +x ~/.cache/fnpack-bin/fnpack
 
       - name: Expose fnpack
         run: |
+          echo "${FNPACK_SHA256}  $HOME/.cache/fnpack-bin/fnpack" | sha256sum -c -
           chmod +x ~/.cache/fnpack-bin/fnpack
           sudo ln -sf ~/.cache/fnpack-bin/fnpack /usr/local/bin/fnpack
           fnpack --help >/dev/null

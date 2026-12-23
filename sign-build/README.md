@@ -4,7 +4,7 @@
 
 - `sign.sh`：签名脚本；从仓库两个架构二进制通过 `scripts/stage-app.sh` staging 后调用 `fnpack` 签名构建；
 - `developer.crt`：fnOS 开发者公钥证书（可公开；私钥默认仅在 Root 的 `/root/developer.key`，**绝不入库**）；
-- 签名产物（不入 git）：见下表；`SHA256SUMS.txt` 覆盖本目录全部 `.fpk`（裸文件名，可 `sha256sum -c`）。
+- 签名产物（不入 git）：见下表；`sign.sh` 结束时会重写并自检 `SHA256SUMS.txt`（覆盖本目录全部 `.fpk`，裸文件名，可 `sha256sum -c`）；`scripts/clean.sh` 默认不会删除 signed 包。
 
 | 文件 | 说明 |
 | --- | --- |

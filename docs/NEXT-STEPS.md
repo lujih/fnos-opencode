@@ -42,7 +42,7 @@
 - [ ] 提交本机 2.6.7 改动并推送到 `https://github.com/lujih/fnos-opencode`（需 GitHub 凭据；当前 github.com 不可达/无凭据，已阻塞）；
 - [ ] 创建 tag `v2.6.7` 触发 GitHub Release；workflow 已按 baseline 动态拉取/构建，x86+arm 均会处理；Release Notes 标注旧版本 superseded；
 - [ ] 检查 GitHub Secrets（`FNPACK_DEVELOPER_KEY`/`FNPACK_DEVELOPER_CERT`）；无 secrets 时只产出 unsigned（仅测试）；
-- [ ] 清理本地旧包 `./scripts/clean.sh`；`.cache/` 归档可按需保留（不入 git）。
+- [ ] 清理本地旧包 `./scripts/clean.sh`（signed 默认受保护；归档旧 signed 用 `--prune-signed`）；`.cache/` 归档可按需保留（不入 git）。
 
 ## 4. 商店材料
 

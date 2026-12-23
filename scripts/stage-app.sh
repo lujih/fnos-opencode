@@ -17,7 +17,13 @@ UPSTREAM="$(tr -d '[:space:]' < "$SRC/app/server/BASELINE" 2>/dev/null || true)"
 [ "$UPSTREAM" = "$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["upstream"])' "$BASE")" ] || fail "BASELINE '$UPSTREAM' != baseline upstream"
 [ -x "$BIN" ] || fail "missing executable $BIN (run ./scripts/fetch-upstream.sh $UPSTREAM $ARCH)"
 [ -f "$ROOT/packages/opencode-gateway/gateway-proxy.mjs" ] || fail "missing gateway source"
-rm -rf "$DEST"; mkdir -p "$DEST"
+# 防误删：DEST 不能是 /、HOME、应用源码、仓库根或其祖先
+DEST_ABS="$(realpath -m "$DEST")"
+[ "$DEST_ABS" != "/" ] || fail "refusing to use / as DEST"
+[ "$DEST_ABS" != "$HOME" ] || fail "refusing to use HOME as DEST: $DEST_ABS"
+case "$SRC/" in "$DEST_ABS"/*) fail "refusing to use an ancestor of the app source as DEST: $DEST_ABS" ;; esac
+case "$DEST_ABS" in "$SRC"|"$SRC"/*) fail "refusing to use the app source (or a path inside it) as DEST: $DEST_ABS" ;; esac
+rm -rf -- "$DEST"; mkdir -p "$DEST"
 cp -a "$SRC/." "$DEST/"
 rm -rf "$DEST/app/server/opencode" "$DEST/app/server/opencode-arm" "$DEST/app/server/ui" "$DEST/app/server/BUILD-INFO.json" "$DEST/app/server/UPSTREAM-INFO.json"
 cp -f "$BIN" "$DEST/app/server/opencode"; chmod +x "$DEST/app/server/opencode"

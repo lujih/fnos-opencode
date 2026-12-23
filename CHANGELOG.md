@@ -13,7 +13,7 @@
 
 ### Verification
 - `fetch-upstream.sh 2.6.7 all`、`verify-upstream-integrity.sh`（x86/arm）、`dev-check.sh`、`build-fpk.sh --arch all`、`verify-fpk.sh`（两包）通过；14 项网关集成测试通过。
-- x86/arm unsigned 包：x86 **132,056,083 B**（SHA256 `a2b765c1…`）、arm **131,231,778 B**（SHA256 `303be449…`）。
+- x86/arm unsigned 包（2026-12-23 B0/B1 后由 HEAD 重建）：x86 **132,056,544 B**（SHA256 `fd873ff5…`）、arm **131,230,691 B**（SHA256 `9d32aa10…`）。
 - Chromium 1255 + CDP 双 origin：A 64 个应用请求 / B 56 个应用请求，无 4xx/5xx、0 console 错误；Service Worker `activated`；B 设置同步 `applied=true`，自定义键与 `settings.v3` 均恢复。
 - ARM64 仍仅交叉校验（哈希/ELF/FPK），无 ARM 真机；x86/arm signed 包已生成并通过 `verify-fpk --require-signature`（x86 `a89c4ee1…`、arm `f5c57dda…`）；x86 真机已安装并运行 2.6.7（2026-12-23，功能验收待完成）；商店提交待完成。
 

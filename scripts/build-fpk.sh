@@ -41,6 +41,11 @@ for ARCH in $ARCH_LIST; do
   [ -f "$STAGE/opencode-fnos.fpk" ] || { echo "[build] fnpack did not produce output for $ARCH"; exit 1; }
   NAME="opencode-fnos-${ARCH}-v${VERSION}-oc-${UPSTREAM_VER}-unsigned.fpk"
   mv -f "$STAGE/opencode-fnos.fpk" "$ROOT/dist/$NAME"
+  chmod 644 "$ROOT/dist/$NAME"
   "$ROOT/scripts/verify-fpk.sh" "$ROOT/dist/$NAME"
   echo "[build] done: dist/$NAME"
 done
+
+# 校验和随构建自动更新（裸文件名），并立即自检
+( cd "$ROOT/dist" && sha256sum -- *.fpk > SHA256SUMS.txt && sha256sum -c --quiet SHA256SUMS.txt )
+echo "[build] updated dist/SHA256SUMS.txt"

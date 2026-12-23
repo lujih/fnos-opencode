@@ -1,6 +1,6 @@
 # 上架提交材料包（v2.6.7 已签名，待真机复验；v2.6.5-1 内容为历史模板）
 
-> **2.6.7 状态（2026-12-23）**：2.6.7 已构建并通过本地验证（unsigned x86 132,056,083 B `a2b765c1…`；arm 131,231,778 B `303be449…`），同步上游 OpenCode 2.6.7，并保留 2.6.6-2 的网关 POST 同源判定修复；**已签名**（x86 132,056,939 B `a89c4ee1…`、arm 131,234,113 B `f5c57dda…`，均通过 `verify-fpk --require-signature`）；x86 真机已安装并运行 2.6.7（2026-12-23），但**功能验收清单未完成**，因此尚不可提交。完成验收后再更新截图与表单。
+> **2.6.7 状态（2026-12-23）**：2.6.7 已构建并通过本地验证（unsigned 由 HEAD 重建：x86 132,056,544 B `fd873ff5…`；arm 131,230,691 B `9d32aa10…`），同步上游 OpenCode 2.6.7，并保留 2.6.6-2 的网关 POST 同源判定修复；**已签名**（x86 132,056,939 B `a89c4ee1…`、arm 131,234,113 B `f5c57dda…`，均通过 `verify-fpk --require-signature`）；x86 真机已安装并运行 2.6.7（2026-12-23），但**功能验收清单未完成**，因此尚不可提交。完成验收后再更新截图与表单。
 
 > 历史：v1.0.0 已通过审核；2.6.5-1 曾按本文件下方模板提交（只提交 x86，arm 无真机不提交）。2.6.7 的签名包与校验值见 §1。
 > 关联：[PRIVACY.md](PRIVACY.md)、[SECURITY.md](SECURITY.md)、[AUTHORIZED-DIRECTORIES.md](AUTHORIZED-DIRECTORIES.md)、[SETTINGS-PERSISTENCE.md](SETTINGS-PERSISTENCE.md)、[UPSTREAM-INTEGRITY.md](UPSTREAM-INTEGRITY.md)、[VALIDATION.md](VALIDATION.md)
@@ -19,7 +19,7 @@
 | 平台 | 本轮仅提交 **x86**；arm 已有签名包并完成交叉校验，但无 ARM 真机，不提交 |
 | 运行基线 | OpenCode **2.6.7**（x86 归档 `528ca8f3…` / 二进制 `e92f7128…`；arm64 归档 `0dfa90d9…` / 二进制 `1eeba81d…`；均与官方 GitHub 资产 digest 一致） |
 | **签字包（本次提交）** | `sign-build/opencode-fnos-x86-v2.6.7-oc-2.6.7-signed.fpk`：**132,056,939 B**，SHA256 `a89c4ee1f604957a1e1304a7b5aa38970ea08c3610d58909456f7dbb1065418a`（已通过 `verify-fpk --require-signature`）；arm 签名包 131,234,113 B `f5c57dda…` 本轮不提交。本次 Release 按决定只提供 unsigned 测试包 |
-| unsigned 包 | `dist/opencode-fnos-x86-v2.6.7-oc-2.6.7-unsigned.fpk`：**132,056,083 B**，SHA256 `a2b765c199ad556744edb92632b0eef21edfe107f44636afd77c14fa557f615b`<br>`dist/opencode-fnos-arm-v2.6.7-oc-2.6.7-unsigned.fpk`：**131,231,778 B**，SHA256 `303be4493e050ec70aab6019f8e3a0d0231fdcd4cd7ec3769473a567779f71b3` |
+| unsigned 包 | `dist/opencode-fnos-x86-v2.6.7-oc-2.6.7-unsigned.fpk`：**132,056,544 B**，SHA256 `fd873ff5405716949a94838e72a83356751d942e8f0174509c83d7d22a11ff5b`<br>`dist/opencode-fnos-arm-v2.6.7-oc-2.6.7-unsigned.fpk`：**131,230,691 B**，SHA256 `9d32aa10102a52e33533058ffedc5a6a7776df769bc8fe9dea302afa457e9604` |
 | 依赖 | `nodejs_v24`（网关）；git/python 为可选自适应，不声明依赖 |
 | 上游一致性 | 上游二进制/内置 Rune UI 未修改；按架构分别校验归档与二进制；包内无 `server/ui`；运行时配置仅用上游支持项（`update:"disable"` + `experimental.session_asset`）；2.6.3+ 原生同源凭据（旧 shim 已移除） |
 | 浏览器要求 | 上游 2.6.4+ 使用标准 async WebAssembly，**不再要求 JSPI**；最低 **Chrome/Edge 114+、Firefox 112+、Safari 17.4+（iPhone/iPad 需 iOS 17.4+）** |

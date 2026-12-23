@@ -402,8 +402,10 @@
 | 网关集成测试 | `node --test tests/gateway/*.test.mjs`：**14/14 通过** |
 | 隔离网关 + 2.6.7 x86 | `/__gateway/health` 返回 `{"gateway":"ok","upstream":"running"}`；页面与 UI 资源经网关加载成功；设置同步 PUT 成功，`PKGVAR/settings/ui-1000.json` 权限 **0600**；网关日志无 403/拒绝记录（显式跨站 Origin 拒绝由集成测试覆盖） |
 | Chromium 1255 + CDP 双 origin | A（`127.0.0.1`）64 个应用请求、B（`localhost`）56 个应用请求；无 4xx/5xx、**0 console 错误**；A 仅 1 个主动中止的 `fetch`（`ERR_ABORTED`）；Service Worker 安装并 `activated`，控制两个客户端；B 打开时 `applied=true`，自定义同步键与 `settings.v3` 均从 NAS 快照恢复 |
-| x86 unsigned | `dist/opencode-fnos-x86-v2.6.7-oc-2.6.7-unsigned.fpk`，**132,056,083 B**，SHA256 `a2b765c199ad556744edb92632b0eef21edfe107f44636afd77c14fa557f615b`；`verify-fpk` 通过 |
-| arm unsigned | `dist/opencode-fnos-arm-v2.6.7-oc-2.6.7-unsigned.fpk`，**131,231,778 B**，SHA256 `303be4493e050ec70aab6019f8e3a0d0231fdcd4cd7ec3769473a567779f71b3`；`verify-fpk` 通过 |
+| x86 unsigned | `dist/opencode-fnos-x86-v2.6.7-oc-2.6.7-unsigned.fpk`，**132,056,544 B**，SHA256 `fd873ff5405716949a94838e72a83356751d942e8f0174509c83d7d22a11ff5b`；`verify-fpk` 通过（含源码一致性比对） |
+| arm unsigned | `dist/opencode-fnos-arm-v2.6.7-oc-2.6.7-unsigned.fpk`，**131,230,691 B**，SHA256 `9d32aa10102a52e33533058ffedc5a6a7776df769bc8fe9dea302afa457e9604`；`verify-fpk` 通过（含源码一致性比对） |
+| B0 清理门禁 | `tests/scripts/clean.test.sh`：**13/13 通过**（默认保留全部 signed、旧 unsigned 清理、缺 version / baseline 不一致时失败且不删除、`--prune-signed --yes` 仅归档旧包、SHA256SUMS 自检） |
+| B0 篡改门禁 | `verify-fpk --require-signature`：未篡改 signed 包通过（checksums 22/22、manifest md5 匹配、证书匹配）；篡改 `cmd/config_init`、夹带未覆盖成员、篡改 `app.tgz` 内 `server/gateway-proxy.mjs` 的包**全部被拒绝（rc=1）** |
 | 上游一致性 | 两个架构二进制 SHA256 与 2.6.7 基线一致；`verify-upstream-integrity` x86/arm 通过 |
 
 > UI 测试网关使用 `GATEWAY_DEV_BYPASS_ADMIN=1`：CDP 的 `Network.setExtraHTTPHeaders` 不作用于 Service Worker 脚本请求，而真实 fnOS 前置网关会为所有请求注入 `X-Trim-*` 身份头。浏览器仍以 `127.0.0.1` / `localhost` 双 origin 访问同一网关。首页 favicon 404 为上游未提供的资源，非适配层问题。

@@ -40,16 +40,17 @@ print(a["asset"], a["archiveSha256"], a["binarySha256"], rel, a["platform"])
 PY
 )
   ARCHIVE="$ROOT/.cache/$ASSET"
+  NEED_DOWNLOAD=1
   if [ -f "$ARCHIVE" ]; then
     CACHED_SHA="$(sha256sum "$ARCHIVE" | awk '{print $1}')"
     if [ "$CACHED_SHA" = "$ARCHIVE_SHA" ]; then
       echo "[fetch] $ARCH: using cached .cache/$ASSET"
+      NEED_DOWNLOAD=0
     else
-      echo "[fetch] $ARCH: cached .cache/$ASSET sha256 mismatch; re-downloading" >&2
-      rm -f "$ARCHIVE"
+      echo "[fetch] $ARCH: cached .cache/$ASSET sha256 mismatch; re-downloading (old file kept until success)" >&2
     fi
   fi
-  if [ ! -f "$ARCHIVE" ]; then
+  if [ "$NEED_DOWNLOAD" = 1 ]; then
     mkdir -p "$ROOT/.cache"
     echo "[fetch] $ARCH: downloading $ASSET"
     # Download into the per-run temp dir first: an interrupted transfer must never

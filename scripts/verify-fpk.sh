@@ -26,8 +26,9 @@ done
 if grep -qE '^server/ui(/|$)' <<<"$APP_LIST"; then
   echo "FAIL: package bundles static UI under server/ui (2.6.1+ serves UI from the upstream binary)"; exit 1
 fi
-tar -xzf "$TMP/app.tgz" -C "$TMP" server/UPSTREAM-INFO.json server/opencode server/gateway-proxy.mjs server/BASELINE
-python3 - "$TMP/server/UPSTREAM-INFO.json" "$BASELINE" "$TMP/server/opencode" "$TMP/manifest" "$TMP/server/BASELINE" <<'PY'
+mkdir -p "$TMP/app"
+tar -xzf "$TMP/app.tgz" -C "$TMP/app"
+python3 - "$TMP/app/server/UPSTREAM-INFO.json" "$BASELINE" "$TMP/app/server/opencode" "$TMP/manifest" "$TMP/app/server/BASELINE" <<'PY'
 import json,sys,hashlib,os
 info=json.load(open(sys.argv[1])); base=json.load(open(sys.argv[2]))
 binp=sys.argv[3]; manifest=open(sys.argv[4],encoding='utf-8').read(); pkg_baseline=open(sys.argv[5],encoding='utf-8').read().strip()
@@ -58,7 +59,7 @@ assert pkg_baseline==str(base.get("upstream")), f"server/BASELINE {pkg_baseline}
 assert info.get("fpkVersion")==ver, f"UPSTREAM-INFO fpkVersion {info.get('fpkVersion')} != manifest {ver}"
 print(f"[verify] upstream metadata ok: {info.get('upstream')} {platform} binary={info.get('binarySha256')[:12]}")
 PY
-python3 - "$TMP/server/gateway-proxy.mjs" <<'PY'
+python3 - "$TMP/app/server/gateway-proxy.mjs" <<'PY'
 import sys
 s=open(sys.argv[1],encoding='utf-8').read()
 for feature in ("ui-settings-bootstrap","injectSettingsSync","upstream-bundled","x-fnos-adapter","session_asset"):
@@ -67,11 +68,193 @@ assert "OPENCODE_UI_DIR" not in s, "gateway still expects static UI directory"
 assert "nativeFetch" not in s, "gateway still carries the removed credential shim"
 print("[verify] gateway proxy ok (upstream UI proxy + settings sync/CSRF adapter)")
 PY
+
+# --- R-11：包内适配层文件必须与仓库源码一致 ---
+python3 - "$TMP/app" "$ROOT" <<'PY'
+import hashlib, os, sys
+
+pkg, root = sys.argv[1], sys.argv[2]
+app_root = os.path.join(root, "apps/opencode-fnos")
+app_src = os.path.join(app_root, "app")
+gw_src = os.path.join(root, "packages/opencode-gateway/gateway-proxy.mjs")
+skip = {"server/opencode", "server/opencode-arm", "server/UPSTREAM-INFO.json"}
+
+def sha256(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+def repo_path(rel):
+    # fnpack 把 config/ 放在 app.tgz 根，其余应用文件来自 app/
+    return os.path.join(app_root, rel) if rel.startswith("config/") else os.path.join(app_src, rel)
+
+bad, checked, seen = [], 0, set()
+for dirpath, _, files in os.walk(pkg):
+    for fn in files:
+        p = os.path.join(dirpath, fn)
+        rel = os.path.relpath(p, pkg)
+        if rel in skip:
+            continue
+        seen.add(rel)
+        src = gw_src if rel == "server/gateway-proxy.mjs" else repo_path(rel)
+        if not os.path.isfile(src):
+            bad.append(f"{rel}: missing in repo source")
+        elif sha256(p) != sha256(src):
+            bad.append(f"{rel}: package != repo source")
+        else:
+            checked += 1
+for base, prefix in ((app_src, ""), (os.path.join(app_root, "config"), "config/")):
+    for dirpath, _, files in os.walk(base):
+        for fn in files:
+            rel = prefix + os.path.relpath(os.path.join(dirpath, fn), base)
+            if rel in seen or rel in skip:
+                continue
+            bad.append(f"{rel}: tracked in repo but missing from package")
+if bad:
+    print("FAIL: package/source mismatch:")
+    for b in bad:
+        print("  " + b)
+    sys.exit(1)
+print(f"[verify] package files match repo source ({checked} files)")
+PY
+
 echo "[verify] app members ok"
+
+# --- 包完整性：逐成员 SHA256（checksums.json）+ manifest md5(app.tgz) ---
+python3 - "$FPK" "$ROOT" <<'PY'
+import hashlib, json, os, re, sys, tarfile
+
+fpk = sys.argv[1]
+root = sys.argv[2]
+
+def norm(name):
+    while name.startswith("./"):
+        name = name[2:]
+    return name
+
+with tarfile.open(fpk, "r:gz") as tf:
+    digests = {}
+    payload = {}
+    app_md5 = hashlib.md5()
+    for m in tf:
+        name = norm(m.name)
+        if m.isdir():
+            continue
+        if not m.isfile():
+            sys.exit(f"FAIL: package member {name!r} is a link or special file")
+        f = tf.extractfile(m)
+        h = hashlib.sha256()
+        keep = name in ("manifest", "META-INF/checksums.json")
+        buf = bytearray()
+        while True:
+            chunk = f.read(1024 * 1024)
+            if not chunk:
+                break
+            h.update(chunk)
+            if name == "app.tgz":
+                app_md5.update(chunk)
+            if keep:
+                buf += chunk
+        digests[name] = h.hexdigest()
+        if keep:
+            payload[name] = bytes(buf)
+
+manifest = payload["manifest"].decode("utf-8")
+
+def field(name):
+    vals = [l.split("=", 1)[1].strip() for l in manifest.splitlines()
+            if l.strip().startswith(name) and l.split("=", 1)[0].strip() == name]
+    if not vals:
+        sys.exit(f"FAIL: manifest missing {name}")
+    return vals[0]
+
+want_md5 = field("checksum")
+got_md5 = app_md5.hexdigest()
+if got_md5 != want_md5:
+    sys.exit(f"FAIL: manifest checksum {want_md5} != md5(app.tgz) {got_md5}")
+print(f"[verify] manifest checksum == md5(app.tgz) ({got_md5})")
+
+# 顶层适配层文件必须与仓库源码一致（manifest 仅允许 platform 行被 staging 重写）
+app_src = os.path.join(root, "apps/opencode-fnos")
+
+def src_sha256(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+bad, checked = [], 0
+for path in sorted(digests):
+    if path in ("app.tgz", "manifest") or path.startswith("META-INF/"):
+        continue
+    src = os.path.join(app_src, path)
+    if not os.path.isfile(src):
+        bad.append(f"{path}: missing in repo source")
+    elif src_sha256(src) != digests[path]:
+        bad.append(f"{path}: package != repo source")
+    else:
+        checked += 1
+platform = field("platform")
+src_manifest = open(os.path.join(app_src, "manifest"), encoding="utf-8").read()
+expected_manifest = re.sub(r"(?m)^platform\s*=.*$", f"platform                   = {platform}", src_manifest)
+
+def strip_checksum(text):
+    # fnpack 构建时会把 md5(app.tgz) 作为 checksum 行追加到 manifest；该值已单独校验
+    return "\n".join(l for l in text.splitlines() if l.split("=", 1)[0].strip() != "checksum")
+
+if strip_checksum(expected_manifest) != strip_checksum(manifest):
+    bad.append("manifest: package != repo source (platform/checksum lines excluded)")
+else:
+    checked += 1
+if bad:
+    sys.exit("FAIL: package/source mismatch: " + "; ".join(bad))
+print(f"[verify] top-level files match repo source ({checked} files)")
+
+if "META-INF/checksums.json" not in payload:
+    print("[verify] checksums.json absent (unsigned package); only manifest checksum checked")
+    sys.exit(0)
+
+cs = json.loads(payload["META-INF/checksums.json"])
+if cs.get("version") != 1:
+    sys.exit(f"FAIL: unsupported checksums.json version {cs.get('version')!r}")
+if cs.get("hash") != "sha256":
+    sys.exit(f"FAIL: unsupported checksums.json hash {cs.get('hash')!r}")
+entries = cs.get("files")
+if not entries:
+    sys.exit("FAIL: checksums.json has no files")
+seen = set()
+for e in entries:
+    path = e.get("path", "")
+    want = e.get("sha256", "")
+    if path in seen:
+        sys.exit(f"FAIL: duplicate checksums entry {path!r}")
+    seen.add(path)
+    if not path or path.startswith("/") or ".." in path.split("/"):
+        sys.exit(f"FAIL: unsafe checksums path {path!r}")
+    if path not in digests:
+        sys.exit(f"FAIL: checksums member missing from package: {path}")
+    if digests[path] != want:
+        sys.exit(f"FAIL: checksums mismatch for {path}: expected {want}, got {digests[path]}")
+extra = sorted(set(digests) - seen - {"META-INF/checksums.json", "META-INF/signature.json", "META-INF/developer.crt"})
+if extra:
+    sys.exit(f"FAIL: package members not covered by checksums.json: {extra}")
+print(f"[verify] checksums ok: {len(entries)}/{len(entries)} files match META-INF/checksums.json")
+PY
+
 if echo "$LIST" | grep -q '^META-INF/signature.json$'; then
   for m in META-INF/signature.json META-INF/checksums.json META-INF/developer.crt; do
     grep -qx "$m" <<<"$LIST" || { echo "FAIL: signed package missing $m"; exit 1; }
   done
+  CERT_SHA256="$(tar -xOf "$FPK" META-INF/developer.crt | openssl x509 -outform DER 2>/dev/null | sha256sum | cut -d' ' -f1)" || CERT_SHA256=""
+  SIG_META="$(tar -xOf "$FPK" META-INF/signature.json)"
+  read -r SIG_ALG SIG_CERT <<<"$(python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("algorithm","-"), d.get("certificate_sha256","-"))' <<<"$SIG_META")"
+  [ "$SIG_ALG" = "RSA-SHA256" ] || { echo "FAIL: unexpected signature algorithm: $SIG_ALG"; exit 1; }
+  [ -n "$CERT_SHA256" ] && [ "$CERT_SHA256" = "$SIG_CERT" ] || { echo "FAIL: signature certificate_sha256 ($SIG_CERT) != sha256(developer.crt DER) ($CERT_SHA256)"; exit 1; }
+  echo "[verify] signature metadata ok: RSA-SHA256, certificate matches developer.crt"
+  echo "[verify] NOTE: RSA 签名本身无法在本地验证（fnpack 1.3.3 无验签命令）；由 fnOS 应用中心解析验证"
   echo "[verify] signed package"
 else
   [ "$MODE" != "--require-signature" ] || { echo "FAIL: signature required but package is unsigned"; exit 1; }

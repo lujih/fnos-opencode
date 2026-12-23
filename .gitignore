@@ -1,5 +1,6 @@
 # build outputs
-dist/
+dist/*
+!dist/README.md
 *.fpk
 apps/opencode-fnos/app/server/opencode
 apps/opencode-fnos/app/server/opencode-arm
@@ -11,6 +12,11 @@ sign-build/apps/
 sign-build/*.fpk
 sign-build/.opencode-fnos.fpk-*
 certs/
+# local secrets / environment (never commit)
+*.key
+*.pem
+developer.key
+.env*
 node_modules/
 *.log
 *.sock

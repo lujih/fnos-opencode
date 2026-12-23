@@ -16,11 +16,11 @@
 | **B5** | 文档与测试基础设施 | R-23、R-24（文档部分）及测试缺口 | P3 | 仓库 | B0 |
 | **B6** | 真机、商店与 ARM 验证 | 真机验收、商店提交、ARM 真机 | 发布阻断 | 无代码 | B1；外部设备/凭据 |
 
-**立即行动（本轮）**：
+**立即行动**：
 
-1. **停止使用 `scripts/clean.sh`**，直到 R-01 修复；它当前会删除 2.6.5/2.6.6 的 4 个不可再生 signed 包。
-2. **把 `sign-build/*.fpk` 与 `sign-build/SHA256SUMS.txt` 备份到设备外**（私钥仅在 `/root/developer.key`）。
-3. 在修复 R-02 之前，**不要**把 `verify-fpk.sh --require-signature` 当作签名有效性证明；当前 signed 包的有效性来自人工核验（`checksums.json` 22/22、manifest md5、证书匹配）。
+1. ✅ **R-01 已修（2026-12-23）**：`clean.sh` 默认不删除任何 signed 包；`--prune-signed` 才归档旧包，版本信息缺失/基线不一致时直接失败。
+2. ⏳ **把 `sign-build/*.fpk` 与 `sign-build/SHA256SUMS.txt` 备份到设备外**（私钥仅在 `/root/developer.key`）——等待维护者提供设备外位置。
+3. ✅ **R-02 已修**：`verify-fpk.sh` 现在逐成员校验 `checksums.json`、断言 `manifest.checksum == md5(app.tgz)` 并核对证书；RSA 签名本身仍由 fnOS 应用中心解析验证（本地不声称已验证）。
 
 ## 1. 问题汇总
 
@@ -49,20 +49,20 @@
 
 | ID | 级别 | 主题 | 状态 |
 | --- | --- | --- | --- |
-| R-01 | P1 | 清理脚本误删签名包 | 待修（B0） |
-| R-02 | P1 | 签名门禁不验签 | 待修（B0） |
-| R-03 | P2 | unsigned 产物过期 | 待修（B1） |
-| R-04 | P2 | fnpack 供应链 | 待修（B2） |
-| R-05 | P2 | CI token/权限/固定版本 | 待修（B2） |
+| R-01 | P1 | 清理脚本误删签名包 | 已修（B0，2026-12-23） |
+| R-02 | P1 | 签名门禁不验签 | 已修（B0，2026-12-23；checksums/manifest/证书，本地不验 RSA） |
+| R-03 | P2 | unsigned 产物过期 | 已修（B1，2026-12-23；由 HEAD 重建） |
+| R-04 | P2 | fnpack 供应链 | 已修（B2，2026-12-23；SHA256 固定 + 执行前校验） |
+| R-05 | P2 | CI token/权限/固定版本 | 部分已修（B2：persist-credentials、权限、并发；Actions SHA 固定待网络核对） |
 | R-06 | P2 | 上游密码暴露 | 待修（B3） |
 | R-07 | P2 | 跨应用同源 CSRF | 待修（B3） |
-| R-08 | P2 | staging 删除无保护 | 待修（B2） |
-| R-09 | P2 | 缓存删除顺序 | 待修（B2） |
+| R-08 | P2 | staging 删除无保护 | 已修（B2，2026-12-23） |
+| R-09 | P2 | 缓存删除顺序 | 已修（B2，2026-12-23） |
 | R-10 | P2 | 私钥导入证书库 | 待修（B3） |
-| R-11 | P2 | 包内容未与源码比对 | 待修（B1） |
+| R-11 | P2 | 包内容未与源码比对 | 已修（B1，2026-12-23） |
 | R-12 | P2 | 构建不可复现 | 待修（B3） |
-| R-13 | P2 | gitignore 缺密钥模式 | 待修（B2） |
-| R-14 | P2 | SHA256SUMS 过期 | 待修（B0） |
+| R-13 | P2 | gitignore 缺密钥模式 | 已修（B2，2026-12-23） |
+| R-14 | P2 | SHA256SUMS 过期 | 已修（B0，2026-12-23） |
 | R-15 | P2 | 第三方许可文本 | 待确认（B4） |
 | R-16 | P2 | 配置保存后的重启依赖 | 待真机确认（B3） |
 | R-17 | P3 | 密码出现在 curl argv | 待修（B4） |
@@ -77,9 +77,9 @@
 | R-26 | P3 | maintainer/distributor 用 slug | 待决策（B4） |
 | R-27 | P3 | 安装向导只有 tips | 可保留（B4） |
 | R-28 | P3 | 版本子串匹配 | 待修（B4） |
-| R-29 | P3 | Release tag 校验宽松 | 待修（B2） |
-| R-30 | P3 | 产物目录属主/权限 | 待修（B2） |
-| R-31 | P3 | dist/README 无法跟踪 | 待修（B2） |
+| R-29 | P3 | Release tag 校验宽松 | 已修（B2，2026-12-23） |
+| R-30 | P3 | 产物目录属主/权限 | 已修（B2，2026-12-23） |
+| R-31 | P3 | dist/README 无法跟踪 | 已修（B2，2026-12-23） |
 | R-32 | P3 | i18n 替换机制待确认 | 待真机确认（B4） |
 
 ## 2. 详细批次计划
@@ -105,6 +105,13 @@
 
 **版本影响**：不涉及 FPK 内容；2.6.7 signed 包保持不变。
 
+**完成记录（2026-12-23）**：
+
+- R-01：`clean.sh` 默认模式在真实文件名沙箱中保留全部 6 个 signed 包、只删旧 unsigned；缺 `version` 行或 baseline 不一致时 `rc=1` 且不删除任何包；`--prune-signed --yes` 只把非当前版本的 4 个 signed 包移入 `sign-build/archive/`（含独立 `SHA256SUMS.txt`）；非交互无 `--yes` 时 `rc=2` 且不删除。
+- R-02：`verify-fpk.sh` 新增逐成员 SHA256（22/22）、`manifest.checksum == md5(app.tgz)`、证书 DER SHA256 与 `signature.json.certificate_sha256` 一致；未篡改 signed 包通过，篡改 `cmd/config_init`、夹带未覆盖成员、篡改 `app.tgz` 内 `server/gateway-proxy.mjs` 的包均被拒绝。RSA 签名本身无法本地验证（`fnpack 1.3.3` 无验签命令），输出明确说明由应用中心解析。
+- R-14：`build-fpk.sh`/`sign.sh` 结束自动以裸文件名重写并 `sha256sum -c` 自检各自的 `SHA256SUMS.txt`。
+- 回归测试：`tests/scripts/clean.test.sh`（13/13）与 `tests/scripts/verify-fpk-tamper.test.sh`（篡改包回归，`--full` 含网关篡改）。
+
 ### B1 产物一致性与发布门禁（P1/P2）
 
 **目标**：仓库中的 2.6.7 证据与实际产物一致；发布门禁可发现包内容被替换。
@@ -121,6 +128,12 @@
 
 **版本影响**：unsigned 重建；signed 包不重建（除非 B3 改动包内代码）。
 
+**完成记录（2026-12-23）**：
+
+- R-03：旧 dist 2.6.7 包被新的 R-11 门禁实证为过期（`server/README.md: package != repo source`）；`build-fpk.sh --arch all` 从 HEAD 重建：x86 132,056,544 B `fd873ff5…`、arm 131,230,691 B `9d32aa10…`，`dist/SHA256SUMS.txt` 自动更新；README/STATUS/VALIDATION/STORE-SUBMISSION/CHANGELOG/dist README 哈希已同步。
+- R-11：`verify-fpk.sh` 现在比对顶层成员（21 个）、app.tgz 成员（11 个；`server/opencode` 与生成的 `UPSTREAM-INFO.json` 除外）与仓库源码的 SHA256；manifest 仅允许 staging 的 `platform` 重写与 fnpack 追加的 `checksum` 行。signed 2.6.7 通过，旧 unsigned 包按预期失败。
+- 真机验收与 VALIDATION §18 的最终记录仍待完成。
+
 ### B2 供应链与 CI 加固（P2/P3）
 
 **目标**：CI/Release 不以未验证的 root 权限执行第三方二进制，token 与权限最小化。
@@ -134,6 +147,16 @@
 7. **R-30/R-31**：统一产物目录属主/权限；处理 `dist/README.md` 被忽略的问题。
 
 **验收**：在 PR 分支跑 CI 全绿；用错误 SHA 的 fnpack 模拟必须失败；release 的 `permissions` 复查通过。
+
+**完成记录（2026-12-23）**：
+
+- R-04：`ci.yml`/`release.yml` 固定 `FNPACK_SHA256`（fnpack 1.3.3 amd64），缓存 key 含哈希，下载后与 `sudo` 暴露前均 `sha256sum -c`。
+- R-05：checkout 全部 `persist-credentials: false`；release 默认 `contents: read`，仅 build-release job 为 `contents: write`；release 增加 concurrency。**未做**：Actions 按 commit SHA 固定（离线无法核对，需有网络时确认）。
+- R-08：`stage-app.sh` 拒绝 `/`、HOME、应用源码及其内部路径、仓库根或其祖先；用 stub 替换 `rm -rf` 实测 5 个危险路径全部拒绝、正常临时目录允许。
+- R-09：缓存哈希不匹配时不再先删除旧文件；下载到临时文件并校验成功后才 `mv` 覆盖。
+- R-13/R-31：`.gitignore` 增加 `*.key`、`*.pem`、`developer.key`、`.env*`；`dist/` 改为 `dist/*` + `!dist/README.md`，README 可跟踪。
+- R-29：Release tag 必须等于 `v<manifest 完整版本>`，并校验 tag 指向本次检出提交（push 事件还要求 `GITHUB_REF` 为该 tag）。
+- R-30：`build-fpk.sh` 产物统一 `chmod 644`；属主由运行用户决定。
 
 ### B3 网关与运行时加固（P2/P3，需 `2.6.7-1`）
 
@@ -235,27 +258,28 @@
 ## 7. 任务清单（可勾选）
 
 ### B0
-- [ ] R-01 `clean.sh` 默认保护 signed + 参数化
-- [ ] R-01 回归测试（临时目录）
-- [ ] R-02 `verify-fpk` 校验 checksums/manifest md5
-- [ ] R-02 篡改包回归测试
-- [ ] R-14 build/sign 自动更新 SHA256SUMS
+- [x] R-01 `clean.sh` 默认保护 signed + 参数化
+- [x] R-01 回归测试（临时目录）
+- [x] R-02 `verify-fpk` 校验 checksums/manifest md5
+- [x] R-02 篡改包回归测试
+- [x] R-14 build/sign 自动更新 SHA256SUMS
 - [ ] 离机备份现有 signed 包与 SHA256SUMS
 
 ### B1
-- [ ] R-03 重建 unsigned 2.6.7 并更新文档哈希
-- [ ] R-11 包内文件与源码 SHA256 比对
+- [x] R-03 重建 unsigned 2.6.7 并更新文档哈希
+- [x] R-11 包内文件与源码 SHA256 比对
 - [ ] x86 真机验收清单全部完成并记录
 - [ ] 更新 VALIDATION §18
 
 ### B2
-- [ ] R-04 fnpack SHA256 固定
-- [ ] R-05 `persist-credentials: false` + Actions SHA 固定 + 权限收敛
-- [ ] R-08 staging 路径保护
-- [ ] R-09 缓存原子替换
-- [ ] R-13 gitignore 密钥模式
-- [ ] R-29 tag 校验收紧
-- [ ] R-30/R-31 产物目录与 dist 文档
+- [x] R-04 fnpack SHA256 固定
+- [x] R-05 `persist-credentials: false` + 权限收敛 + release 并发
+- [ ] R-05 Actions 按 commit SHA 固定（离线无法核对 SHA，待有网络时用 `gh api` 确认）
+- [x] R-08 staging 路径保护
+- [x] R-09 缓存原子替换
+- [x] R-13 gitignore 密钥模式
+- [x] R-29 tag 校验收紧
+- [x] R-30/R-31 产物目录与 dist 文档
 
 ### B3（→ 2.6.7-1）
 - [ ] R-06 密码轮换与 env 清理

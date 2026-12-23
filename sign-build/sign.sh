@@ -51,3 +51,7 @@ for ARCH in $ARCH_LIST; do
   bash "$REPO/scripts/verify-fpk.sh" "$OUT" --require-signature || fail "签名包校验失败：$ARCH"
   echo "SIGNED_PACKAGE=$OUT"
 done
+
+# 校验和随签名自动更新（裸文件名），并立即自检
+( cd "$HERE" && sha256sum -- *.fpk > SHA256SUMS.txt && sha256sum -c --quiet SHA256SUMS.txt ) || fail "更新 sign-build/SHA256SUMS.txt 失败"
+echo "== 已更新 sign-build/SHA256SUMS.txt =="

@@ -89,4 +89,10 @@ PY
 echo '== entry id =='  
 grep -q 'opencode-fnos.Application' "$APP/app/ui/config" && echo 'OK   entry id' || { echo 'FAIL entry id'; FAIL=1; }
 grep -q 'opencode-fnos.Application' "$APP/manifest" && echo 'OK   desktop_applaunchname' || { echo 'FAIL desktop_applaunchname'; FAIL=1; }
+echo '== script regression =='
+if OUT="$(bash "$ROOT/tests/scripts/clean.test.sh" 2>&1)"; then
+  echo 'OK   clean.sh regression (signed 保护/版本校验/归档)'
+else
+  echo 'FAIL clean.sh regression'; echo "$OUT" | tail -20; FAIL=1
+fi
 exit $FAIL
