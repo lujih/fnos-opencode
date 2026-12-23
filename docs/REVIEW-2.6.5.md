@@ -1,5 +1,7 @@
 # v2.6.5 全面审查报告
 
+> **历史文档（已过时）**：记录 2.6.5 时期的审查/修复过程，仅供追溯；当前状态见 [STATUS.md](STATUS.md) 与 [VALIDATION.md](VALIDATION.md) §18。
+
 > 审查日期：2026-12-21 · 审查对象：`/vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode`
 > 代码版本：`main` = tag `v2.6.5` = `e5164c5`（应用版本 2.6.5，上游 OpenCode 2.6.5）
 > 规范基准：飞牛开发者文档全文 `llms-full.txt`（5644 行，附件只读副本）

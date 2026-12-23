@@ -29,7 +29,7 @@
 | `scripts/verify-fpk.sh`（两个 unsigned 包） | 成员/体积/`platform`/无 `server/ui`/对应架构二进制哈希/`UPSTREAM-INFO.json`/网关特性全部通过 |
 | x86 unsigned | `dist/opencode-fnos-x86-v2.6.7-oc-2.6.7-unsigned.fpk`，**132,056,083 B**，SHA256 `a2b765c199ad556744edb92632b0eef21edfe107f44636afd77c14fa557f615b` |
 | arm unsigned | `dist/opencode-fnos-arm-v2.6.7-oc-2.6.7-unsigned.fpk`，**131,231,778 B**，SHA256 `303be4493e050ec70aab6019f8e3a0d0231fdcd4cd7ec3769473a567779f71b3` |
-| 签名包 | 上一版 2.6.5 signed 已由维护者签发（x86 `695c7421…`、arm `9e3b8fd3…`）；2.6.7 尚未签名，待维护者用真实私钥签发 |
+| 签名包 | **2.6.7 signed 已由维护者签发**（x86 132,056,939 B `a89c4ee1…`、arm 131,234,113 B `f5c57dda…`；均通过 `verify-fpk --require-signature`）；历史 2.6.5/2.6.6 signed 保留在 `sign-build/`（不入 git） |
 
 ## 3. 网关反代 2.6.1 内置 UI（Chromium 160 / headless）
 
@@ -412,5 +412,5 @@
 
 - **ARM 真机**：无 ARM 设备，arm 包只做哈希、ELF AArch64、FPK 校验；不得据此提交 ARM 商店包。
 - **真机 x86 2.6.7**：尚未安装；真机当前为 2.6.6-2（用户已确认终端无法打开的问题修复）。
-- **2.6.7 签名与发布**：尚未用真实私钥签发，GitHub Release 尚未发布 `v2.6.7`。
+- **2.6.7 发布**：signed 包已生成并通过校验（`sign-build/`），GitHub Release 尚未发布 `v2.6.7`。
 - **多浏览器**：只在 Chromium 1255 上验证；Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+ 的最低版本来自上游说明，未逐一实测。

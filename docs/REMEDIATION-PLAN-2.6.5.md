@@ -1,6 +1,8 @@
 # v2.6.5 审查问题汇总与后续修复计划
 
-> 状态：**执行中（2026-12-21：`2.6.5-1` 已构建并通过本地门禁）** · 基线：应用 `2.6.5` = 上游 OpenCode `2.6.5` · 代码：`main`（审查提交 `77cc0ef`）
+> **历史文档（已过时）**：记录 2.6.5 时期的审查/修复过程，仅供追溯；当前状态见 [STATUS.md](STATUS.md) 与 [VALIDATION.md](VALIDATION.md) §18。
+
+> 状态：**已完成（历史）**（`2.6.5-1` 已构建并通过本地门禁；后续 2.6.6/2.6.7 已继续同步上游） · 基线：应用 `2.6.5` = 上游 OpenCode `2.6.5` · 代码：`main`（审查提交 `77cc0ef`）
 > 关联：[REVIEW-2.6.5.md](REVIEW-2.6.5.md)（完整审查报告）、[NEXT-STEPS.md](NEXT-STEPS.md)、[RELEASING.md](RELEASING.md)、[VALIDATION.md](VALIDATION.md)
 > 规范基准：飞牛开发者文档全文 `llms-full.txt`（5644 行）
 

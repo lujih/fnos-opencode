@@ -6,11 +6,7 @@
 
 ## 0. 立即（P0）
 
-1. **签名 2.6.7（x86 + arm）**：`sign-build/` 中现有签名包为上一版 2.6.5；2.6.7 目前只有 unsigned 包（按当前决定 Release 只提供 unsigned 测试包）。
-   ```bash
-   bash /vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode/sign-build/sign.sh
-   ```
-   生成 `sign-build/opencode-fnos-x86-v2.6.7-oc-2.6.7-signed.fpk` 与 `sign-build/opencode-fnos-arm-v2.6.7-oc-2.6.7-signed.fpk`；脚本会分别 `verify-fpk.sh --require-signature`。
+1. ✅ **签名 2.6.7（x86 + arm）已完成（2026-12-23）**：`sign-build/opencode-fnos-x86-v2.6.7-oc-2.6.7-signed.fpk`（`a89c4ee1…`）与 `sign-build/opencode-fnos-arm-v2.6.7-oc-2.6.7-signed.fpk`（`f5c57dda…`），均已 `verify-fpk.sh --require-signature` 通过。按当前决定 Release 只提供 unsigned 测试包。
 2. **x86 真机升级 2.6.7**：本机当前已安装 2.6.6-2（终端问题已修复）；签名后用应用中心手动安装 2.6.7（保留数据）并复验：
    - 终端/消息发送（2.6.6-2 的 403 修复）仍正常；此前 Web UI panic 不再出现；
    - **浏览器兼容**：Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（不再要求 JSPI）；旧手机浏览器/华为浏览器重试；

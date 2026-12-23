@@ -15,7 +15,7 @@
 - `fetch-upstream.sh 2.6.7 all`、`verify-upstream-integrity.sh`（x86/arm）、`dev-check.sh`、`build-fpk.sh --arch all`、`verify-fpk.sh`（两包）通过；14 项网关集成测试通过。
 - x86/arm unsigned 包：x86 **132,056,083 B**（SHA256 `a2b765c1…`）、arm **131,231,778 B**（SHA256 `303be449…`）。
 - Chromium 1255 + CDP 双 origin：A 64 个应用请求 / B 56 个应用请求，无 4xx/5xx、0 console 错误；Service Worker `activated`；B 设置同步 `applied=true`，自定义键与 `settings.v3` 均恢复。
-- ARM64 仍仅交叉校验（哈希/ELF/FPK），无 ARM 真机；2.6.7 签名、真机复验与商店提交待完成。
+- ARM64 仍仅交叉校验（哈希/ELF/FPK），无 ARM 真机；x86/arm signed 包已生成并通过 `verify-fpk --require-signature`（x86 `a89c4ee1…`、arm `f5c57dda…`）；真机复验与商店提交待完成。
 
 ## [2.6.6-2] - 2026-12-22
 

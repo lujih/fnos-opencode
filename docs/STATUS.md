@@ -12,7 +12,7 @@
 | 官方校验 | `.cache/` 两份归档的大小与 SHA256 与 GitHub Release v2.6.7 资产 digest 一致；x86 二进制 `opencode --version` = `opencode v2.6.7`；arm64 在 x86 主机用哈希 + ELF AArch64 校验（未执行） |
 | 平台 | **x86** 与 **arm**（`os_min_version=1.2.1202`，依赖 `nodejs_v24`；分架构独立 FPK） |
 | 当前 unsigned | `dist/opencode-fnos-x86-v2.6.7-oc-2.6.7-unsigned.fpk`：**132,056,083 B**，SHA256 `a2b765c199ad556744edb92632b0eef21edfe107f44636afd77c14fa557f615b`<br>`dist/opencode-fnos-arm-v2.6.7-oc-2.6.7-unsigned.fpk`：**131,231,778 B**，SHA256 `303be4493e050ec70aab6019f8e3a0d0231fdcd4cd7ec3769473a567779f71b3` |
-| 最新 signed | **2.6.6、2.6.6-1、2.6.6-2、2.6.7 均未签名**；现有本地签名为上一版 2.6.5（不入 git）。商店提交前需用真实私钥重新签发。 |
+| 最新 signed | **2.6.7 x86 + arm 已由维护者签发**（`sign-build/`，不入 git；x86 132,056,939 B `a89c4ee1…`、arm 131,234,113 B `f5c57dda…`，均通过 `verify-fpk --require-signature`）。历史 2.6.5/2.6.6 signed 保留。 |
 | CI 自动打包 | `.github/workflows/ci.yml`：push/PR 自动静态检查 + 构建 x86/arm FPK（有签名 secrets 且为 main push 时签名）并上传 artifact；tag `v2.6.7` 由 `release.yml` 发布 Release（按当前决定只保留 unsigned 测试包，不配置签名 secrets）。2.6.6-1/-2 为本地修复构建，不发布。 |
 | 包结构 | `server/opencode`（2.6.7，对应架构）+ `server/gateway-proxy.mjs` + `server/UPSTREAM-INFO.json` + `server/BASELINE`；无 `server/ui`；manifest `platform=x86`/`arm` |
 | 已安装（本机） | 真机 x86 已安装 **2.6.6-2**，用户确认“终端无法打开”问题已修复；**2.6.7 待安装**；ARM 包可构建但仍无 ARM 真机验证 |
@@ -45,7 +45,7 @@
 - **浏览器最低要求**：Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（上游 2.6.4+）；旧浏览器可能提示不支持；不再要求 JSPI；
 - **ARM64 运行未验证**：arm 包在 x86 构建机仅完成归档/二进制 SHA256、ELF AArch64 与 FPK 结构校验，需 ARM 设备安装运行验证；
 - **真机 x86 未升级到 2.6.7**：当前真机为 2.6.6-2（已确认终端修复）；2.6.7 尚未在真机复验；
-- **2.6.7 未签名、未发布**：当前只有本地 unsigned 包；GitHub Release 最新为 v2.6.5-1；
+- **2.6.7 已签名但未发布**：signed 包在本地 `sign-build/`；GitHub Release 最新为 v2.6.5-1；
 - **多浏览器未实测**：仅有 Chromium 1255；Chrome/Edge、Firefox、Safari 的最低版本来自上游说明；
 - 上游 2.6.7 的侧栏/设置项变化可能带来新的 localStorage 键（`opencode.global.dat:*` 仍在同步白名单范围内）；首次跨地址迁移仍按旧版 dirty 规则，先在原地址打开 2–3 秒再换地址；
 - 继续默认启用上游实验性 `session_asset`（会话媒体索引）；

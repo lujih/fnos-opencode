@@ -106,6 +106,7 @@
 | 依赖 | `nodejs_v24`（网关）；git/python 为可选自适应，不声明依赖 |
 | 浏览器 | 上游 2.6.4+ Web UI 使用标准 async WebAssembly：**Chrome/Edge 114+、Firefox 112+、Safari 17.4+（iOS 17.4+）**；不再要求 JSPI |
 | 当前 unsigned 产物 | `dist/opencode-fnos-x86-v2.6.7-oc-2.6.7-unsigned.fpk`（132,056,083 B，SHA256 `a2b765c199ad556744edb92632b0eef21edfe107f44636afd77c14fa557f615b`）<br>`dist/opencode-fnos-arm-v2.6.7-oc-2.6.7-unsigned.fpk`（131,231,778 B，SHA256 `303be4493e050ec70aab6019f8e3a0d0231fdcd4cd7ec3769473a567779f71b3`） |
+| 当前 signed 产物 | `sign-build/opencode-fnos-x86-v2.6.7-oc-2.6.7-signed.fpk`（132,056,939 B，SHA256 `a89c4ee1f604957a1e1304a7b5aa38970ea08c3610d58909456f7dbb1065418a`）<br>`sign-build/opencode-fnos-arm-v2.6.7-oc-2.6.7-signed.fpk`（131,234,113 B，SHA256 `f5c57dda853c9533ec1859f310f6d19a235b9e9fb486a7354010135eb62a085d`）；本地签发，不入 git，已通过 `verify-fpk --require-signature` |
 | GitHub Release | 最新已发布为 `v2.6.5-1`（x86 + arm unsigned 测试包）；**`v2.6.7` 尚未发布**。按当前决定不配置签名 secrets、不上传 signed；可安装的 signed 包由维护者在本地签发（`sign-build/`，不入 git） |
 | fnOS 应用中心 | 1.0.0 已审核；2.0.x/2.1.0 真机问题均已修复；**2.6.7 为当前同步构建**（尚未提交）；商店只提交已真机验证的架构（ARM 待 ARM 设备）；材料见 [STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) |
 
@@ -122,7 +123,7 @@
 
 ### 从 GitHub Releases 手动安装
 
-- 下载最新 Release 中**与你设备架构匹配**的 `*.fpk`（`x86` 或 `arm`；`signed` 为应用中心包；`unsigned` 仅本地测试）。当前最新 Release 为 `v2.6.5-1`（仅 unsigned 测试包）；`v2.6.7` 已完成本地构建、尚未发布。可安装的 signed 包需由维护者签发或从应用中心获取；
+- 下载最新 Release 中**与你设备架构匹配**的 `*.fpk`（`x86` 或 `arm`；`signed` 为应用中心包；`unsigned` 仅本地测试）。当前最新 Release 为 `v2.6.5-1`（仅 unsigned 测试包）；`v2.6.7` 已完成本地构建与签名、尚未发布。可安装的 signed 包需由维护者签发或从应用中心获取；
 - 应用中心 → 手动安装 → 选择 FPK；首次安装请先确认已安装 `nodejs_v24` 运行时；
 - **升级提示**：2.6.1 起 Web UI 为上游内置 Rune 界面（无旧静态 UI）；升级后首次打开会由上游自动迁移 2.5.1 的界面设置/标签页状态；
 - **遇到 “OpenCode ran into a problem / range … index out of range for slice…”（Web UI panic）请升级 2.6.7**：该问题属于上游 Rune 运行时崩溃，2.6.3 已包含修复（2.6.7 继续保留）；详见 [VALIDATION.md](docs/VALIDATION.md) §11。
@@ -201,9 +202,9 @@ bash sign-build/sign.sh                  # 默认 /root/developer.key + sign-bui
 | [SECURITY.md](docs/SECURITY.md) · [PRIVACY.md](docs/PRIVACY.md) | 安全控制、威胁模型、数据流与本地存储 |
 | [AUTHORIZED-DIRECTORIES.md](docs/AUTHORIZED-DIRECTORIES.md) | 私有工作区、授权目录、权限边界与排障 |
 | [VALIDATION.md](docs/VALIDATION.md) | 当前验证记录（构建门禁、UI 反代、设置同步、迁移、媒体、崩溃修复说明） |
-| [ADAPTER-REVIEW.md](docs/ADAPTER-REVIEW.md) · [ADAPTER-REVIEW-500.md](docs/ADAPTER-REVIEW-500.md) | 适配层审查报告（完整版 / 500 字版） |
-| [REVIEW-2.6.5.md](docs/REVIEW-2.6.5.md) | v2.6.5 全面审查报告（飞牛规范、网关安全、构建发布、文档一致性；含已修/待修分级） |
-| [REMEDIATION-PLAN-2.6.5.md](docs/REMEDIATION-PLAN-2.6.5.md) | v2.6.5 问题汇总与详细修复计划（版本策略、批次、验收标准、测试与发布） |
+| [ADAPTER-REVIEW.md](docs/ADAPTER-REVIEW.md) · [ADAPTER-REVIEW-500.md](docs/ADAPTER-REVIEW-500.md) | 适配层审查报告（完整版；500 字版为 2.6.5-1 历史） |
+| [REVIEW-2.6.5.md](docs/REVIEW-2.6.5.md) | 历史：v2.6.5 全面审查报告（飞牛规范、网关安全、构建发布、文档一致性；含已修/待修分级） |
+| [REMEDIATION-PLAN-2.6.5.md](docs/REMEDIATION-PLAN-2.6.5.md) | 历史：v2.6.5 问题汇总与详细修复计划（版本策略、批次、验收标准、测试与发布） |
 | [STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) | 上架表单、审核说明、x86/arm 提交与截图清单 |
 | [NEXT-STEPS.md](docs/NEXT-STEPS.md) | 当前待办与后续路线 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更记录 |
