@@ -3,9 +3,17 @@
 # 用法: verify-fpk.sh <file.fpk> [--require-signature]
 # 注意: fnpack 失败时退出码仍可能为 0，因此必须以产物与内容断言为准。
 set -euo pipefail
-FPK="${1:?usage: $0 <file.fpk> [--require-signature]}"
-MODE="${2:-}"
-case "$MODE" in ""|--require-signature) ;; *) echo "usage: $0 <file.fpk> [--require-signature]" >&2; exit 2 ;; esac
+FPK="${1:?usage: $0 <file.fpk> [--require-signature] [--no-source-compare]}"
+shift
+MODE=""
+SOURCE_COMPARE=1
+for arg in "$@"; do
+  case "$arg" in
+    --require-signature) MODE="--require-signature" ;;
+    --no-source-compare) SOURCE_COMPARE=0 ;;
+    *) echo "usage: $0 <file.fpk> [--require-signature] [--no-source-compare]" >&2; exit 2 ;;
+  esac
+done
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BASELINE="$ROOT/docs/upstream-baseline.json"
 [ -f "$FPK" ] || { echo "FAIL: missing $FPK"; exit 1; }
@@ -70,6 +78,7 @@ print("[verify] gateway proxy ok (upstream UI proxy + settings sync/CSRF adapter
 PY
 
 # --- R-11：包内适配层文件必须与仓库源码一致 ---
+if [ "$SOURCE_COMPARE" = 1 ]; then
 python3 - "$TMP/app" "$ROOT" <<'PY'
 import hashlib, os, sys
 
@@ -119,11 +128,14 @@ if bad:
     sys.exit(1)
 print(f"[verify] package files match repo source ({checked} files)")
 PY
+else
+  echo "[verify] app source comparison skipped (--no-source-compare)"
+fi
 
 echo "[verify] app members ok"
 
 # --- 包完整性：逐成员 SHA256（checksums.json）+ manifest md5(app.tgz) ---
-python3 - "$FPK" "$ROOT" <<'PY'
+SOURCE_COMPARE="$SOURCE_COMPARE" python3 - "$FPK" "$ROOT" <<'PY'
 import hashlib, json, os, re, sys, tarfile
 
 fpk = sys.argv[1]
@@ -177,41 +189,47 @@ if got_md5 != want_md5:
 print(f"[verify] manifest checksum == md5(app.tgz) ({got_md5})")
 
 # 顶层适配层文件必须与仓库源码一致（manifest 仅允许 platform 行被 staging 重写）
-app_src = os.path.join(root, "apps/opencode-fnos")
+def compare_source():
+    app_src = os.path.join(root, "apps/opencode-fnos")
 
-def src_sha256(p):
-    h = hashlib.sha256()
-    with open(p, "rb") as f:
-        for chunk in iter(lambda: f.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
+    def src_sha256(p):
+        h = hashlib.sha256()
+        with open(p, "rb") as f:
+            for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                h.update(chunk)
+        return h.hexdigest()
 
-bad, checked = [], 0
-for path in sorted(digests):
-    if path in ("app.tgz", "manifest") or path.startswith("META-INF/"):
-        continue
-    src = os.path.join(app_src, path)
-    if not os.path.isfile(src):
-        bad.append(f"{path}: missing in repo source")
-    elif src_sha256(src) != digests[path]:
-        bad.append(f"{path}: package != repo source")
+    bad, checked = [], 0
+    for path in sorted(digests):
+        if path in ("app.tgz", "manifest") or path.startswith("META-INF/"):
+            continue
+        src = os.path.join(app_src, path)
+        if not os.path.isfile(src):
+            bad.append(f"{path}: missing in repo source")
+        elif src_sha256(src) != digests[path]:
+            bad.append(f"{path}: package != repo source")
+        else:
+            checked += 1
+    platform = field("platform")
+    src_manifest = open(os.path.join(app_src, "manifest"), encoding="utf-8").read()
+    expected_manifest = re.sub(r"(?m)^platform\s*=.*$", f"platform                   = {platform}", src_manifest)
+
+    def strip_checksum(text):
+        # fnpack 构建时会把 md5(app.tgz) 作为 checksum 行追加到 manifest；该值已单独校验
+        return "\n".join(l for l in text.splitlines() if l.split("=", 1)[0].strip() != "checksum")
+
+    if strip_checksum(expected_manifest) != strip_checksum(manifest):
+        bad.append("manifest: package != repo source (platform/checksum lines excluded)")
     else:
         checked += 1
-platform = field("platform")
-src_manifest = open(os.path.join(app_src, "manifest"), encoding="utf-8").read()
-expected_manifest = re.sub(r"(?m)^platform\s*=.*$", f"platform                   = {platform}", src_manifest)
+    if bad:
+        sys.exit("FAIL: package/source mismatch: " + "; ".join(bad))
+    print(f"[verify] top-level files match repo source ({checked} files)")
 
-def strip_checksum(text):
-    # fnpack 构建时会把 md5(app.tgz) 作为 checksum 行追加到 manifest；该值已单独校验
-    return "\n".join(l for l in text.splitlines() if l.split("=", 1)[0].strip() != "checksum")
-
-if strip_checksum(expected_manifest) != strip_checksum(manifest):
-    bad.append("manifest: package != repo source (platform/checksum lines excluded)")
+if os.environ.get("SOURCE_COMPARE", "1") == "1":
+    compare_source()
 else:
-    checked += 1
-if bad:
-    sys.exit("FAIL: package/source mismatch: " + "; ".join(bad))
-print(f"[verify] top-level files match repo source ({checked} files)")
+    print("[verify] source comparison skipped (--no-source-compare)")
 
 if "META-INF/checksums.json" not in payload:
     print("[verify] checksums.json absent (unsigned package); only manifest checksum checked")

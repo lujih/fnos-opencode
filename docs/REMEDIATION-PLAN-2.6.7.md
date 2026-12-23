@@ -131,7 +131,7 @@
 **完成记录（2026-12-23）**：
 
 - R-03：旧 dist 2.6.7 包被新的 R-11 门禁实证为过期（`server/README.md: package != repo source`）；`build-fpk.sh --arch all` 从 HEAD 重建并更新 `dist/SHA256SUMS.txt`（B3 升版后这些 2.6.7 产物已被 `2.6.7-1` 取代）。
-- R-11：`verify-fpk.sh` 现在比对顶层成员（21 个）、app.tgz 成员（11 个；`server/opencode` 与生成的 `UPSTREAM-INFO.json` 除外）与仓库源码的 SHA256；manifest 仅允许 staging 的 `platform` 重写与 fnpack 追加的 `checksum` 行。signed 2.6.7 通过，旧 unsigned 包按预期失败。
+- R-11：`verify-fpk.sh` 现在比对顶层成员（21 个）、app.tgz 成员（11 个；`server/opencode` 与生成的 `UPSTREAM-INFO.json` 除外）与仓库源码的 SHA256；manifest 仅允许 staging 的 `platform` 重写与 fnpack 追加的 `checksum` 行。旧 unsigned 包按预期失败；后续 B3/B4 改动使历史 signed 2.6.7 与当前源码不同，复核其 checksums/md5/证书时用 `--no-source-compare`。
 - 真机验收与 VALIDATION §18 的最终记录仍待完成。
 
 ### B2 供应链与 CI 加固（P2/P3）

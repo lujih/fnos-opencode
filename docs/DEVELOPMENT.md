@@ -61,7 +61,7 @@ bash sign-build/sign.sh /path/to/developer.key
 | `scripts/stage-app.sh` | 为指定架构临时 staging 应用目录（manifest platform / 二进制 / 网关 / `UPSTREAM-INFO.json` / 一致性校验） |
 | `scripts/build-fpk.sh` | 分架构 staging（无静态 UI）、`fnpack build --nosign`、`verify-fpk`；`--arch all|x86|arm` |
 | `scripts/verify-upstream-integrity.sh` | 按架构校验二进制 SHA256/版本（arm 在 x86 主机做 ELF AArch64 校验）、归档哈希、BASELINE、无 `server/ui`、无 patch/上游源码副本；用法 `[BIN] [x86|arm]` |
-| `scripts/verify-fpk.sh` | 校验 FPK 成员、体积、manifest `platform`、无 `server/ui`、对应架构二进制哈希、`UPSTREAM-INFO.json`、网关特性、签名结构；逐成员校验 `META-INF/checksums.json` 的 SHA256 并断言 `manifest.checksum == md5(app.tgz)`（RSA 签名本身由 fnOS 应用中心解析验证，本地无法验签） |
+| `scripts/verify-fpk.sh` | 校验 FPK 成员、体积、manifest `platform`、无 `server/ui`、对应架构二进制哈希、`UPSTREAM-INFO.json`、网关特性、签名结构；逐成员校验 `META-INF/checksums.json` 的 SHA256 并断言 `manifest.checksum == md5(app.tgz)`（RSA 签名本身由 fnOS 应用中心解析验证，本地无法验签）；`--no-source-compare` 用于历史归档包（跳过与当前源码的比对） |
 | `scripts/clean.sh` | 默认只清理非当前版本 unsigned 与临时文件，**signed 包一律保留**；`--prune-signed [--yes]` 才把非当前 signed 包移入 `sign-build/archive/`；`--all` 移除仓库内二进制与生成物（可用 fetch-upstream 重新获取） |
 
 已移除：`build-ui.sh`、`fetch-upstream-source.sh`、`write-build-info.sh`（2.6.1 起上游不复存在 `packages/app` 静态 UI 构建）；`sign-build/apps/` 签名输入缓存（2.1.0 起用 staging）。

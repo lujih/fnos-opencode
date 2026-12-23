@@ -11,7 +11,7 @@
 | 上游 arm64 | `opencode-linux-arm64.tar.gz`（127,608,651 B，SHA256 `0dfa90d9…`）；二进制 264,752,120 B，SHA256 `1eeba81d810fff55f6cfbbacbeb566ee8b39c542b21650137000879294643634`，ELF AArch64 |
 | 官方校验 | `.cache/` 两份归档的大小与 SHA256 与 GitHub Release v2.6.7 资产 digest 一致；x86 二进制 `opencode --version` = `opencode v2.6.7`；arm64 在 x86 主机用哈希 + ELF AArch64 校验（未执行） |
 | 平台 | **x86** 与 **arm**（`os_min_version=1.2.1202`，依赖 `nodejs_v24`；分架构独立 FPK） |
-| 当前 unsigned | `dist/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**132,056,968 B**，SHA256 `176fbc9ae47cedca84568984c4f50284786b3ffe6a1264dad4f279e4bf37101b`<br>`dist/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**131,231,390 B**，SHA256 `9600d12c697b19f967408ca8bbacb77e100bddbd23c0a9dc172ac3508cbbef9c` |
+| 当前 unsigned | `dist/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**132,057,187 B**，SHA256 `42a770f9e13835a9268178d568ed4daec5f1f04a3e8ee5d220206003d1b62951`<br>`dist/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**131,231,476 B**，SHA256 `6293ac03d5b2e3a69ba988482307a71c3583a561bc31fc66d49d6a8ba6a95f03` |
 | 最新 signed | **2.6.7 x86 + arm 已由维护者签发**（`sign-build/`，不入 git；x86 132,056,939 B `a89c4ee1…`、arm 131,234,113 B `f5c57dda…`，均通过 `verify-fpk --require-signature`）；**2.6.7-1 尚未签名**（需 Root 私钥）。历史 2.6.5/2.6.6 signed 保留。 |
 | CI 自动打包 | `.github/workflows/ci.yml`：push/PR 自动静态检查 + 构建 x86/arm FPK（有签名 secrets 且为 main push 时签名）并上传 artifact；tag `v2.6.7-1` 由 `release.yml` 发布 Release（tag 必须等于 manifest 完整版本；按当前决定只保留 unsigned 测试包，不配置签名 secrets）。2.6.6-1/-2 为本地修复构建，不发布。推送因 github.com 不可达/无凭据受阻。 |
 | 包结构 | `server/opencode`（2.6.7，对应架构）+ `server/gateway-proxy.mjs` + `server/UPSTREAM-INFO.json` + `server/BASELINE`；无 `server/ui`；manifest `platform=x86`/`arm` |

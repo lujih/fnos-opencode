@@ -423,8 +423,8 @@
 | 网关集成测试 | `node --test tests/gateway/*.test.mjs`：**19/19 通过**（新增密码轮换/env 清理、日志脱敏、超限请求体 413、缺 userid 拒绝、跨应用 Referer 拒绝） |
 | 清理脚本回归 | `tests/scripts/clean.test.sh`：**13/13**（signed 默认全保留、缺 version/baseline 不一致失败且不删除、`--prune-signed` 仅归档） |
 | 篡改包回归 | 未篡改 signed 包通过；篡改 `cmd/config_init`、夹带未覆盖成员、篡改 `app.tgz` 内网关均被拒绝 |
-| x86 unsigned | `dist/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk`，**132,056,968 B**，SHA256 `176fbc9ae47cedca84568984c4f50284786b3ffe6a1264dad4f279e4bf37101b`；`verify-fpk` 通过（含源码比对） |
-| arm unsigned | `dist/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk`，**131,231,390 B**，SHA256 `9600d12c697b19f967408ca8bbacb77e100bddbd23c0a9dc172ac3508cbbef9c`；`verify-fpk` 通过（含源码比对） |
+| x86 unsigned | `dist/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk`，**132,057,187 B**，SHA256 `42a770f9e13835a9268178d568ed4daec5f1f04a3e8ee5d220206003d1b62951`；`verify-fpk` 通过（含源码比对） |
+| arm unsigned | `dist/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk`，**131,231,476 B**，SHA256 `6293ac03d5b2e3a69ba988482307a71c3583a561bc31fc66d49d6a8ba6a95f03`；`verify-fpk` 通过（含源码比对） |
 | 可复现构建 | 两次构建 app.tgz 内容完全一致，但 fnpack 以构建时刻写 tar mtime（132,149,137 vs 132,149,139 B）→ **不可复现**；已固定 `builtAt`/`SOURCE_DATE_EPOCH` 并声明，signed 产物必须归档 |
 | e2e（Chromium 1255） | `tests/e2e/ui-settings-sync.mjs`：隔离网关 + mock 上游 + 双 origin；A（`127.0.0.1`）写入设置并落盘 NAS 快照（uid 1000），B（`localhost`）`applied=true` 且恢复 `settings.v3` 与自定义键；两页无异常/无 4xx（仅浏览器自动请求的 favicon 404） |
 | 签名 | `2.6.7-1` signed 待 Root 私钥；当前可提交 signed 仍为 2.6.7（`a89c4ee1…`/`f5c57dda…`） |
