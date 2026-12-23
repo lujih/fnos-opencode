@@ -179,10 +179,7 @@
 ### Changed
 - 文档/审核材料更新为 2.0.1；未修改上游 OpenCode 源码/二进制/内置 UI。
 
-[2.6.7]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.7
 [2.6.6]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.6
-[2.6.6-2]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.6-2
-[2.6.6-1]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.6-1
 [2.6.5-1]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.5-1
 [2.6.5]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.5
 [2.2.0]: https://github.com/lujih/fnos-opencode/releases/tag/v2.2.0

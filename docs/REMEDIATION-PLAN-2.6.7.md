@@ -72,7 +72,7 @@
 | R-21 | P3 | 超限请求体未销毁 | 已修（B3，2026-12-23：pause + 413 + Connection: close） |
 | R-22 | P3 | 缺失 userid 时共享 default 快照 | 已修（B3，2026-12-23：缺 userid 拒绝写入） |
 | R-23 | P3 | 文档/测试门禁覆盖不足 | 部分已修（B5，2026-12-23：一致性/链接/生命周期测试；e2e、shellcheck 待） |
-| R-24 | P3 | 文档引用/版本口径漂移 | 部分已修（B5，2026-12-23：版本/哈希由一致性测试覆盖） |
+| R-24 | P3 | 文档引用/版本口径漂移 | 已修（B5，2026-12-23：版本/哈希/内嵌 baseline 由一致性测试覆盖） |
 | R-25 | P3 | 图标无 sRGB 块 | 已修（B4，2026-12-23：4 个包内 PNG 嵌入 sRGB，像素数据未变） |
 | R-26 | P3 | maintainer/distributor 用 slug | 待决策（B4） |
 | R-27 | P3 | 安装向导只有 tips | 可保留（B4） |
@@ -225,7 +225,7 @@
 - lifecycle 测试：`tests/lifecycle/lifecycle.test.sh` 14 项（install_init 空间、upgrade_callback 写入失败/端口保留、upgrade_init 备份保留 2 份、uninstall keep/remove、main stop 不误杀 PID）。
 - shellcheck：本机未安装且无网络，未运行；CI ubuntu runner 自带 shellcheck，可在有网络时接入。
 - e2e CDP 脚本：重建为 `tests/e2e/ui-settings-sync.mjs`（隔离网关 + 无头 Chromium + 双 origin：A 写入 → NAS 快照 → B 恢复；设置 `CHROME=...` 时由 `dev-check.sh` 运行，已实测通过）。
-- R-24：版本/哈希漂移已由一致性测试覆盖；未发布版本链接与 README 版本标签待网络核对。
+- R-24：版本/哈希漂移由一致性测试覆盖；README FPK 徽章/表格更新为 `2.6.7-1`；未发布版本（2.6.7、2.6.6-1/-2）的 Release 链接改为纯文本；`UPSTREAM-INTEGRITY.md` 内嵌 baseline JSON 由一致性测试与 `docs/upstream-baseline.json` 逐字段比对。
 
 ### B6 真机、商店与 ARM（发布阻断）
 
@@ -338,7 +338,7 @@
 - [x] e2e CDP 脚本入库
 - [x] lifecycle 测试（install/upgrade/uninstall/stop 14 项）
 - [ ] shellcheck（本机未安装；CI 本机有）
-- [ ] R-24 剩余文档项
+- [x] R-24 剩余文档项
 
 ### B6
 - [ ] x86 真机 2.6.7 功能验收

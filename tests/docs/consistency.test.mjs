@@ -36,6 +36,14 @@ test("version sources agree (manifest, baseline, gateway package, i18n, changelo
   assert.equal(first?.[1], VERSION, "CHANGELOG first entry")
 })
 
+test("embedded baseline JSON in UPSTREAM-INTEGRITY.md matches docs/upstream-baseline.json", () => {
+  const text = read(path.join(ROOT, "docs/UPSTREAM-INTEGRITY.md"))
+  const section = text.split(/^## 2\./m)[1] || ""
+  const m = section.match(/```json\n([\s\S]*?)```/)
+  assert.ok(m, "embedded baseline JSON not found in UPSTREAM-INTEGRITY.md §2")
+  assertSubset(BASE, JSON.parse(m[1]))
+})
+
 test("documented unsigned hashes match dist/SHA256SUMS.txt", () => {
   const sumsPath = path.join(ROOT, "dist/SHA256SUMS.txt")
   assert.ok(fs.existsSync(sumsPath), "dist/SHA256SUMS.txt missing")
@@ -74,6 +82,17 @@ test("SHA256SUMS.txt covers the artifacts on disk", () => {
 })
 
 // --- Markdown links / anchors -------------------------------------------------
+
+function assertSubset(actual, expected, where = "") {
+  if (expected && typeof expected === "object" && !Array.isArray(expected)) {
+    for (const [key, value] of Object.entries(expected)) {
+      assert.ok(actual && Object.prototype.hasOwnProperty.call(actual, key), `${where}${key} missing`)
+      assertSubset(actual[key], value, `${where}${key}.`)
+    }
+  } else {
+    assert.deepEqual(actual, expected, `${where} differs`)
+  }
+}
 
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

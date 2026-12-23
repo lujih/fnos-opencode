@@ -14,7 +14,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/fnOS-Native-1677FF" alt="fnOS Native">
   <img src="https://img.shields.io/badge/OpenCode-2.6.7-000000" alt="OpenCode 2.6.7">
-  <img src="https://img.shields.io/badge/FPK-2.6.7-2F6FED" alt="FPK 2.6.7">
+  <img src="https://img.shields.io/badge/FPK-2.6.7--1-2F6FED" alt="FPK 2.6.7-1">
   <img src="https://img.shields.io/badge/Node.js-24%2B-339933?logo=node.js&logoColor=white" alt="Node.js 24+">
   <img src="https://img.shields.io/badge/Platform-x86%20%7C%20ARM64-555555" alt="x86 | ARM64">
 </p>
@@ -31,7 +31,7 @@
 
 - OpenCode 以 `opencode serve` 后台运行，仅监听 `127.0.0.1`，由 fnOS 统一网关 `/app/opencode-fnos` 暴露 Web UI 与 API；
 - **自 OpenCode 2.6.1 起，上游 Web UI（Rune，Wasm）内置于上游二进制并由 `opencode serve` 直接提供**；本项目网关按前缀反代 UI 与 API，**不再构建/打包静态 UI**，包体显著缩小；
-- **应用版本与上游对齐（2.6.7）**：应用版本以 2.6.7 为上游基线；纯上游同步用 `X.Y.Z`，仅适配层修复才加 `-N` 后缀。开发者（上游）为 [anomalyco/opencode](https://github.com/anomalyco/opencode)，发布者为本仓库 [lujih/fnos-opencode](https://github.com/lujih/fnos-opencode)。
+- **应用版本与上游对齐（上游 2.6.7 / 应用 2.6.7-1）**：应用版本以 2.6.7 为上游基线；纯上游同步用 `X.Y.Z`，仅适配层修复才加 `-N` 后缀。开发者（上游）为 [anomalyco/opencode](https://github.com/anomalyco/opencode)，发布者为本仓库 [lujih/fnos-opencode](https://github.com/lujih/fnos-opencode)。
 - **同步上游 OpenCode 2.6.7**：2.6.4 起 Web UI 支持标准 async WebAssembly，浏览器最低要求为 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（不再要求 JSPI）。2.6.7 带来启动与前端包加载性能优化（预加载核心脚本、按需加载菜单/面板/对话框/设置）、更小的 Web/Desktop 包体（压缩脚本、WOFF2 字体、精简语言包与主题）、插件与终端修复，以及上游 UI 引擎修复。2.6.3 起的上游原生同源凭据（#72149）、Rune 运行时越界崩溃修复（#72160/#72165）继续保留，旧凭据 shim 已移除；
 - **x86 与 ARM64 双架构**：同一套源码按架构分别打包（`platform=x86` / `platform=arm`），各自只携带对应上游二进制；
 - **不动上游一行代码**：上游源码、二进制、数据库、UI 文件保持原样；只做 fnOS 生命周期、统一网关、设置同步与运行时配置适配（见 [上游一致性](docs/UPSTREAM-INTEGRITY.md)）；
@@ -97,7 +97,7 @@
 | --- | --- |
 | 开发者（上游） | [OpenCode](https://github.com/anomalyco/opencode)（`maintainer = anomalyco/opencode`，`maintainer_url = https://github.com/anomalyco/opencode`） |
 | 发布者（打包） | [lujih/fnos-opencode](https://github.com/lujih/fnos-opencode)（`distributor = lujih/fnos-opencode`，`distributor_url = https://github.com/lujih/fnos-opencode`） |
-| FPK 版本 | **2.6.7**（纯上游同步；包含 2.6.6-2 的网关 POST 同源判定修复） |
+| FPK 版本 | **2.6.7-1**（适配层安全加固；上游 OpenCode 2.6.7） |
 | 版本号策略 | 应用/FPK 版本号以 `manifest version` 为准，基线段必须等于上游 OpenCode 版本（当前 `2.6.7-1`，基线 2.6.7；`dev-check.sh`/`verify-fpk.sh` 强制）。纯上游同步用 `X.Y.Z`，仅适配层修复时用 `X.Y.Z-N`。 |
 | 上游基线 | OpenCode **2.6.7**（[Release](https://github.com/anomalyco/opencode/releases/tag/v2.6.7)，2026-12-22T10:06:34Z） |
 | 上游 x86 | 归档 `opencode-linux-x64.tar.gz`（129,773,307 B，SHA256 `528ca8f31e1260ac12e3a1898227637fec5254fd0286f0b56dbe740b8ba87217`）；二进制 271,288,496 B，SHA256 `e92f7128630d206bd32ae5a8e9adfed106b1c97082ffdc591e742ae6a396d34f`，v2.6.7 |
