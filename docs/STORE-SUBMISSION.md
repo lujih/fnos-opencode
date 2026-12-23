@@ -137,6 +137,10 @@ bash /vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode/sig
 | 4 | 应用设置（授权目录） | 展示授权目录与说明（端口/模型不在向导中）；目录名可打码 |
 | 附 | 应用详情页截图 | 应用中心 → 本应用详情页（应用名/版本 2.6.7/平台可见） |
 
+> **本地预渲染（2026-12-23，`docs/store-assets/`）**：用同一上游 2.6.7 UI（隔离网关 + 演示项目「门店库存日报」，简体中文界面）在 Chromium 1255 无头渲染，可作为构图参考，**不能替代真机截图**：
+> `home-zh.png`（首屏）、`session-conversation.png` / `session-shell-expanded.png`（会话与 Shell）、`settings-zh.png`（应用内偏好设置）、`projects-sidebar.png`（项目/会话列表）。
+> 说明：演示项目路径为临时 workspace 路径（非个人目录）；清单第 4 项「授权目录设置页」与「应用详情页」必须在真机应用中心拍摄。
+
 > 截图**必须**用最终 v2.6.7 签名包在真机拍摄（旧版本存在已知问题或已过时，勿用旧包）；当前为待办。ARM 版如需商店截图，请在 ARM 真机用 arm 包拍摄。
 
 ---
