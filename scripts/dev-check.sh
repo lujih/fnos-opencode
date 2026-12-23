@@ -7,7 +7,7 @@ FAIL=0
 chk(){ if "$@" >/dev/null 2>&1; then echo "OK   $*"; else echo "FAIL $*"; FAIL=1; fi }
 
 echo '== shell syntax =='
-for f in "$APP"/cmd/* "$ROOT"/scripts/*.sh "$ROOT"/sign-build/*.sh; do
+for f in "$APP"/cmd/* "$ROOT"/scripts/*.sh "$ROOT"/sign-build/*.sh "$ROOT"/tests/scripts/*.sh; do
   if bash -n "$f" 2>/dev/null; then echo "OK   $(basename "$f")"; else echo "FAIL $f"; FAIL=1; fi
 done
 echo '== JSON =='
@@ -94,5 +94,19 @@ if OUT="$(bash "$ROOT/tests/scripts/clean.test.sh" 2>&1)"; then
   echo 'OK   clean.sh regression (signed 保护/版本校验/归档)'
 else
   echo 'FAIL clean.sh regression'; echo "$OUT" | tail -20; FAIL=1
+fi
+echo '== lifecycle regression =='
+if OUT="$(bash "$ROOT/tests/lifecycle/lifecycle.test.sh" 2>&1)"; then
+  echo 'OK   lifecycle regression (install/upgrade/uninstall/stop)'
+else
+  echo 'FAIL lifecycle regression'; echo "$OUT" | tail -20; FAIL=1
+fi
+echo '== docs consistency =='
+if ! command -v node >/dev/null 2>&1; then
+  echo 'SKIP docs consistency (node not found)'
+elif OUT="$(node --test "$ROOT/tests/docs/consistency.test.mjs" 2>&1)"; then
+  echo 'OK   docs consistency (version/hashes/links)'
+else
+  echo 'FAIL docs consistency'; echo "$OUT" | tail -30; FAIL=1
 fi
 exit $FAIL

@@ -71,8 +71,8 @@
 | R-20 | P3 | 升级写 settings.env 未检查 | 已修（B4，2026-12-23：失败记录并退出） |
 | R-21 | P3 | 超限请求体未销毁 | 已修（B3，2026-12-23：pause + 413 + Connection: close） |
 | R-22 | P3 | 缺失 userid 时共享 default 快照 | 已修（B3，2026-12-23：缺 userid 拒绝写入） |
-| R-23 | P3 | 文档/测试门禁覆盖不足 | 待修（B5） |
-| R-24 | P3 | 文档引用/版本口径漂移 | 部分已修（B5） |
+| R-23 | P3 | 文档/测试门禁覆盖不足 | 部分已修（B5，2026-12-23：一致性/链接/生命周期测试；e2e、shellcheck 待） |
+| R-24 | P3 | 文档引用/版本口径漂移 | 部分已修（B5，2026-12-23：版本/哈希由一致性测试覆盖） |
 | R-25 | P3 | 图标无 sRGB 块 | 已修（B4，2026-12-23：4 个包内 PNG 嵌入 sRGB，像素数据未变） |
 | R-26 | P3 | maintainer/distributor 用 slug | 待决策（B4） |
 | R-27 | P3 | 安装向导只有 tips | 可保留（B4） |
@@ -218,6 +218,15 @@
 4. **shell/lifecycle 测试**：`cmd/main` 端口回退、PID 不匹配不 kill、卸载清理、升级备份；`shellcheck`。
 5. **剩余文档项**：R-24（未发布版本链接、README 版本标签、内嵌 baseline JSON）。
 
+**完成记录（2026-12-23）**：
+
+- 文档一致性测试：`tests/docs/consistency.test.mjs` 校验 manifest/baseline/BASELINE/gateway package/i18n changelog/CHANGELOG 版本一致、当前 unsigned 哈希在文档中一致、SHA256SUMS 覆盖磁盘产物（`FNOS_DOC_CHECK_FULL=1` 时全量复核）、全部 Markdown 链接与锚点；已接入 `dev-check.sh`。
+- 链接/锚点：覆盖全部 34 个 Markdown，支持 `<>` 目标、`#Lx-Ly` 行锚点与标题锚点。
+- lifecycle 测试：`tests/lifecycle/lifecycle.test.sh` 14 项（install_init 空间、upgrade_callback 写入失败/端口保留、upgrade_init 备份保留 2 份、uninstall keep/remove、main stop 不误杀 PID）。
+- shellcheck：本机未安装且无网络，未运行；CI ubuntu runner 自带 shellcheck，可在有网络时接入。
+- e2e CDP 脚本：原为一次性临时脚本、未入库，待重建（需要隔离网关 + Chromium 环境）。
+- R-24：版本/哈希漂移已由一致性测试覆盖；未发布版本链接与 README 版本标签待网络核对。
+
 ### B6 真机、商店与 ARM（发布阻断）
 
 1. **x86 真机**：2.6.7 已安装运行（2026-12-23），完成 B1 的验收清单并记录证据。
@@ -324,10 +333,11 @@
 - [ ] R-32 i18n 真机确认
 
 ### B5
-- [ ] 文档一致性测试
-- [ ] 链接/锚点检查扩展
+- [x] 文档一致性测试
+- [x] 链接/锚点检查扩展
 - [ ] e2e CDP 脚本入库
-- [ ] shellcheck + lifecycle 测试
+- [x] lifecycle 测试（install/upgrade/uninstall/stop 14 项）
+- [ ] shellcheck（本机未安装；CI 本机有）
 - [ ] R-24 剩余文档项
 
 ### B6
