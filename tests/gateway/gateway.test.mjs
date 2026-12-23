@@ -72,13 +72,14 @@ function rawRequest(text, settleMs = 1500) {
 }
 
 const admin = { "x-trim-isadmin": "true", "x-trim-userid": "1000", "x-trim-username": "admin" }
+const appReferer = () => `http://127.0.0.1:${gwPort}${PREFIX}/`
 
 before(async () => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fnos-gateway-test-"))
   fs.mkdirSync(path.join(tmp, "var"), { recursive: true })
   fs.mkdirSync(path.join(tmp, "tmp"), { recursive: true })
   fs.writeFileSync(path.join(tmp, "password"), "test-password")
-  fs.writeFileSync(path.join(tmp, "fake-opencode"), "#!/bin/sh\nexec sleep 600\n", { mode: 0o755 })
+  fs.writeFileSync(path.join(tmp, "fake-opencode"), `#!/bin/sh\nenv > "${path.join(tmp, "child-env.txt")}"\necho "upstream secret probe: sk-abcdefghijklmnopqrstuvwxyz Bearer abcdefghijklmnop" >&2\nexec sleep 600\n`, { mode: 0o755 })
 
   upPort = await freePort()
   upstream = http.createServer((req, res) => {
@@ -298,7 +299,7 @@ test("settings snapshot: per-user file, 0600/0700, bootstrap restore", async () 
   const body = JSON.stringify({ values: { "settings.v3": '{"theme":"dark"}', "opencode.global.dat:theme": "dark" } })
   const save = await request(`${PREFIX}/__gateway/ui-settings`, {
     method: "PUT",
-    headers: { ...admin, "content-type": "application/json", "sec-fetch-site": "same-origin", "x-fnos-adapter": "ui-sync" },
+    headers: { ...admin, "content-type": "application/json", "sec-fetch-site": "same-origin", "x-fnos-adapter": "ui-sync", referer: appReferer() },
     body,
   })
   assert.equal(save.status, 200)
@@ -318,7 +319,7 @@ test("concurrent settings writes do not lose keys", async () => {
   for (let i = 0; i < 10; i++) {
     writes.push(request(`${PREFIX}/__gateway/ui-settings`, {
       method: "PUT",
-      headers: { ...admin, "content-type": "application/json", "sec-fetch-site": "same-origin", "x-fnos-adapter": "ui-sync" },
+      headers: { ...admin, "content-type": "application/json", "sec-fetch-site": "same-origin", "x-fnos-adapter": "ui-sync", referer: appReferer() },
       body: JSON.stringify({ values: { [`opencode.global.dat:test${i}`]: `value-${i}` } }),
     }))
   }
@@ -328,8 +329,71 @@ test("concurrent settings writes do not lose keys", async () => {
   for (let i = 0; i < 10; i++) assert.equal(snap.values[`opencode.global.dat:test${i}`], `value-${i}`)
 })
 
+test("settings writes require a user id (no shared default snapshot)", async () => {
+  const r = await request(`${PREFIX}/__gateway/ui-settings`, {
+    method: "PUT",
+    headers: { "x-trim-isadmin": "true", "content-type": "application/json", "sec-fetch-site": "same-origin", referer: appReferer() },
+    body: JSON.stringify({ values: { "settings.v3": "{}" } }),
+  })
+  assert.equal(r.status, 400)
+  assert.equal(fs.existsSync(path.join(tmp, "var", "settings", "ui-default.json")), false)
+})
+
+test("adapter writes from another app's page are rejected", async () => {
+  const r = await request(`${PREFIX}/__gateway/ui-settings`, {
+    method: "PUT",
+    headers: { ...admin, "content-type": "application/json", "sec-fetch-site": "same-origin", "x-fnos-adapter": "ui-sync", referer: `http://127.0.0.1:${gwPort}/app/other-app/index.html` },
+    body: JSON.stringify({ values: { "settings.v3": "{}" } }),
+  })
+  assert.equal(r.status, 403)
+})
+
+test("oversized settings body gets 413 and closes the connection", async () => {
+  const big = "x".repeat(1024 * 1024 + 1024)
+  const raw = [
+    `PUT ${PREFIX}/__gateway/ui-settings HTTP/1.1`,
+    `Host: 127.0.0.1:${gwPort}`,
+    "X-Trim-Isadmin: true",
+    "X-Trim-Userid: 1000",
+    "Content-Type: application/json",
+    "Sec-Fetch-Site: same-origin",
+    `Referer: http://127.0.0.1:${gwPort}${PREFIX}/`,
+    `Content-Length: ${big.length}`,
+    "Connection: keep-alive",
+    "", big,
+  ].join("\r\n")
+  const resp = await rawRequest(raw, 5000)
+  assert.match(resp, /^HTTP\/1\.1 413/)
+  assert.match(resp, /connection: close/i)
+})
+
+test("upstream child env: rotated password, no gateway or password-file vars", async () => {
+  const dump = path.join(tmp, "child-env.txt")
+  await waitFor(() => fs.existsSync(dump), "child env dump")
+  const childEnv = Object.fromEntries(
+    fs.readFileSync(dump, "utf8").split("\n").filter((l) => l.includes("=")).map((l) => {
+      const i = l.indexOf("=")
+      return [l.slice(0, i), l.slice(i + 1)]
+    }),
+  )
+  assert.ok(childEnv.OPENCODE_PASSWORD)
+  assert.notEqual(childEnv.OPENCODE_PASSWORD, "test-password")
+  assert.equal(fs.readFileSync(path.join(tmp, "password"), "utf8").trim(), childEnv.OPENCODE_PASSWORD)
+  assert.equal(childEnv.OPENCODE_PASSWORD_FILE, undefined)
+  for (const key of Object.keys(childEnv)) assert.ok(!key.startsWith("GATEWAY_"), `leaked ${key}`)
+})
+
+test("upstream log lines are redacted", async () => {
+  const logFile = path.join(tmp, "var", "logs", "gateway.log")
+  await waitFor(() => fs.existsSync(logFile) && fs.readFileSync(logFile, "utf8").includes("secret probe"), "upstream log line")
+  const text = fs.readFileSync(logFile, "utf8")
+  assert.ok(!text.includes("sk-abcdefghijklmnopqrstuvwxyz"), "api key leaked into log")
+  assert.ok(!text.includes("Bearer abcdefghijklmnop"), "bearer token leaked into log")
+  assert.match(text, /\[REDACTED\]/)
+})
+
 test("concurrent restarts converge to one running upstream", async () => {
-  const headers = { ...admin, "sec-fetch-site": "same-origin", "x-fnos-adapter": "ui-restart" }
+  const headers = { ...admin, "sec-fetch-site": "same-origin", "x-fnos-adapter": "ui-restart", referer: appReferer() }
   const [a, b] = await Promise.all([
     request(`${PREFIX}/__gateway/restart`, { method: "POST", headers }),
     request(`${PREFIX}/__gateway/restart`, { method: "POST", headers }),

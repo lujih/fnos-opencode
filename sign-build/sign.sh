@@ -29,9 +29,16 @@ UPVER="$(tr -d '[:space:]' < "$REPO/apps/opencode-fnos/app/server/BASELINE" 2>/d
 BASE_UP="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["upstream"])' "$REPO/docs/upstream-baseline.json" 2>/dev/null || true)"
 [ -n "$UPVER" ] && [ "$UPVER" = "$BASE_UP" ] || fail "BASELINE ($UPVER) 与 docs/upstream-baseline.json ($BASE_UP) 不一致"
 
-echo "== 导入 fnpack 证书 =="
-fnpack cert import -key "$KEY" -crt "$CRT" || fail "fnpack 证书导入失败"
-fnpack cert status || true
+# 可复现构建：固定 builtAt 与 staging mtime（默认取 HEAD 提交时间）
+SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git -C "$REPO" log -1 --format=%ct 2>/dev/null || true)}"
+case "$SOURCE_DATE_EPOCH" in ''|*[!0-9]*) fail "invalid SOURCE_DATE_EPOCH '$SOURCE_DATE_EPOCH'" ;; esac
+export SOURCE_DATE_EPOCH
+
+echo "== 校验私钥权限 =="
+KEY_MODE="$(stat -c %a "$KEY" 2>/dev/null || true)"
+[ -n "$KEY_MODE" ] || fail "无法读取私钥权限：$KEY"
+[ $((0$KEY_MODE & 077)) -eq 0 ] || fail "私钥权限过宽（$KEY_MODE），请先 chmod 600 $KEY"
+echo "OK: key mode $KEY_MODE"
 
 TMPROOT="$(mktemp -d)"; trap 'rm -rf "$TMPROOT"' EXIT
 for ARCH in $ARCH_LIST; do
@@ -39,7 +46,7 @@ for ARCH in $ARCH_LIST; do
   STAGE="$TMPROOT/$ARCH"; mkdir -p "$STAGE"
   bash "$REPO/scripts/stage-app.sh" "$ARCH" "$STAGE/opencode-fnos" || fail "staging 失败：$ARCH"
   echo "== 签名构建 $ARCH（$VER / OpenCode $UPVER）=="
-  ( cd "$STAGE" && fnpack build -d "$STAGE/opencode-fnos" ) || fail "fnpack 签名构建失败：$ARCH"
+  ( cd "$STAGE" && fnpack build -d "$STAGE/opencode-fnos" --key "$KEY" --cert "$CRT" ) || fail "fnpack 签名构建失败：$ARCH"
   [ -f "$STAGE/opencode-fnos.fpk" ] || fail "fnpack 未生成产物（检查输出中的 Packing failed）：$ARCH"
   OUT="$HERE/opencode-fnos-${ARCH}-v${VER}-oc-${UPVER}-signed.fpk"
   mv -f "$STAGE/opencode-fnos.fpk" "$OUT"

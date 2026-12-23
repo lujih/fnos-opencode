@@ -235,7 +235,7 @@ flowchart LR
 ```
 
 版本与基线：
-- **应用/FPK 版本号基线段 = 上游 OpenCode 版本号**（当前 `2.6.7`，基线 `2.6.7`；纯上游同步用 `X.Y.Z`，适配层修复用 `X.Y.Z-N`，`dev-check.sh`/`verify-fpk.sh` 校验基线段）；开发者/发布者元数据指向 `anomalyco/opencode` 与 `lujih/fnos-opencode`；上游基线 `2.6.7` 按架构写入 `docs/upstream-baseline.json`，`server/BASELINE` 记录版本；
+- **应用/FPK 版本号基线段 = 上游 OpenCode 版本号**（当前 `2.6.7-1`，基线 `2.6.7`；纯上游同步用 `X.Y.Z`，适配层修复用 `X.Y.Z-N`，`dev-check.sh`/`verify-fpk.sh` 校验基线段）；开发者/发布者元数据指向 `anomalyco/opencode` 与 `lujih/fnos-opencode`；上游基线 `2.6.7` 按架构写入 `docs/upstream-baseline.json`，`server/BASELINE` 记录版本；
 - 每次构建/签名校验二进制 SHA256 与基线一致；包内写入 `server/UPSTREAM-INFO.json`（fpkVersion=2.6.7）；
 - `--nosign` 仅本地调试；上架必须开发者证书签名；
 - 仓库只为每个架构保留一份上游二进制（x86 约 259 MiB、arm64 约 253 MiB），不为签名复制；`build-fpk.sh` 与 `sign.sh` 均通过 `stage-app.sh` 临时 staging（不再有 `sign-build/apps/` 缓存）。

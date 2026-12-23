@@ -46,13 +46,19 @@ sha=hashlib.sha256(open(binp,'rb').read()).hexdigest()
 if sha!=a['binarySha256']: raise SystemExit(f"FAIL: binary sha256 {sha} != baseline {a['binarySha256']}")
 manifest=open(os.path.join(dest,'manifest'),encoding='utf-8').read()
 ver=[l.split('=')[1].strip() for l in manifest.splitlines() if l.strip().startswith('version')][0]
+epoch=os.environ.get('SOURCE_DATE_EPOCH','')
+built_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(int(epoch))) if epoch.isdigit() else time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 info={
   "upstream": d["upstream"], "release": d["release"], "arch": arch, "platform": platform,
   "asset": a["asset"], "archiveSize": a["archiveSize"], "archiveSha256": a["archiveSha256"],
   "binarySize": os.path.getsize(binp), "binarySha256": sha, "binaryVersion": a["binaryVersion"],
-  "fpkVersion": ver, "builtAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "ui": d["ui"],
+  "fpkVersion": ver, "builtAt": built_at, "ui": d["ui"],
 }
 json.dump(info, open(os.path.join(dest,'app/server/UPSTREAM-INFO.json'),'w',encoding='utf-8'), ensure_ascii=False, indent=2)
 print(f"[stage] {arch} ({platform}) version {ver}, upstream {d['upstream']}, binary {sha[:12]}…")
 PY
+# 归一化 mtime，使 tar 成员时间不随构建时刻变化
+if [ -n "${SOURCE_DATE_EPOCH:-}" ]; then
+  find "$DEST" -exec touch -h -d "@${SOURCE_DATE_EPOCH}" {} + 2>/dev/null || true
+fi
 bash "$ROOT/scripts/verify-upstream-integrity.sh" "$DEST/app/server/opencode" "$ARCH"

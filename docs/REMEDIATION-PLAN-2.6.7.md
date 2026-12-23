@@ -54,23 +54,23 @@
 | R-03 | P2 | unsigned 产物过期 | 已修（B1，2026-12-23；由 HEAD 重建） |
 | R-04 | P2 | fnpack 供应链 | 已修（B2，2026-12-23；SHA256 固定 + 执行前校验） |
 | R-05 | P2 | CI token/权限/固定版本 | 部分已修（B2：persist-credentials、权限、并发；Actions SHA 固定待网络核对） |
-| R-06 | P2 | 上游密码暴露 | 待修（B3） |
-| R-07 | P2 | 跨应用同源 CSRF | 待修（B3） |
+| R-06 | P2 | 上游密码暴露 | 已修（B3，2026-12-23：每次启动轮换 + env 清理） |
+| R-07 | P2 | 跨应用同源 CSRF | 部分已修（B3：适配层写端点要求本应用 Referer；上游 API 写请求待评估） |
 | R-08 | P2 | staging 删除无保护 | 已修（B2，2026-12-23） |
 | R-09 | P2 | 缓存删除顺序 | 已修（B2，2026-12-23） |
-| R-10 | P2 | 私钥导入证书库 | 待修（B3） |
+| R-10 | P2 | 私钥导入证书库 | 已改（B3）：sign.sh 改用 `fnpack build --key --cert`，不再 `cert import`；需真实私钥最终验证 |
 | R-11 | P2 | 包内容未与源码比对 | 已修（B1，2026-12-23） |
-| R-12 | P2 | 构建不可复现 | 待修（B3） |
+| R-12 | P2 | 构建不可复现 | 已确认并声明（B3，2026-12-23）：fnpack 写入构建时刻 mtime，不可复现；固定 builtAt/epoch 并归档 provenance |
 | R-13 | P2 | gitignore 缺密钥模式 | 已修（B2，2026-12-23） |
 | R-14 | P2 | SHA256SUMS 过期 | 已修（B0，2026-12-23） |
 | R-15 | P2 | 第三方许可文本 | 待确认（B4） |
 | R-16 | P2 | 配置保存后的重启依赖 | 待真机确认（B3） |
 | R-17 | P3 | 密码出现在 curl argv | 待修（B4） |
-| R-18 | P3 | 上游日志未脱敏 | 待修（B3） |
+| R-18 | P3 | 上游日志未脱敏 | 已修（B3，2026-12-23） |
 | R-19 | P3 | 安装空间只查 target 卷 | 待修（B4） |
 | R-20 | P3 | 升级写 settings.env 未检查 | 待修（B4） |
-| R-21 | P3 | 超限请求体未销毁 | 待修（B3） |
-| R-22 | P3 | 缺失 userid 时共享 default 快照 | 待修（B3） |
+| R-21 | P3 | 超限请求体未销毁 | 已修（B3，2026-12-23：pause + 413 + Connection: close） |
+| R-22 | P3 | 缺失 userid 时共享 default 快照 | 已修（B3，2026-12-23：缺 userid 拒绝写入） |
 | R-23 | P3 | 文档/测试门禁覆盖不足 | 待修（B5） |
 | R-24 | P3 | 文档引用/版本口径漂移 | 部分已修（B5） |
 | R-25 | P3 | 图标无 sRGB 块 | 待修（B4） |
@@ -130,7 +130,7 @@
 
 **完成记录（2026-12-23）**：
 
-- R-03：旧 dist 2.6.7 包被新的 R-11 门禁实证为过期（`server/README.md: package != repo source`）；`build-fpk.sh --arch all` 从 HEAD 重建：x86 132,056,544 B `fd873ff5…`、arm 131,230,691 B `9d32aa10…`，`dist/SHA256SUMS.txt` 自动更新；README/STATUS/VALIDATION/STORE-SUBMISSION/CHANGELOG/dist README 哈希已同步。
+- R-03：旧 dist 2.6.7 包被新的 R-11 门禁实证为过期（`server/README.md: package != repo source`）；`build-fpk.sh --arch all` 从 HEAD 重建并更新 `dist/SHA256SUMS.txt`（B3 升版后这些 2.6.7 产物已被 `2.6.7-1` 取代）。
 - R-11：`verify-fpk.sh` 现在比对顶层成员（21 个）、app.tgz 成员（11 个；`server/opencode` 与生成的 `UPSTREAM-INFO.json` 除外）与仓库源码的 SHA256；manifest 仅允许 staging 的 `platform` 重写与 fnpack 追加的 `checksum` 行。signed 2.6.7 通过，旧 unsigned 包按预期失败。
 - 真机验收与 VALIDATION §18 的最终记录仍待完成。
 
@@ -170,6 +170,18 @@
 6. **R-18/R-21/R-22**：日志脱敏、超限请求体销毁、缺 userid 时拒绝同步。
 7. **验收**：14+ 项测试通过；新增针对密码轮换、token、篡改包的测试；两个架构重新构建/校验/签名，`verify-fpk --require-signature` 通过（人工确认 checksums）。
 
+**完成记录（2026-12-23）**：
+
+- R-06：每次上游启动生成新密码并原子写回（0600），子进程环境移除 `GATEWAY_*`、`OPENCODE_PASSWORD_FILE`、`TRIM_*`、`wizard_*`；新增测试断言轮换与不泄漏。
+- R-07：适配层写端点（`ui-settings`、`restart`）在原有同源检查之上要求 Referer 属于本应用路径；上游 API 写请求的跨应用同源风险仍保留（需兼容非浏览器客户端，未强制）。
+- R-18：`log()` 统一脱敏密码、Bearer、`sk-*`、Authorization；新增回归测试。
+- R-21：超限请求体停止读取并 `pause`，413 带 `Connection: close`，响应结束后销毁；新增测试。
+- R-22：缺 `x-trim-userid` 时拒绝设置写入，不再共享 `default` 快照；新增测试。网关测试 **19/19**。
+- R-12：固定 `SOURCE_DATE_EPOCH`（默认 HEAD 提交时间）、`builtAt` 与 staging mtime 后，两次构建 SHA256 仍不同；逐成员对比显示 app.tgz **内容完全一致**，但 fnpack 以构建时刻写入 tar 成员 mtime（app.tgz 132,149,137 vs 132,149,139 B）。**结论：fnpack 1.3.3 不支持可复现构建，已声明不可复现并保留 provenance，signed 产物必须归档**。
+- R-10：`sign.sh` 改用 `fnpack build --key/--cert` 并校验私钥权限（≤0600），不再 `cert import`；无 Root 私钥无法端到端验证（fnpack 也拒绝自签测试证书），待维护者签名时确认。
+- R-16：需 x86 真机确认，未验证。
+- 版本升至 `2.6.7-1` 并重建双架构 unsigned；签名需 Root 私钥，未完成。
+
 **版本影响**：包内代码变化 → 版本升至 `2.6.7-1`，重新签名；旧 2.6.7 signed 保留归档。
 
 ### B4 生命周期与低风险改进（P3）
@@ -207,8 +219,8 @@
 
 | 版本 | 内容 | 触发条件 | 状态 |
 | --- | --- | --- | --- |
-| `2.6.7` | 当前上游同步；signed x86/arm 已生成；x86 真机已安装 | — | 当前 |
-| `2.6.7-1` | B3 的网关/运行时加固（+ 视情况并入 B4 的包内修复） | B0/B1 完成且确需改包 | 计划 |
+| `2.6.7` | 上游同步；signed x86/arm 已生成；x86 真机已安装 | — | 已签名（商店可提交） |
+| `2.6.7-1` | B3 的网关/运行时加固（+ 视情况并入 B4 的包内修复） | B0/B1 完成且确需改包 | 当前源码（unsigned 已建；signed 待 Root） |
 | `2.6.7-2+` | 后续适配修复 | 按需 | 视情况 |
 | `2.6.8` | 下一次上游同步 | 上游发布且 B0/B2 关键项已收敛 | 计划 |
 
@@ -282,12 +294,12 @@
 - [x] R-30/R-31 产物目录与 dist 文档
 
 ### B3（→ 2.6.7-1）
-- [ ] R-06 密码轮换与 env 清理
-- [ ] R-07 per-session token / Referer 策略
+- [x] R-06 密码轮换与 env 清理
+- [x] R-07 Referer 策略（适配层写端点；上游 API 写请求的残余风险已记录）
 - [ ] R-10 私钥不入证书库
 - [ ] R-12 可复现构建或声明
 - [ ] R-16 配置保存重启验证
-- [ ] R-18/R-21/R-22 日志/请求体/userid
+- [x] R-18/R-21/R-22 日志/请求体/userid
 - [ ] 新测试 + 双架构构建/签名/校验
 
 ### B4

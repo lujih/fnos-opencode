@@ -1,11 +1,11 @@
 # dist（构建产物，不入 git）
 
-当前保留的 unsigned 测试包：**2.6.7**（当前）+ **2.6.6-2**（真机已验证“终端无法打开”修复的上一版，待 2.6.7 真机复验后再清理）。
+当前保留的 unsigned 测试包：**2.6.7-1**（当前，B0–B3 适配层修复）+ **2.6.6-2**（真机已验证“终端无法打开”修复的上一版，回滚用）。**2.6.7-1 尚未签名**；商店可提交的 signed 包仍为 `sign-build/` 中的 2.6.7。
 
 | 文件 | 说明 |
 | --- | --- |
-| `opencode-fnos-x86-v2.6.7-oc-2.6.7-unsigned.fpk` | x86 unsigned（由 HEAD 重建）；132,056,544 B；SHA256 `fd873ff5405716949a94838e72a83356751d942e8f0174509c83d7d22a11ff5b` |
-| `opencode-fnos-arm-v2.6.7-oc-2.6.7-unsigned.fpk` | ARM64 unsigned（由 HEAD 重建）；131,230,691 B；SHA256 `9d32aa10102a52e33533058ffedc5a6a7776df769bc8fe9dea302afa457e9604` |
+| `opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk` | x86 unsigned；132,054,756 B；SHA256 `8ba5b7a60ab94b3026fb41f68fcc8e8f781516b61ca6b3622fe2938ab8f41945` |
+| `opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk` | ARM64 unsigned；131,231,524 B；SHA256 `6e97d65af1183568717406a97f74d0ec3933e398969f76995eec55405277f7e2` |
 | `opencode-fnos-x86-v2.6.6-2-oc-2.6.6-unsigned.fpk` | x86 unsigned（上一版，回滚用）；132,615,788 B；SHA256 `2944bb5f089155ab0abaee9ad2d966dbe3fac8f682fc9a09bdadcb4785463077` |
 | `opencode-fnos-arm-v2.6.6-2-oc-2.6.6-unsigned.fpk` | ARM64 unsigned（上一版）；131,784,922 B；SHA256 `397c051409faed9292e3295302b464b491f272ee976b754f9007892993b35a3b` |
 | `SHA256SUMS.txt` | 上述四个包的 SHA256（裸文件名，可在同目录 `sha256sum -c`） |

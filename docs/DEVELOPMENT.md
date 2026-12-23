@@ -1,6 +1,6 @@
 # 开发与本地构建（Development）
 
-> 适用：OpenCode **2.6.7** / FPK **2.6.7**（应用版本基线段 = 上游版本，由 `dev-check.sh`/`verify-fpk.sh` 强制校验；开发者 `maintainer_url` = 上游仓库，发布者 `distributor_url` = 本仓库）。2.6.3 起上游原生支持同源凭据反向代理（#72149），2.1.0 移除了旧凭据 shim；x86 与 arm（ARM64）分架构打包。2.6.4 起上游 Web UI 改用标准 async WebAssembly（不再要求 JSPI；Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+）。2.6.1 起上游 Web UI（Rune/Wasm）内置于上游二进制，无需 Bun 或静态 UI 构建。
+> 适用：OpenCode **2.6.7** / FPK **2.6.7-1**（应用版本基线段 = 上游版本，由 `dev-check.sh`/`verify-fpk.sh` 强制校验；开发者 `maintainer_url` = 上游仓库，发布者 `distributor_url` = 本仓库）。2.6.3 起上游原生支持同源凭据反向代理（#72149），2.1.0 移除了旧凭据 shim；x86 与 arm（ARM64）分架构打包。2.6.4 起上游 Web UI 改用标准 async WebAssembly（不再要求 JSPI；Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+）。2.6.1 起上游 Web UI（Rune/Wasm）内置于上游二进制，无需 Bun 或静态 UI 构建。
 
 ## 1. 原则与边界
 

@@ -1,6 +1,6 @@
-# 验证记录（v2.6.7 同步版 / OpenCode 2.6.7，2026-12-23）
+# 验证记录（v2.6.7-1 适配修复 / OpenCode 2.6.7，2026-12-23）
 
-> 环境：fnOS 1.2.1202 x86（构建/测试）；Node 24；OpenCode 官方 2.6.7 二进制（x86 + arm64）；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。§3–§10 为 2.0.x/OpenCode 2.6.1 阶段的历史记录；§11 为 2.1.0/2.6.3；§12 为 2.2.0/2.6.5 过渡构建；§13 为 2.6.5；§14 为 2.6.5-1；§15 为 2.6.6；§16 为 2.6.6-1 诊断构建；§17 为 2.6.6-2 修复构建；当前同步版本（v2.6.7）见 §18，§1–§2 为当前基线与门禁。
+> 环境：fnOS 1.2.1202 x86（构建/测试）；Node 24；OpenCode 官方 2.6.7 二进制（x86 + arm64）；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。§3–§10 为 2.0.x/OpenCode 2.6.1 阶段的历史记录；§11 为 2.1.0/2.6.3；§12 为 2.2.0/2.6.5 过渡构建；§13 为 2.6.5；§14 为 2.6.5-1；§15 为 2.6.6；§16 为 2.6.6-1 诊断构建；§17 为 2.6.6-2 修复构建；§18 为 v2.6.7，**当前 v2.6.7-1 见 §19**；§1 为当前上游基线，§2 为 2.6.7 的门禁记录。
 > 浏览器：Chromium 1255（Chrome for Testing 159），headless；经网关 `/app/opencode-fnos/` 访问。注：2.6.4+ 上游已改用标准 async WebAssembly、不再要求 JSPI；当前文档中 2.6.1 历史的 JSPI 说明仅用于当时验证。
 
 ## 1. 上游基线与官方校验（2.6.7，x86 + arm64）
@@ -385,7 +385,7 @@
 - **2.6.6 签名与发布**：尚未用真实私钥签发，GitHub Release 尚未发布 `v2.6.6`。
 - **多浏览器**：只在 Chromium 1255 上验证；Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+ 的最低版本来自上游说明，未逐一实测。
 
-## 18. v2.6.7：同步 OpenCode 2.6.7（2026-12-23，当前）
+## 18. v2.6.7：同步 OpenCode 2.6.7（2026-12-23）
 
 ### 18.1 范围
 
@@ -409,6 +409,25 @@
 | 上游一致性 | 两个架构二进制 SHA256 与 2.6.7 基线一致；`verify-upstream-integrity` x86/arm 通过 |
 
 > UI 测试网关使用 `GATEWAY_DEV_BYPASS_ADMIN=1`：CDP 的 `Network.setExtraHTTPHeaders` 不作用于 Service Worker 脚本请求，而真实 fnOS 前置网关会为所有请求注入 `X-Trim-*` 身份头。浏览器仍以 `127.0.0.1` / `localhost` 双 origin 访问同一网关。首页 favicon 404 为上游未提供的资源，非适配层问题。
+
+## 19. v2.6.7-1：B0–B3 审查修复（2026-12-23，当前）
+
+### 19.1 范围
+
+仅适配层与仓库脚本修复，上游仍为 OpenCode 2.6.7；包内代码变化 → 应用/FPK 版本 `2.6.7-1`。B0 保护签名包并让 `verify-fpk` 真正校验 `checksums.json`/manifest md5；B1 从 HEAD 重建 unsigned 并比对包内文件与源码；B2 固定 fnpack 哈希、收敛 CI 权限、加 staging 路径保护；B3 密码轮换、日志脱敏、请求体/用户标识/来源校验。
+
+### 19.2 验证
+
+| 项 | 结果 |
+| --- | --- |
+| 网关集成测试 | `node --test tests/gateway/*.test.mjs`：**19/19 通过**（新增密码轮换/env 清理、日志脱敏、超限请求体 413、缺 userid 拒绝、跨应用 Referer 拒绝） |
+| 清理脚本回归 | `tests/scripts/clean.test.sh`：**13/13**（signed 默认全保留、缺 version/baseline 不一致失败且不删除、`--prune-signed` 仅归档） |
+| 篡改包回归 | 未篡改 signed 包通过；篡改 `cmd/config_init`、夹带未覆盖成员、篡改 `app.tgz` 内网关均被拒绝 |
+| x86 unsigned | `dist/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk`，**132,054,756 B**，SHA256 `8ba5b7a60ab94b3026fb41f68fcc8e8f781516b61ca6b3622fe2938ab8f41945`；`verify-fpk` 通过（含源码比对） |
+| arm unsigned | `dist/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk`，**131,231,524 B**，SHA256 `6e97d65af1183568717406a97f74d0ec3933e398969f76995eec55405277f7e2`；`verify-fpk` 通过（含源码比对） |
+| 可复现构建 | 两次构建 app.tgz 内容完全一致，但 fnpack 以构建时刻写 tar mtime（132,149,137 vs 132,149,139 B）→ **不可复现**；已固定 `builtAt`/`SOURCE_DATE_EPOCH` 并声明，signed 产物必须归档 |
+| 签名 | `2.6.7-1` signed 待 Root 私钥；当前可提交 signed 仍为 2.6.7（`a89c4ee1…`/`f5c57dda…`） |
+| 真机 | 2.6.7-1 待安装验收（x86）；ARM 仍无设备 |
 
 ### 18.4 未完成 / 限制
 

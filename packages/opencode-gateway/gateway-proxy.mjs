@@ -25,6 +25,7 @@ import fsp from "node:fs/promises"
 import path from "node:path"
 import net from "node:net"
 import zlib from "node:zlib"
+import crypto from "node:crypto"
 import { spawn } from "node:child_process"
 
 // ---------------------------------------------------------------------------
@@ -66,12 +67,36 @@ if (!PASSWORD_FILE || !fs.existsSync(PASSWORD_FILE)) {
   process.exit(1)
 }
 
-const PASSWORD = fs.readFileSync(PASSWORD_FILE, "utf8").trim()
+let PASSWORD = fs.readFileSync(PASSWORD_FILE, "utf8").trim()
 if (!PASSWORD) {
   console.error("[gateway] empty password")
   process.exit(1)
 }
-const BASIC_AUTH = "Basic " + Buffer.from(`opencode:${PASSWORD}`, "utf8").toString("base64")
+let BASIC_AUTH = basicAuth(PASSWORD)
+
+function basicAuth(password) {
+  return "Basic " + Buffer.from(`opencode:${password}`, "utf8").toString("base64")
+}
+
+// Rotate the upstream password on every upstream start: it is exported to the
+// upstream process (and therefore to its tools/MCP/terminal children), so a
+// leaked value must not stay valid after a restart. The file is rewritten
+// atomically because cmd/main re-reads it for the readiness probe.
+function rotatePassword() {
+  const next = crypto.randomBytes(24).toString("base64url")
+  const tmp = `${PASSWORD_FILE}.${process.pid}.tmp`
+  try {
+    fs.writeFileSync(tmp, next + "\n", { mode: 0o600 })
+    fs.renameSync(tmp, PASSWORD_FILE)
+  } catch (err) {
+    try { fs.rmSync(tmp, { force: true }) } catch {}
+    log("ERROR", "password rotation failed; keeping current password", { error: String(err.message || err) })
+    return false
+  }
+  PASSWORD = next
+  BASIC_AUTH = basicAuth(next)
+  return true
+}
 
 fs.mkdirSync(LOG_DIR, { recursive: true })
 let logBytes = 0
@@ -91,8 +116,17 @@ function rotateLog() {
 }
 if (logBytes > MAX_LOG_BYTES) rotateLog()
 
+function redact(value) {
+  let s = String(value)
+  if (PASSWORD) s = s.split(PASSWORD).join("[REDACTED]")
+  s = s.replace(/\bBearer\s+[A-Za-z0-9._~+/-]{8,}=*/g, "Bearer [REDACTED]")
+  s = s.replace(/\bsk-[A-Za-z0-9_-]{16,}/g, "[REDACTED]")
+  s = s.replace(/((?:proxy-)?authorization\s*[:=]\s*)(?:bearer|basic)?\s*[^\s"',]+/gi, "$1[REDACTED]")
+  return s
+}
+
 function log(level, msg, extra) {
-  const line = `${new Date().toISOString()} [${level}] ${msg}${extra ? " " + JSON.stringify(extra) : ""}\n`
+  const line = `${new Date().toISOString()} [${level}] ${redact(msg)}${extra ? " " + redact(JSON.stringify(extra)) : ""}\n`
   if (level === "ERROR") process.stderr.write(line)
   try {
     fs.appendFileSync(LOG_FILE, line)
@@ -499,6 +533,23 @@ function isSameOriginRequest(req) {
 }
 
 /**
+ * fnOS apps share one origin, so same-origin checks cannot tell another app's
+ * page apart. The injected adapter script always runs from a page under PREFIX,
+ * so adapter-only write endpoints additionally require a Referer under PREFIX
+ * (a page can suppress Referer, but then the request is rejected).
+ */
+function isAdapterRequestFromApp(req) {
+  const referer = headerValue(req, "referer")
+  if (!referer) return false
+  try {
+    const r = new URL(referer)
+    return r.pathname === PREFIX || r.pathname.startsWith(PREFIX + "/")
+  } catch {
+    return false
+  }
+}
+
+/**
  * WebSocket handshakes do not always carry Referer, and fnOS nginx forwards a port-less Host.
  * Accept a matching Origin hostname in that case (cross-site origins are still rejected);
  * non-browser clients without Origin remain allowed.
@@ -540,9 +591,9 @@ function sendAdminOnly(req, res) {
   sendText(res, 403, html, "text/html; charset=utf-8")
 }
 
-function sendJson(res, status, value) {
+function sendJson(res, status, value, extraHeaders) {
   const body = Buffer.from(JSON.stringify(value))
-  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "content-length": String(body.length), "cache-control": "no-store" })
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "content-length": String(body.length), "cache-control": "no-store", ...(extraHeaders || {}) })
   res.end(body)
 }
 
@@ -599,7 +650,7 @@ function isSyncSettingKey(key) {
 function settingsUid(req) {
   const raw = headerValue(req, "x-trim-userid")
   const safe = String(raw || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 48)
-  return safe || "default"
+  return safe || null
 }
 
 function settingsSnapshotFile(uid) {
@@ -658,8 +709,12 @@ function readJsonBody(req, maxBytes) {
       size += chunk.length
       if (size > maxBytes) {
         rejected = true
+        chunks.length = 0
+        // Stop reading: the caller answers 413 with Connection: close and tears the socket down.
+        req.pause()
         const err = new Error("payload too large")
         err.status = 413
+        err.closeConnection = true
         reject(err)
         return
       }
@@ -691,13 +746,13 @@ function safeJsonForScript(value) {
  * `opencode.global.dat:*` entries are synchronised.
  */
 function buildSettingsBootstrapScript(uid) {
-  const snapshot = readSettingsSnapshot(uid)
+  const snapshot = uid ? readSettingsSnapshot(uid) : null
   const payload = snapshot ? { savedAt: snapshot.savedAt, values: snapshot.values } : null
   return `/* Fncode for OpenCode — fnOS UI settings sync (adapter layer; upstream files untouched) */
 (function () {
   "use strict";
   var PREFIX = ${safeJsonForScript(PREFIX)};
-  var UID = ${safeJsonForScript(uid)};
+  var UID = ${safeJsonForScript(uid || "")};
   var META_KEY = ${safeJsonForScript(SETTINGS_META_KEY)};
   var ENDPOINT = PREFIX + "/__gateway/ui-settings";
   var SNAPSHOT = ${payload ? safeJsonForScript(payload) : "null"};
@@ -925,7 +980,12 @@ function handleLocalRoute(req, res, rel) {
       log("WARN", "cross-origin ui-settings rejected", { origin: headerValue(req, "origin"), host: headerValue(req, "host"), site: headerValue(req, "sec-fetch-site"), adapter: headerValue(req, "x-fnos-adapter") })
       return sendJson(res, 403, { error: "forbidden", message: "跨站请求被拒绝。" })
     }
+    if (!isAdapterRequestFromApp(req)) {
+      log("WARN", "ui-settings write without app referer rejected", { referer: headerValue(req, "referer"), adapter: headerValue(req, "x-fnos-adapter") })
+      return sendJson(res, 403, { error: "forbidden", message: "请求来源不是本应用页面。" })
+    }
     const uid = settingsUid(req)
+    if (!uid) return sendJson(res, 400, { error: "bad_request", message: "缺少用户标识（x-trim-userid）。" })
     return readJsonBody(req, MAX_SETTINGS_BYTES)
       .then((body) => {
         const values = body && body.values
@@ -951,8 +1011,10 @@ function handleLocalRoute(req, res, rel) {
       })
       .catch((err) => {
         const status = Number(err && err.status) || 500
-        if (!res.headersSent) sendJson(res, status, { error: status === 413 ? "too_large" : "bad_request", message: String((err && err.message) || err) })
+        const closeConnection = Boolean(err && err.closeConnection)
+        if (!res.headersSent) sendJson(res, status, { error: status === 413 ? "too_large" : "bad_request", message: String((err && err.message) || err) }, closeConnection ? { connection: "close" } : undefined)
         else res.end()
+        if (closeConnection) res.once("close", () => req.destroy())
       })
   }
   if (rel === "/__gateway/settings-backup" && req.method === "GET") return sendSettingsBackupPage(res)
@@ -1023,6 +1085,10 @@ function handleLocalRoute(req, res, rel) {
     if (!isSameOriginRequest(req)) {
       log("WARN", "cross-origin restart rejected", { origin: headerValue(req, "origin"), host: headerValue(req, "host"), site: headerValue(req, "sec-fetch-site"), adapter: headerValue(req, "x-fnos-adapter") })
       return sendJson(res, 403, { error: "forbidden", message: "跨站请求被拒绝。" })
+    }
+    if (!isAdapterRequestFromApp(req)) {
+      log("WARN", "restart without app referer rejected", { referer: headerValue(req, "referer"), adapter: headerValue(req, "x-fnos-adapter") })
+      return sendJson(res, 403, { error: "forbidden", message: "请求来源不是本应用页面。" })
     }
     log("INFO", "restart requested by admin")
     supervisor.restart().catch((err) => log("ERROR", "restart failed", { error: String(err.message || err) }))
@@ -1144,7 +1210,7 @@ class UpstreamSupervisor {
       OPENCODE_CONFIG_CONTENT: CONFIG_CONTENT,
     }
     for (const key of Object.keys(result)) {
-      if (key.startsWith("TRIM_") || key.startsWith("wizard_")) delete result[key]
+      if (key.startsWith("TRIM_") || key.startsWith("wizard_") || key.startsWith("GATEWAY_") || key === "OPENCODE_PASSWORD_FILE") delete result[key]
     }
     if (!result.TMPDIR) result.TMPDIR = path.join(PKGVAR, "tmp")
     try {
@@ -1176,6 +1242,7 @@ class UpstreamSupervisor {
       }
     } catch {}
     log("INFO", "starting opencode", { bin: OPENCODE_BIN, args, cwd: workspaceDir })
+    rotatePassword()
     const child = spawn(OPENCODE_BIN, args, {
       cwd: workspaceDir,
       env: this.childEnv(),

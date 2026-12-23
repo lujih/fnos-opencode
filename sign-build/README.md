@@ -1,6 +1,6 @@
 # 签名构建（sign-build）
 
-当前签名产物：**2.6.7 / OpenCode 2.6.7**（x86 + ARM64），已分别通过 `verify-fpk.sh --require-signature`（2026-12-23）。本目录保存：
+当前签名产物：**2.6.7 / OpenCode 2.6.7**（x86 + ARM64），已分别通过 `verify-fpk.sh --require-signature`（2026-12-23）。`2.6.7-1` 的 unsigned 已重建，signed 待 Root 私钥签发。本目录保存：
 
 - `sign.sh`：签名脚本；从仓库两个架构二进制通过 `scripts/stage-app.sh` staging 后调用 `fnpack` 签名构建；
 - `developer.crt`：fnOS 开发者公钥证书（可公开；私钥默认仅在 Root 的 `/root/developer.key`，**绝不入库**）；

@@ -98,14 +98,14 @@
 | 开发者（上游） | [OpenCode](https://github.com/anomalyco/opencode)（`maintainer = anomalyco/opencode`，`maintainer_url = https://github.com/anomalyco/opencode`） |
 | 发布者（打包） | [lujih/fnos-opencode](https://github.com/lujih/fnos-opencode)（`distributor = lujih/fnos-opencode`，`distributor_url = https://github.com/lujih/fnos-opencode`） |
 | FPK 版本 | **2.6.7**（纯上游同步；包含 2.6.6-2 的网关 POST 同源判定修复） |
-| 版本号策略 | 应用/FPK 版本号以 `manifest version` 为准，基线段必须等于上游 OpenCode 版本（当前 `2.6.7`，基线 2.6.7；`dev-check.sh`/`verify-fpk.sh` 强制）。纯上游同步用 `X.Y.Z`，仅适配层修复时用 `X.Y.Z-N`。 |
+| 版本号策略 | 应用/FPK 版本号以 `manifest version` 为准，基线段必须等于上游 OpenCode 版本（当前 `2.6.7-1`，基线 2.6.7；`dev-check.sh`/`verify-fpk.sh` 强制）。纯上游同步用 `X.Y.Z`，仅适配层修复时用 `X.Y.Z-N`。 |
 | 上游基线 | OpenCode **2.6.7**（[Release](https://github.com/anomalyco/opencode/releases/tag/v2.6.7)，2026-12-22T10:06:34Z） |
 | 上游 x86 | 归档 `opencode-linux-x64.tar.gz`（129,773,307 B，SHA256 `528ca8f31e1260ac12e3a1898227637fec5254fd0286f0b56dbe740b8ba87217`）；二进制 271,288,496 B，SHA256 `e92f7128630d206bd32ae5a8e9adfed106b1c97082ffdc591e742ae6a396d34f`，v2.6.7 |
 | 上游 ARM64 | 归档 `opencode-linux-arm64.tar.gz`（127,608,651 B，SHA256 `0dfa90d9c80b232d017b6d14432306e47ed491eb9e99efdf2a8c2b4e261ee184`）；二进制 264,752,120 B，SHA256 `1eeba81d810fff55f6cfbbacbeb566ee8b39c542b21650137000879294643634`（ELF AArch64） |
 | 平台 | **x86** 与 **arm**（`os_min_version=1.2.1202`；按设备架构分别安装对应 FPK） |
 | 依赖 | `nodejs_v24`（网关）；git/python 为可选自适应，不声明依赖 |
 | 浏览器 | 上游 2.6.4+ Web UI 使用标准 async WebAssembly：**Chrome/Edge 114+、Firefox 112+、Safari 17.4+（iOS 17.4+）**；不再要求 JSPI |
-| 当前 unsigned 产物 | `dist/opencode-fnos-x86-v2.6.7-oc-2.6.7-unsigned.fpk`（132,056,544 B，SHA256 `fd873ff5405716949a94838e72a83356751d942e8f0174509c83d7d22a11ff5b`）<br>`dist/opencode-fnos-arm-v2.6.7-oc-2.6.7-unsigned.fpk`（131,230,691 B，SHA256 `9d32aa10102a52e33533058ffedc5a6a7776df769bc8fe9dea302afa457e9604`） |
+| 当前 unsigned 产物 | `dist/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk`（132,054,756 B，SHA256 `8ba5b7a60ab94b3026fb41f68fcc8e8f781516b61ca6b3622fe2938ab8f41945`）<br>`dist/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk`（131,231,524 B，SHA256 `6e97d65af1183568717406a97f74d0ec3933e398969f76995eec55405277f7e2`） |
 | 当前 signed 产物 | `sign-build/opencode-fnos-x86-v2.6.7-oc-2.6.7-signed.fpk`（132,056,939 B，SHA256 `a89c4ee1f604957a1e1304a7b5aa38970ea08c3610d58909456f7dbb1065418a`）<br>`sign-build/opencode-fnos-arm-v2.6.7-oc-2.6.7-signed.fpk`（131,234,113 B，SHA256 `f5c57dda853c9533ec1859f310f6d19a235b9e9fb486a7354010135eb62a085d`）；本地签发，不入 git，已通过 `verify-fpk --require-signature` |
 | GitHub Release | 最新已发布为 `v2.6.5-1`（x86 + arm unsigned 测试包）；**`v2.6.7` 尚未发布**。按当前决定不配置签名 secrets、不上传 signed；可安装的 signed 包由维护者在本地签发（`sign-build/`，不入 git） |
 | fnOS 应用中心 | 1.0.0 已审核；2.0.x/2.1.0 真机问题均已修复；**2.6.7 为当前同步构建**（尚未提交）；商店只提交已真机验证的架构（ARM 待 ARM 设备）；材料见 [STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) |

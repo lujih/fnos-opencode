@@ -2,7 +2,7 @@
 
 ## 1. 版本约定
 
-- **应用/FPK 版本号**（当前 **2.6.7**）：基线段必须等于上游 OpenCode 版本（2.6.7），由 `scripts/dev-check.sh` 与 `scripts/verify-fpk.sh` 校验；纯上游同步用 `X.Y.Z`，仅适配层修复用 `X.Y.Z-<build>`（飞牛文档允许 `x[.y[.z]][-build]`）。上游基线按架构记录于 `docs/upstream-baseline.json`，`manifest` changelog 与 `apps/opencode-fnos/app/server/BASELINE` 同步更新；
+- **应用/FPK 版本号**（当前 **2.6.7-1**）：基线段必须等于上游 OpenCode 版本（2.6.7），由 `scripts/dev-check.sh` 与 `scripts/verify-fpk.sh` 校验；纯上游同步用 `X.Y.Z`，仅适配层修复用 `X.Y.Z-<build>`（飞牛文档允许 `x[.y[.z]][-build]`）。上游基线按架构记录于 `docs/upstream-baseline.json`，`manifest` changelog 与 `apps/opencode-fnos/app/server/BASELINE` 同步更新；
 - **开发者 / 发布者**：`maintainer`/`maintainer_url` 指向开发者（上游）`anomalyco/opencode`（https://github.com/anomalyco/opencode）；`distributor`/`distributor_url` 指向发布者（本仓库）`lujih/fnos-opencode`（https://github.com/lujih/fnos-opencode）；打包/上架时必须保持一致；
 - **发布方式决策（2026-12-20）**：评估“启动器 + 运行期更新上游 runtime”方案后，确认继续采用**一包一版**（每次上游同步发布新 FPK）；启动器方案暂不实施；
 - **版本历史**：1.0.20 → 2.0.0（OpenCode 2.6.x 基线）→ 2.0.1/2.0.2/2.0.3（同基线修复）→ 2.1.0（OpenCode 2.6.3 + x86/ARM64）→ 2.2.0（OpenCode 2.6.5 过渡构建，独立打包版本）→ 2.6.5（应用版本与上游版本对齐）→ 2.6.5-1（适配层安全/生命周期修复）→ 2.6.6（同步 OpenCode 2.6.6）→ 2.6.6-1/-2（网关诊断与 POST 同源修复）→ **2.6.7（同步 OpenCode 2.6.7）**；

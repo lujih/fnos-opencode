@@ -29,6 +29,11 @@ fi
 UPSTREAM_VER="$(tr -d '[:space:]' < "$APP/app/server/BASELINE" 2>/dev/null || true)"
 [ -n "$UPSTREAM_VER" ] || { echo "FAIL: missing apps/opencode-fnos/app/server/BASELINE" >&2; exit 1; }
 [ "$UPSTREAM_VER" = "$BASE_UPSTREAM" ] || { echo "FAIL: BASELINE $UPSTREAM_VER != baseline upstream $BASE_UPSTREAM" >&2; exit 1; }
+# 可复现构建：固定 builtAt 与 staging mtime（默认取 HEAD 提交时间）
+SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git -C "$ROOT" log -1 --format=%ct 2>/dev/null || true)}"
+case "$SOURCE_DATE_EPOCH" in ''|*[!0-9]*) echo "FAIL: invalid SOURCE_DATE_EPOCH '$SOURCE_DATE_EPOCH'" >&2; exit 1 ;; esac
+export SOURCE_DATE_EPOCH
+echo "[build] SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH"
 cd "$ROOT"
 "$ROOT/scripts/dev-check.sh" >/dev/null || { echo "[build] dev-check failed (i18n/wizard/script/docs)"; exit 1; }
 mkdir -p "$ROOT/dist"

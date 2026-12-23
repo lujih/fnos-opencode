@@ -1,7 +1,7 @@
 [common]
 displayName="Fncode for OpenCode"
 desc="应用免费；不含模型服务，需自备模型 API Key，模型费用由第三方模型服务商收取，本应用不代收任何费用。<br /><br />社区维护的 fnOS 原生 OpenCode 打包版：在 NAS 上运行 AI 编码代理，通过统一网关访问 Web 界面（支持 x86 与 ARM64，按设备架构分别安装）。<br /><br /><strong>说明</strong><br />1. 非官方应用，与 Anomaly 无隶属或背书关系；OpenCode 商标归 Anomaly 所有。<br />2. AI 会按你的授权执行命令、读写文件，并可能把相关内容发送给你配置的模型服务商，请仅在授权范围内使用。<br />3. 需要外网访问模型服务；默认仅监听本机，通过 fnOS 统一网关访问；权限遵循 OpenCode 原生模型（敏感操作由 OpenCode 请求确认）。"
-changelog="2.6.7：同步 OpenCode 2.6.7（启动与前端包加载性能优化、插件与终端修复、上游 UI 引擎修复）。保留 2.6.6-2 的网关 POST 同源判定修复（Host 去端口且 Sec-Fetch-Site 被剥离时按 Origin 主机名放行，显式 cross-site 仍拒绝）、设置跨地址同步与 session_asset 默认启用；x86/ARM64 分架构包。"
+changelog="2.6.7-1：适配层安全加固（上游密码每次启动轮换并清理子进程环境、网关日志脱敏、超限请求体关闭连接、缺用户标识拒绝设置写入、适配层写接口校验本应用来源），同步 OpenCode 2.6.7；x86/ARM64 分架构包。"
 [entry]
 title="Fncode for OpenCode"
 desc="NAS 上的 AI 编码代理"

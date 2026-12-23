@@ -3,6 +3,20 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.6.7**（应用版本号与上游同步）。
 完整技术细节见 `docs/` 与 git 历史；历史逐版本验证记录已合并到 [docs/VALIDATION.md](docs/VALIDATION.md)。
 
+## [2.6.7-1] - 2026-12-23
+
+### Security
+- 上游服务密码改为每次上游启动时轮换（原子写回 0600 文件），并从上游子进程环境移除 `GATEWAY_*`、`OPENCODE_PASSWORD_FILE`、`TRIM_*` 等无关变量（R-06）。
+- 网关日志统一脱敏密码、Bearer token、`sk-*` 与 Authorization 头（R-18）。
+- 超过 1 MiB 的设置请求体现在会停止读取、返回 413 并关闭连接（R-21）。
+- 缺少 `x-trim-userid` 时不再共享 `default` 设置快照，写入直接拒绝（R-22）。
+- 适配层写端点（设置同步/重启）要求 Referer 属于本应用路径，缓解 fnOS 应用同源下的跨应用请求（R-07）。
+- `sign.sh` 改用 `fnpack build --key/--cert`，不再把私钥导入 fnpack 证书库，并校验私钥权限（R-10）。
+- 构建固定 `SOURCE_DATE_EPOCH`/`builtAt` 并归一化 staging mtime；fnpack 仍写入构建时刻的 tar mtime，因此 FPK 仍不可完全复现，signed 产物必须归档（R-12）。
+
+### Changed
+- 包内代码变化，版本升至 `2.6.7-1`（上游仍为 OpenCode 2.6.7）。
+
 ## [2.6.7] - 2026-12-23
 
 ### Changed — 上游同步
@@ -13,7 +27,7 @@
 
 ### Verification
 - `fetch-upstream.sh 2.6.7 all`、`verify-upstream-integrity.sh`（x86/arm）、`dev-check.sh`、`build-fpk.sh --arch all`、`verify-fpk.sh`（两包）通过；14 项网关集成测试通过。
-- x86/arm unsigned 包（2026-12-23 B0/B1 后由 HEAD 重建）：x86 **132,056,544 B**（SHA256 `fd873ff5…`）、arm **131,230,691 B**（SHA256 `9d32aa10…`）。
+- x86/arm unsigned 包：x86 **132,056,083 B**（SHA256 `a2b765c1…`）、arm **131,231,778 B**（SHA256 `303be449…`）；B3 升版后由 [2.6.7-1] 的 unsigned 包取代。
 - Chromium 1255 + CDP 双 origin：A 64 个应用请求 / B 56 个应用请求，无 4xx/5xx、0 console 错误；Service Worker `activated`；B 设置同步 `applied=true`，自定义键与 `settings.v3` 均恢复。
 - ARM64 仍仅交叉校验（哈希/ELF/FPK），无 ARM 真机；x86/arm signed 包已生成并通过 `verify-fpk --require-signature`（x86 `a89c4ee1…`、arm `f5c57dda…`）；x86 真机已安装并运行 2.6.7（2026-12-23，功能验收待完成）；商店提交待完成。
 
