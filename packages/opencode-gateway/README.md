@@ -63,5 +63,5 @@ curl -sI -H 'X-Trim-Isadmin: true' http://127.0.0.1:8096/app/opencode-fnos | gre
 - 2.6.7 隔离网关：`/__gateway/health` 正常；设置快照 0600；显式跨站 Origin 403（集成测试）；
 - 设置同步（历史回归，2.0.2/2.6.5）：`127.0.0.1` 写入设置 → 换 `localhost` 自动恢复；清空 localStorage 重载恢复；`settings.v3`（2.5.1 裸键）被上游迁移到 `opencode.global.dat:settings.v3` 并被同步；模拟 fnOS 网关 + Chromium 160 时 B `applied=true`，两开关一致；
 - 同源凭据（2.6.3+ 原生，2.1.0+）：模拟 fnOS 网关（Cookie 门控 + Host 去端口）+ Chromium 1255：2.6.5 历史验证 447 个请求全部 `cookie=true`、0 失败；页面/API/WS 正常，无凭据 shim；
-- 2.6.5-1 加固（2.6.7 保留）：写请求/WS 同源校验、Referer 修复、重复头拒绝、NAS Cookie/伪造转发头剥离、并发 restart 互斥、设置并发写、日志轮转；14 项集成测试见 `tests/gateway/`；
+- 2.6.5-1 加固（2.6.7 保留）：写请求/WS 同源校验、Referer 修复、重复头拒绝、NAS Cookie/伪造转发头剥离、并发 restart 互斥、设置并发写、日志轮转；2.6.5-1 时为 13 项集成测试，2.6.6-2 增至 14 项（见 `tests/gateway/`）；
 - 管理员/跨站校验、健康检查、中文文件名、回环监听等见 `docs/VALIDATION.md`。

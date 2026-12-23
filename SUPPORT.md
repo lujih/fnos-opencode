@@ -2,7 +2,7 @@
 
 ## 先自查
 
-1. 阅读 [USER-GUIDE.md](docs/USER-GUIDE.md) 与 [FAQ](docs/USER-GUIDE.md#10-faq)；
+1. 阅读 [USER-GUIDE.md](docs/USER-GUIDE.md) 与 [FAQ](docs/USER-GUIDE.md#11-faq)；
 2. 查看 [SETTINGS-PERSISTENCE.md](docs/SETTINGS-PERSISTENCE.md)（换网络/清缓存后设置恢复）；
 3. 查看 [AUTHORIZED-DIRECTORIES.md](docs/AUTHORIZED-DIRECTORIES.md)（应用读不到 `/vol1` 文件）；
 4. 管理员访问 `http(s)://<NAS>:5666/app/opencode-fnos/__gateway/diagnostics` 并查看应用日志：
@@ -21,7 +21,7 @@
 | --- | --- |
 | FPK 版本 | 应用中心 → 已安装 → 本应用；`manifest` 或 Release 名称 |
 | 上游 OpenCode 版本 | 2.6.7 基线为 2.6.7（应用版本与上游同步）（`/__gateway/about`） |
-| fnOS 版本 / 平台 | 系统设置/关于；x86 |
+| fnOS 版本 / 平台 | 系统设置/关于；x86 或 ARM64（请注明设备架构） |
 | 安装来源 | 应用中心 / GitHub Release（signed/unsigned）/ 源码 |
 | 架构与设备 | 例如 x86（Intel/AMD）或 ARM64；请确认安装的 FPK 架构与设备一致 |
 | 浏览器与版本 | 例如 Chrome/Edge 120、Firefox 120、Safari 18（2.6.7 最低 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+；不再要求 JSPI） |

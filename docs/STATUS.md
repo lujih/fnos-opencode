@@ -13,9 +13,9 @@
 | 平台 | **x86** 与 **arm**（`os_min_version=1.2.1202`，依赖 `nodejs_v24`；分架构独立 FPK） |
 | 当前 unsigned | `dist/opencode-fnos-x86-v2.6.7-oc-2.6.7-unsigned.fpk`：**132,056,083 B**，SHA256 `a2b765c199ad556744edb92632b0eef21edfe107f44636afd77c14fa557f615b`<br>`dist/opencode-fnos-arm-v2.6.7-oc-2.6.7-unsigned.fpk`：**131,231,778 B**，SHA256 `303be4493e050ec70aab6019f8e3a0d0231fdcd4cd7ec3769473a567779f71b3` |
 | 最新 signed | **2.6.7 x86 + arm 已由维护者签发**（`sign-build/`，不入 git；x86 132,056,939 B `a89c4ee1…`、arm 131,234,113 B `f5c57dda…`，均通过 `verify-fpk --require-signature`）。历史 2.6.5/2.6.6 signed 保留。 |
-| CI 自动打包 | `.github/workflows/ci.yml`：push/PR 自动静态检查 + 构建 x86/arm FPK（有签名 secrets 且为 main push 时签名）并上传 artifact；tag `v2.6.7` 由 `release.yml` 发布 Release（按当前决定只保留 unsigned 测试包，不配置签名 secrets）。2.6.6-1/-2 为本地修复构建，不发布。 |
+| CI 自动打包 | `.github/workflows/ci.yml`：push/PR 自动静态检查 + 构建 x86/arm FPK（有签名 secrets 且为 main push 时签名）并上传 artifact；tag `v2.6.7` 由 `release.yml` 发布 Release（按当前决定只保留 unsigned 测试包，不配置签名 secrets）。2.6.6-1/-2 为本地修复构建，不发布。推送因 github.com 不可达/无凭据受阻。 |
 | 包结构 | `server/opencode`（2.6.7，对应架构）+ `server/gateway-proxy.mjs` + `server/UPSTREAM-INFO.json` + `server/BASELINE`；无 `server/ui`；manifest `platform=x86`/`arm` |
-| 已安装（本机） | 真机 x86 已安装 **2.6.6-2**，用户确认“终端无法打开”问题已修复；**2.6.7 待安装**；ARM 包可构建但仍无 ARM 真机验证 |
+| 已安装（本机） | 真机 x86 已安装并运行 **2.6.7**（2026-12-23 13:33；网关与上游均以包用户运行，仅监听 127.0.0.1）；2.6.6-2 的“终端无法打开”修复已由用户确认；功能验收待完成；ARM 包可构建但仍无 ARM 真机验证 |
 | 诊断日志 | 默认关闭，仅 `OPENCODE_FNOS_DIAG=1` 时写入 `/tmp/opencode-fnos-request-diag.log`（0644、脱敏、2 MB 轮转） |
 
 ## 2. 本轮上游变化（2.6.6-2 → 2.6.7）
@@ -44,7 +44,7 @@
 
 - **浏览器最低要求**：Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（上游 2.6.4+）；旧浏览器可能提示不支持；不再要求 JSPI；
 - **ARM64 运行未验证**：arm 包在 x86 构建机仅完成归档/二进制 SHA256、ELF AArch64 与 FPK 结构校验，需 ARM 设备安装运行验证；
-- **真机 x86 未升级到 2.6.7**：当前真机为 2.6.6-2（已确认终端修复）；2.6.7 尚未在真机复验；
+- **真机 x86 已运行 2.6.7**（2026-12-23 安装），但功能验收清单尚未逐项完成；
 - **2.6.7 已签名但未发布**：signed 包在本地 `sign-build/`；GitHub Release 最新为 v2.6.5-1；
 - **多浏览器未实测**：仅有 Chromium 1255；Chrome/Edge、Firefox、Safari 的最低版本来自上游说明；
 - 上游 2.6.7 的侧栏/设置项变化可能带来新的 localStorage 键（`opencode.global.dat:*` 仍在同步白名单范围内）；首次跨地址迁移仍按旧版 dirty 规则，先在原地址打开 2–3 秒再换地址；
@@ -54,8 +54,8 @@
 
 ## 5. 待办（按顺序）
 
-1. Root 运行 `sign-build/sign.sh` 生成 **x86 与 arm 的 v2.6.7 signed 包**；
-2. x86 真机升级 **2.6.7**（保留数据）：验证 UI、设置跨地址同步、会话媒体、同源反代会话过期修复、Service Worker 与终端/消息发送；
+1. ✅ 2.6.7 signed 包已生成（x86 `a89c4ee1…`、arm `f5c57dda…`）；
+2. x86 真机 **2.6.7 已安装运行**，待完成功能验收：UI、设置跨地址同步、会话媒体、同源反代会话过期修复、Service Worker 与终端/消息发送；
 3. ARM 真机安装 arm 包并复验（无设备前不得提交商店）；
 4. 开发者中心上传 x86 的 v2.6.7 签名包 → 解析 → 提交审核（[STORE-SUBMISSION.md](STORE-SUBMISSION.md)）；
 5. 推送代码与 `v2.6.7` GitHub Release（x86+arm 资源；旧版本标注 superseded）；

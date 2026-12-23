@@ -53,7 +53,7 @@ git push origin v2.6.7
 | `FNPACK_DEVELOPER_KEY` | fnOS 开发者私钥（PEM） | 仅维护者配置；**绝不要提交到仓库** |
 | `FNPACK_DEVELOPER_CERT` | 对应开发者证书（PEM） | 与私钥配对；公开证书也随仓库 `sign-build/developer.crt` 提供 |
 
-- 之前 v1.0.20 的 Release 曾同时包含旧签名包与 CI 产出的 unsigned 包（因当时未配置签名 secrets）；发布 v2.6.7 前建议确认 Secrets 已配置，或手动上传本地 x86/arm 签名包。
+- 之前 v1.0.20 的 Release 曾同时包含旧签名包与 CI 产出的 unsigned 包（因当时未配置签名 secrets）。**当前决定不配置签名 secrets，Release 只提供 unsigned 测试包**；signed 包仅保留在本地 `sign-build/` 用于应用中心提交。
 - 未配置 secrets 时 Release 仍会产出 unsigned 包（仅开发/测试）；**fnOS 应用中心上架必须使用 signed 包**。
 - 私钥一旦泄露请立即在 fnOS 开发者中心吊销/更换，并删除/重发 Release。
 

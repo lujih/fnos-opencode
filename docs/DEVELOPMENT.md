@@ -90,7 +90,7 @@ env -i PATH=/var/apps/nodejs_v24/target/bin:/usr/local/bin:/usr/bin:/bin \
   nohup /var/apps/nodejs_v24/target/bin/node $T/target/gateway-proxy.mjs > $T/gw.out 2>&1 &
 ```
 
-浏览器验证：使用受支持浏览器（Chrome/Edge 114+、Firefox 112+、Safari 17.4+；2.6.4+ 不再要求 JSPI；本机可用 Playwright Chromium 1259/Chrome 160）打开 `http://127.0.0.1:8117/app/opencode-fnos/`；请求需带 `X-Trim-Isadmin: true`（可用 CDP `Network.setExtraHTTPHeaders`/调试时 `GATEWAY_DEV_BYPASS_ADMIN=1`）与 `X-Trim-Userid`。
+浏览器验证：使用受支持浏览器（Chrome/Edge 114+、Firefox 112+、Safari 17.4+；2.6.4+ 不再要求 JSPI；本机可用 Playwright Chromium 1255/Chrome for Testing 159）打开 `http://127.0.0.1:8117/app/opencode-fnos/`；请求需带 `X-Trim-Isadmin: true`（可用 CDP `Network.setExtraHTTPHeaders`/调试时 `GATEWAY_DEV_BYPASS_ADMIN=1`）与 `X-Trim-Userid`。
 
 ```bash
 # 基本断言
@@ -139,7 +139,7 @@ docs/                                         # 架构/状态/安全/设置/验�
 - 权限/模型使用 OpenCode 原生能力；不注入自定义权限/凭据；
 - 上游升级：更新 `docs/upstream-baseline.json`、`manifest` 版本/changelog、`BASELINE`、README/STATUS/CHANGELOG，重新构建/签名并跑完整真机验证与浏览器兼容性检查；
 - 提交前 `git diff` 只包含允许范围；不提交构建产物与敏感信息；
-- 浏览器验证使用受支持浏览器（Chrome/Edge 114+、Firefox 112+、Safari 17.4+；2.6.4+ 不再要求 JSPI；本项目开发机 Chromium 1259 = Chrome 160 已验证）。
+- 浏览器验证使用受支持浏览器（Chrome/Edge 114+、Firefox 112+、Safari 17.4+；2.6.4+ 不再要求 JSPI；本项目开发机 Chromium 1255 = Chrome for Testing 159 已验证）。
 
 ## 8. 排查
 

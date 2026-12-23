@@ -123,7 +123,7 @@
 
 ### 从 GitHub Releases 手动安装
 
-- 下载最新 Release 中**与你设备架构匹配**的 `*.fpk`（`x86` 或 `arm`；`signed` 为应用中心包；`unsigned` 仅本地测试）。当前最新 Release 为 `v2.6.5-1`（仅 unsigned 测试包）；`v2.6.7` 已完成本地构建与签名、尚未发布。可安装的 signed 包需由维护者签发或从应用中心获取；
+- 下载最新 Release 中**与你设备架构匹配**的 `*.fpk`（`x86` 或 `arm`；`signed` 仅用于应用中心/本地签发，Release 只提供 `unsigned` 测试包）。当前最新 Release 为 `v2.6.5-1`（仅 unsigned 测试包）；`v2.6.7` 已完成本地构建与签名、尚未发布。可安装的 signed 包需由维护者签发或从应用中心获取；
 - 应用中心 → 手动安装 → 选择 FPK；首次安装请先确认已安装 `nodejs_v24` 运行时；
 - **升级提示**：2.6.1 起 Web UI 为上游内置 Rune 界面（无旧静态 UI）；升级后首次打开会由上游自动迁移 2.5.1 的界面设置/标签页状态；
 - **遇到 “OpenCode ran into a problem / range … index out of range for slice…”（Web UI panic）请升级 2.6.7**：该问题属于上游 Rune 运行时崩溃，2.6.3 已包含修复（2.6.7 继续保留）；详见 [VALIDATION.md](docs/VALIDATION.md) §11。

@@ -33,7 +33,7 @@
 
 ## 3. 我们的构建
 
-- **不包含第一方遥测/统计代码**：构建未启用 Sentry DSN，未接入 opencode.ai Console 采集；上游代码中的 Sentry 仅在构建时配置 DSN 才生效；
+- **不包含第一方遥测/统计代码**：构建未启用 Sentry DSN，未接入 opencode.ai Console 采集（截至 2.6.7 核对，上游同步时需复查）；上游代码中的 Sentry 仅在构建时配置 DSN 才生效；
 - 仅保留上游功能所需的 provider 请求与 models.dev 目录请求（后者可关）；
 - 服务只监听 `127.0.0.1`，通过 fnOS 统一网关访问；不开放公网端口；
 - 2.6.1 起 Web UI（Rune）内置于上游二进制并由 `opencode serve` 直接提供；本项目不再打包静态 UI，未修改 OpenCode 源码/二进制/UI 文件；仅网关 HTML 响应注入设置同步适配脚本（见 [UPSTREAM-INTEGRITY.md](UPSTREAM-INTEGRITY.md)）。

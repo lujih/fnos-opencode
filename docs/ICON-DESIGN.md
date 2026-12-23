@@ -21,4 +21,4 @@
 - 不使用 OpenCode/Anomaly 官方 logo 原图，不使用飞牛官方牛头原图；为风格化融合，应用描述继续保留非官方声明。
 
 ## 源文件
-`icons/final-I-64.png`、`icons/final-I-256.png`、`icons/final-I-512.png`（工作区，不入包）。
+`../icons/final-I-64.png`、`../icons/final-I-256.png`、`../icons/final-I-512.png`（工作区父目录，不入包）。
