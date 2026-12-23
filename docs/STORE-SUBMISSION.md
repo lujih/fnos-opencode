@@ -13,13 +13,13 @@
 | --- | --- |
 | 应用名（注册包名） | `opencode-fnos` |
 | 显示名 | `Fncode for OpenCode` |
-| 开发者（上游） | `anomalyco/opencode` — https://github.com/anomalyco/opencode |
-| 发布者（打包） | `lujih/fnos-opencode` — https://github.com/lujih/fnos-opencode |
+| 开发者（上游） | `Anomaly`（anomalyco/opencode） — https://github.com/anomalyco/opencode |
+| 发布者（打包） | `Fncode`（lujih/fnos-opencode） — https://github.com/lujih/fnos-opencode |
 | 本次版本 | 可提交签名包 **2.6.7**（纯上游同步；包含 2.6.6-2 的网关 POST 同源判定修复）；仓库当前源码 **2.6.7-1**（适配层安全加固，待签名） |
 | 平台 | 本轮仅提交 **x86**；arm 已有签名包并完成交叉校验，但无 ARM 真机，不提交 |
 | 运行基线 | OpenCode **2.6.7**（x86 归档 `528ca8f3…` / 二进制 `e92f7128…`；arm64 归档 `0dfa90d9…` / 二进制 `1eeba81d…`；均与官方 GitHub 资产 digest 一致） |
 | **签字包（本次提交）** | `sign-build/opencode-fnos-x86-v2.6.7-oc-2.6.7-signed.fpk`：**132,056,939 B**，SHA256 `a89c4ee1f604957a1e1304a7b5aa38970ea08c3610d58909456f7dbb1065418a`（已在 2.6.7 树上通过 `verify-fpk --require-signature`；当前 HEAD 为 2.6.7-1，复核用 `--no-source-compare`）；arm 签名包 131,234,113 B `f5c57dda…` 本轮不提交。`2.6.7-1` 待签名后替代。本次 Release 按决定只提供 unsigned 测试包 |
-| unsigned 包 | `dist/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**132,057,187 B**，SHA256 `42a770f9e13835a9268178d568ed4daec5f1f04a3e8ee5d220206003d1b62951`<br>`dist/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**131,231,476 B**，SHA256 `6293ac03d5b2e3a69ba988482307a71c3583a561bc31fc66d49d6a8ba6a95f03` |
+| unsigned 包 | `dist/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**132,057,329 B**，SHA256 `1c116947eafde802eeae243f7b06b11677f6819b5b7a0682b2b65a80501273a0`<br>`dist/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk`：**131,231,622 B**，SHA256 `bb40831ad7c78b509d5dcae9f384cc2eaad27b6c5f7e5da28e6e2a3f3605e07e` |
 | 依赖 | `nodejs_v24`（网关）；git/python 为可选自适应，不声明依赖 |
 | 上游一致性 | 上游二进制/内置 Rune UI 未修改；按架构分别校验归档与二进制；包内无 `server/ui`；运行时配置仅用上游支持项（`update:"disable"` + `experimental.session_asset`）；2.6.3+ 原生同源凭据（旧 shim 已移除） |
 | 浏览器要求 | 上游 2.6.4+ 使用标准 async WebAssembly，**不再要求 JSPI**；最低 **Chrome/Edge 114+、Firefox 112+、Safari 17.4+（iPhone/iPad 需 iOS 17.4+）** |
@@ -42,7 +42,7 @@ bash /vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode/sig
 | 应用名称 | `Fncode for OpenCode` |
 | 版本号 | `2.6.7` |
 | 上架类型 | 更新版本 |
-| 开发者 / 发布者 | 开发者：`anomalyco/opencode`（https://github.com/anomalyco/opencode）；发布者：`lujih/fnos-opencode`（https://github.com/lujih/fnos-opencode）；与 manifest `maintainer`/`maintainer_url`/`distributor`/`distributor_url` 一致 |
+| 开发者 / 发布者 | 开发者：`Anomaly`（https://github.com/anomalyco/opencode）；发布者：`Fncode`（https://github.com/lujih/fnos-opencode）；与 manifest `maintainer`/`maintainer_url`/`distributor`/`distributor_url` 一致 |
 | 平台 | 本轮仅 `x86`（arm 已构建，无 ARM 真机不提交） |
 | fpk 文件 | 本地签名的 v2.6.7 x86 包：`sign-build/opencode-fnos-x86-v2.6.7-oc-2.6.7-signed.fpk`（Release 仅 unsigned 测试包） |
 | 更新说明 | `2.6.7：同步 OpenCode 2.6.7（启动与前端包加载性能优化、插件与终端修复、上游 UI 引擎修复）。保留 2.6.6-2 的网关 POST 同源判定修复、设置跨地址同步与 session_asset 默认启用；x86/ARM64 分架构包。` |

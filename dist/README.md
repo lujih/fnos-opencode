@@ -4,8 +4,8 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk` | x86 unsigned；132,057,187 B；SHA256 `42a770f9e13835a9268178d568ed4daec5f1f04a3e8ee5d220206003d1b62951` |
-| `opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk` | ARM64 unsigned；131,231,476 B；SHA256 `6293ac03d5b2e3a69ba988482307a71c3583a561bc31fc66d49d6a8ba6a95f03` |
+| `opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk` | x86 unsigned；132,057,329 B；SHA256 `1c116947eafde802eeae243f7b06b11677f6819b5b7a0682b2b65a80501273a0` |
+| `opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk` | ARM64 unsigned；131,231,622 B；SHA256 `bb40831ad7c78b509d5dcae9f384cc2eaad27b6c5f7e5da28e6e2a3f3605e07e` |
 | `opencode-fnos-x86-v2.6.6-2-oc-2.6.6-unsigned.fpk` | x86 unsigned（上一版，回滚用）；132,615,788 B；SHA256 `2944bb5f089155ab0abaee9ad2d966dbe3fac8f682fc9a09bdadcb4785463077` |
 | `opencode-fnos-arm-v2.6.6-2-oc-2.6.6-unsigned.fpk` | ARM64 unsigned（上一版）；131,784,922 B；SHA256 `397c051409faed9292e3295302b464b491f272ee976b754f9007892993b35a3b` |
 | `SHA256SUMS.txt` | 上述四个包的 SHA256（裸文件名，可在同目录 `sha256sum -c`） |

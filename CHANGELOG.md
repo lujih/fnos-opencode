@@ -16,6 +16,7 @@
 
 ### Changed
 - 包内代码变化，版本升至 `2.6.7-1`（上游仍为 OpenCode 2.6.7）。
+- manifest 的 `maintainer`/`distributor` 改为可读名称 `Anomaly`/`Fncode`（URL 不变）。
 
 ## [2.6.7] - 2026-12-23
 
@@ -274,4 +275,3 @@
 
 ### Added
 - 首个正式版本：fnOS FPK（x86、非 root、统一网关、仅管理员）、OpenCode 2.5.1 原生能力、授权目录/私有工作区、隐私/安全/审核材料；通过 fnOS 开发者中心审核。
-

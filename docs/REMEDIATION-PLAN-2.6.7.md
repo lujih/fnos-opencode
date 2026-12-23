@@ -74,7 +74,7 @@
 | R-23 | P3 | 文档/测试门禁覆盖不足 | 部分已修（B5，2026-12-23：一致性/链接/生命周期测试；e2e、shellcheck 待） |
 | R-24 | P3 | 文档引用/版本口径漂移 | 已修（B5，2026-12-23：版本/哈希/内嵌 baseline 由一致性测试覆盖） |
 | R-25 | P3 | 图标无 sRGB 块 | 已修（B4，2026-12-23：4 个包内 PNG 嵌入 sRGB，像素数据未变） |
-| R-26 | P3 | maintainer/distributor 用 slug | 待决策（B4） |
+| R-26 | P3 | maintainer/distributor 用 slug | 已修（B4，2026-12-23：改为 `Anomaly`/`Fncode`，URL 不变） |
 | R-27 | P3 | 安装向导只有 tips | 可保留（B4） |
 | R-28 | P3 | 版本子串匹配 | 已修（B4，2026-12-23：精确比较 `opencode v<version>`） |
 | R-29 | P3 | Release tag 校验宽松 | 已修（B2，2026-12-23） |
@@ -204,7 +204,7 @@
 - R-15：核对上游归档仅含二进制、无许可文件；随包补充 Bun/ripgrep/node-pty/tree-sitter 的 MIT 全文与版权行（`licenses/Third-Party-MIT.txt`），NOTICE 与 THIRD-PARTY-NOTICES 引用。
 - R-25：4 个包内 PNG 在 IHDR 后插入 sRGB 块；解析确认块顺序，IDAT 哈希不变，图片仍可正常读取。
 - R-28：`verify-upstream-integrity.sh` 改为精确比较 `opencode v<version>`；已验证 `v2.6.70`/`v2.6.7-rc` 不再通过。
-- R-26（待决策）：`maintainer`/`distributor` 仍是仓库 slug，改为团队名需确认商店展示影响。
+- R-26：按维护者决定改为 `Anomaly`/`Fncode`（URL 不变）。
 - R-32（待真机）：i18n 占位符解析需在应用中心确认。
 
 ### B5 文档与测试基础设施（P3，持续）
@@ -285,7 +285,7 @@
 - **密码轮换**：重启即变，可能影响正在运行的会话/客户端；需测试。
 - **可复现构建**：若 fnpack 无确定性选项，只能声明不可复现并归档 provenance。
 - **商店限制**：包体上限、审核口径仍需开发者中心确认。
-- **未决**：是否保留历史 signed 包全部版本；是否删除 `dist` 旧回滚包；`maintainer` 名称是否改团队名。
+- **未决**：是否保留历史 signed 包全部版本；是否删除 `dist` 旧回滚包。
 
 ## 7. 任务清单（可勾选）
 
@@ -328,7 +328,7 @@
 - [x] R-20 settings.env 失败处理
 - [x] R-15 第三方许可文本核对
 - [x] R-25 图标 sRGB
-- [ ] R-26 maintainer 名称决策
+- [x] R-26 maintainer 名称决策（`Anomaly`/`Fncode`）
 - [x] R-28 版本精确匹配
 - [ ] R-32 i18n 真机确认
 
