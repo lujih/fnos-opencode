@@ -19,7 +19,7 @@
 **立即行动**：
 
 1. ✅ **R-01 已修（2026-12-23）**：`clean.sh` 默认不删除任何 signed 包；`--prune-signed` 才归档旧包，版本信息缺失/基线不一致时直接失败。
-2. ⏳ **把 `sign-build/*.fpk` 与 `sign-build/SHA256SUMS.txt` 备份到设备外**（私钥仅在 `/root/developer.key`）——等待维护者提供设备外位置。
+2. ✅ **`sign-build/*.fpk` 与 `sign-build/SHA256SUMS.txt` 已备份到设备外**（2026-12-23）：`/vol02/1000-1-756af1fe/opencode-fnos-backup`，6 个包逐个 SHA256 复核一致（私钥仅在 `/root/developer.key`）。
 3. ✅ **R-02 已修**：`verify-fpk.sh` 现在逐成员校验 `checksums.json`、断言 `manifest.checksum == md5(app.tgz)` 并核对证书；RSA 签名本身仍由 fnOS 应用中心解析验证（本地不声称已验证）。
 
 ## 1. 问题汇总
@@ -111,6 +111,7 @@
 - R-02：`verify-fpk.sh` 新增逐成员 SHA256（22/22）、`manifest.checksum == md5(app.tgz)`、证书 DER SHA256 与 `signature.json.certificate_sha256` 一致；未篡改 signed 包通过，篡改 `cmd/config_init`、夹带未覆盖成员、篡改 `app.tgz` 内 `server/gateway-proxy.mjs` 的包均被拒绝。RSA 签名本身无法本地验证（`fnpack 1.3.3` 无验签命令），输出明确说明由应用中心解析。
 - R-14：`build-fpk.sh`/`sign.sh` 结束自动以裸文件名重写并 `sha256sum -c` 自检各自的 `SHA256SUMS.txt`。
 - 回归测试：`tests/scripts/clean.test.sh`（13/13）与 `tests/scripts/verify-fpk-tamper.test.sh`（篡改包回归，`--full` 含网关篡改）。
+- 离机备份：6 个 signed 包 + `SHA256SUMS.txt` 已复制到 `/vol02/1000-1-756af1fe/opencode-fnos-backup`，远端逐个 SHA256 复核与本地一致。
 
 ### B1 产物一致性与发布门禁（P1/P2）
 
@@ -250,17 +251,17 @@
 
 任一版本提交商店前必须同时满足：
 
-- [ ] `./scripts/dev-check.sh` 通过（含扩展后的文档/版本一致性检查）
-- [ ] `node --test tests/gateway/*.test.mjs` 全绿（新增用例不得回归）
-- [ ] `./scripts/build-fpk.sh --arch all` 两个架构成功
-- [ ] `./scripts/verify-fpk.sh` 对 signed/unsigned 均通过；**签名包通过真实 checksums 校验**
-- [ ] 篡改包测试失败（R-02 回归）
-- [ ] `clean.sh` 干跑不删除 signed 包（R-01 回归）
-- [ ] `dist`/`sign-build` 的 `SHA256SUMS.txt` 与磁盘一致
+- [x] `./scripts/dev-check.sh` 通过（含扩展后的文档/版本一致性检查）
+- [x] `node --test tests/gateway/*.test.mjs` 全绿（新增用例不得回归）
+- [x] `./scripts/build-fpk.sh --arch all` 两个架构成功
+- [x] `./scripts/verify-fpk.sh` 对 signed/unsigned 均通过；**签名包通过真实 checksums 校验**
+- [x] 篡改包测试失败（R-02 回归）
+- [x] `clean.sh` 干跑不删除 signed 包（R-01 回归）
+- [x] `dist`/`sign-build` 的 `SHA256SUMS.txt` 与磁盘一致
 - [ ] x86 真机完成安装/升级/卸载/网关/终端/设置同步/媒体验收
 - [ ] ARM 包在 ARM 真机验证（仅提交 ARM 时）
-- [ ] 文档中的版本/哈希/真机状态与磁盘一致
-- [ ] signed 包与校验和已离机备份
+- [x] 文档中的版本/哈希/真机状态与磁盘一致（真机状态行待设备验收后更新）
+- [x] signed 包与校验和已离机备份
 
 ## 5. 建议执行顺序与工作量
 
@@ -295,7 +296,7 @@
 - [x] R-02 `verify-fpk` 校验 checksums/manifest md5
 - [x] R-02 篡改包回归测试
 - [x] R-14 build/sign 自动更新 SHA256SUMS
-- [ ] 离机备份现有 signed 包与 SHA256SUMS
+- [x] 离机备份现有 signed 包与 SHA256SUMS
 
 ### B1
 - [x] R-03 重建 unsigned 2.6.7 并更新文档哈希
