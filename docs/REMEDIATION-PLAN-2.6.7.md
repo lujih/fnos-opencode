@@ -53,7 +53,7 @@
 | R-02 | P1 | 签名门禁不验签 | 已修（B0，2026-12-23；checksums/manifest/证书，本地不验 RSA） |
 | R-03 | P2 | unsigned 产物过期 | 已修（B1，2026-12-23；由 HEAD 重建） |
 | R-04 | P2 | fnpack 供应链 | 已修（B2，2026-12-23；SHA256 固定 + 执行前校验） |
-| R-05 | P2 | CI token/权限/固定版本 | 部分已修（B2：persist-credentials、权限、并发；Actions SHA 固定待网络核对） |
+| R-05 | P2 | CI token/权限/固定版本 | 已修（B2，2026-12-23：persist-credentials、权限、并发、Actions 按 commit SHA 固定） |
 | R-06 | P2 | 上游密码暴露 | 已修（B3，2026-12-23：每次启动轮换 + env 清理） |
 | R-07 | P2 | 跨应用同源 CSRF | 部分已修（B3：适配层写端点要求本应用 Referer；上游 API 写请求待评估） |
 | R-08 | P2 | staging 删除无保护 | 已修（B2，2026-12-23） |
@@ -151,7 +151,7 @@
 **完成记录（2026-12-23）**：
 
 - R-04：`ci.yml`/`release.yml` 固定 `FNPACK_SHA256`（fnpack 1.3.3 amd64），缓存 key 含哈希，下载后与 `sudo` 暴露前均 `sha256sum -c`。
-- R-05：checkout 全部 `persist-credentials: false`；release 默认 `contents: read`，仅 build-release job 为 `contents: write`；release 增加 concurrency。**未做**：Actions 按 commit SHA 固定（离线无法核对，需有网络时确认）。
+- R-05：checkout 全部 `persist-credentials: false`；release 默认 `contents: read`，仅 build-release job 为 `contents: write`；release 增加 concurrency；四个 Actions 均按 v4 的 commit SHA 固定（API 与 `git ls-remote` 双重核对）。
 - R-08：`stage-app.sh` 拒绝 `/`、HOME、应用源码及其内部路径、仓库根或其祖先；用 stub 替换 `rm -rf` 实测 5 个危险路径全部拒绝、正常临时目录允许。
 - R-09：缓存哈希不匹配时不再先删除旧文件；下载到临时文件并校验成功后才 `mv` 覆盖。
 - R-13/R-31：`.gitignore` 增加 `*.key`、`*.pem`、`developer.key`、`.env*`；`dist/` 改为 `dist/*` + `!dist/README.md`，README 可跟踪。
@@ -223,9 +223,9 @@
 - 文档一致性测试：`tests/docs/consistency.test.mjs` 校验 manifest/baseline/BASELINE/gateway package/i18n changelog/CHANGELOG 版本一致、当前 unsigned 哈希在文档中一致、SHA256SUMS 覆盖磁盘产物（`FNOS_DOC_CHECK_FULL=1` 时全量复核）、全部 Markdown 链接与锚点；已接入 `dev-check.sh`。
 - 链接/锚点：覆盖全部 34 个 Markdown，支持 `<>` 目标、`#Lx-Ly` 行锚点与标题锚点。
 - lifecycle 测试：`tests/lifecycle/lifecycle.test.sh` 14 项（install_init 空间、upgrade_callback 写入失败/端口保留、upgrade_init 备份保留 2 份、uninstall keep/remove、main stop 不误杀 PID）。
-- shellcheck：本机未安装且无网络，未运行；CI ubuntu runner 自带 shellcheck，可在有网络时接入。
+- shellcheck：下载 0.12.0 静态二进制运行，`--severity=warning` **0 warnings**（修复未使用变量、算术展开、pipefail 下的 grep -q 竞争等）；`dev-check.sh` 在 shellcheck 可用时强制执行。
 - e2e CDP 脚本：重建为 `tests/e2e/ui-settings-sync.mjs`（隔离网关 + 无头 Chromium + 双 origin：A 写入 → NAS 快照 → B 恢复；设置 `CHROME=...` 时由 `dev-check.sh` 运行，已实测通过）。
-- R-24：版本/哈希漂移由一致性测试覆盖；README FPK 徽章/表格更新为 `2.6.7-1`；未发布版本（2.6.7、2.6.6-1/-2）的 Release 链接改为纯文本；`UPSTREAM-INTEGRITY.md` 内嵌 baseline JSON 由一致性测试与 `docs/upstream-baseline.json` 逐字段比对。
+- R-24：版本/哈希漂移由一致性测试覆盖；README FPK 徽章/表格更新为 `2.6.7-1`；联网核对远端 Release 仅存在 `v2.6.5`、`v2.6.5-1`，CHANGELOG 中其余失效 Release 链接全部改为纯文本；`UPSTREAM-INTEGRITY.md` 内嵌 baseline JSON 由一致性测试与 `docs/upstream-baseline.json` 逐字段比对。
 
 ### B6 真机、商店与 ARM（发布阻断）
 
@@ -306,7 +306,7 @@
 ### B2
 - [x] R-04 fnpack SHA256 固定
 - [x] R-05 `persist-credentials: false` + 权限收敛 + release 并发
-- [ ] R-05 Actions 按 commit SHA 固定（离线无法核对 SHA，待有网络时用 `gh api` 确认）
+- [x] R-05 Actions 按 commit SHA 固定（checkout/setup-node/cache/upload-artifact v4，已用 API + `git ls-remote` 双重核对）
 - [x] R-08 staging 路径保护
 - [x] R-09 缓存原子替换
 - [x] R-13 gitignore 密钥模式
@@ -337,7 +337,7 @@
 - [x] 链接/锚点检查扩展
 - [x] e2e CDP 脚本入库
 - [x] lifecycle 测试（install/upgrade/uninstall/stop 14 项）
-- [ ] shellcheck（本机未安装；CI 本机有）
+- [x] shellcheck（0.12.0，warnings+ 为 0；`dev-check.sh` 可用时强制执行）
 - [x] R-24 剩余文档项
 
 ### B6

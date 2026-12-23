@@ -31,7 +31,7 @@ chmod 600 "$PASS_FILE" 2>/dev/null || fail "无法设置服务密码文件权限
 # 持久化运行设置（仅端口；保留已有值，重装/升级不重置）
 PV=""
 if [ -r "${TRIM_PKGETC}/settings.env" ]; then
-  # shellcheck disable=SC1090
+  # shellcheck disable=SC1090,SC1091
   . "${TRIM_PKGETC}/settings.env"
   PV="${UPSTREAM_PORT:-}"
 fi

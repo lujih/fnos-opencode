@@ -23,5 +23,6 @@ mkdir -p "$BK/etc"
 cp -a "${TRIM_PKGETC}/." "$BK/etc/" 2>/dev/null || true
 chmod -R go-rwx "$BK" 2>/dev/null || true
 # 只保留最近 2 份
+# shellcheck disable=SC2012  # 备份目录名由本脚本生成（版本号+时间戳），无空格
 ls -1dt "${TRIM_PKGVAR}/backups"/* 2>/dev/null | tail -n +3 | xargs -r rm -rf
 exit 0

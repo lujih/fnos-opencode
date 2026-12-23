@@ -1,6 +1,7 @@
 #!/bin/bash
 # R-01 回归测试：clean.sh 不得默认删除 signed 包；版本信息缺失必须失败；--prune-signed 只归档非当前版本。
 # 用法: bash tests/scripts/clean.test.sh
+# shellcheck disable=SC2012,SC2016,SC2034  # 固定命名产物；eval 断言延迟展开；RC 由 eval 使用
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 VER="$(awk -F'=' '/^version/{gsub(/ /,"",$2);print $2}' "$ROOT/apps/opencode-fnos/manifest")"

@@ -179,14 +179,8 @@
 ### Changed
 - 文档/审核材料更新为 2.0.1；未修改上游 OpenCode 源码/二进制/内置 UI。
 
-[2.6.6]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.6
 [2.6.5-1]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.5-1
 [2.6.5]: https://github.com/lujih/fnos-opencode/releases/tag/v2.6.5
-[2.2.0]: https://github.com/lujih/fnos-opencode/releases/tag/v2.2.0
-[2.1.0]: https://github.com/lujih/fnos-opencode/releases/tag/v2.1.0
-[2.0.3]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.3
-[2.0.2]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.2
-[2.0.1]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.1
 
 ## [2.0.0] - 2026-12-17
 
@@ -281,16 +275,3 @@
 ### Added
 - 首个正式版本：fnOS FPK（x86、非 root、统一网关、仅管理员）、OpenCode 2.5.1 原生能力、授权目录/私有工作区、隐私/安全/审核材料；通过 fnOS 开发者中心审核。
 
-[2.0.0]: https://github.com/lujih/fnos-opencode/releases/tag/v2.0.0
-[1.0.20]: https://github.com/lujih/fnos-opencode/releases/tag/v1.0.20
-[1.0.19]: https://github.com/lujih/fnos-opencode/releases/tag/v1.0.19
-[1.0.18]: https://github.com/lujih/fnos-opencode/releases/tag/v1.0.18
-[1.0.17]: https://github.com/lujih/fnos-opencode/releases/tag/v1.0.17
-[1.0.16]: https://github.com/lujih/fnos-opencode/releases/tag/v1.0.16
-[1.0.15]: https://github.com/lujih/fnos-opencode/releases/tag/v1.0.15
-[1.0.14]: https://github.com/lujih/fnos-opencode/releases/tag/v1.0.14
-[1.0.13]: https://github.com/lujih/fnos-opencode/releases/tag/v1.0.13
-[1.0.12]: https://github.com/lujih/fnos-opencode/releases/tag/v1.0.12
-[1.0.11]: https://github.com/lujih/fnos-opencode/releases/tag/v1.0.11
-[1.0.10]: https://github.com/lujih/fnos-opencode/releases/tag/v1.0.10
-[1.0.0]: https://github.com/lujih/fnos-opencode/releases/tag/v1.0.0

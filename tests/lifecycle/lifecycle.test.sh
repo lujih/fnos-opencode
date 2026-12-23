@@ -1,6 +1,7 @@
 #!/bin/bash
 # 生命周期脚本回归：install/upgrade/uninstall/stop 在沙箱中的关键行为。
 # 用法: bash tests/lifecycle/lifecycle.test.sh
+# shellcheck disable=SC2012,SC2016,SC2034  # eval 断言延迟展开；BK 由 eval 使用
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 CMD="$ROOT/apps/opencode-fnos/cmd"

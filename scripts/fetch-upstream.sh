@@ -30,7 +30,6 @@ TAG="${RELEASE##*/}"
 TMP="$(mktemp -d)"
 cleanup(){ rm -rf "$TMP"; }
 trap cleanup EXIT
-ok=1
 for ARCH in $ARCHES; do
   read -r ASSET ARCHIVE_SHA BINARY_SHA REL PLATFORM < <(python3 - "$BASE" "$ARCH" <<'PY'
 import json,sys

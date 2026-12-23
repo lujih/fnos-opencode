@@ -11,8 +11,8 @@ BASELINE="$ROOT/docs/upstream-baseline.json"
 [ -f "$FPK" ] || { echo "FAIL: missing $FPK"; exit 1; }
 SIZE=$(stat -c%s "$FPK")
 echo "[verify] $FPK size=$SIZE"
-[ "$SIZE" -le 209715200 ] || { echo "FAIL: FPK > 200 MiB (measured $(($SIZE/1048576)) MiB)"; exit 1; }
-[ "$SIZE" -le 157286400 ] || echo "[verify] WARN: FPK $(($SIZE/1048576)) MiB exceeds 150 MiB baseline; confirm platform upload limit (A3b)"
+[ "$SIZE" -le 209715200 ] || { echo "FAIL: FPK > 200 MiB (measured $((SIZE/1048576)) MiB)"; exit 1; }
+[ "$SIZE" -le 157286400 ] || echo "[verify] WARN: FPK $((SIZE/1048576)) MiB exceeds 150 MiB baseline; confirm platform upload limit (A3b)"
 LIST="$(tar -tzf "$FPK")"
 for m in manifest app.tgz cmd/main cmd/install_callback cmd/config_callback config/privilege config/resource ICON.PNG ICON_256.PNG wizard/install; do
   grep -qx "$m" <<<"$LIST" || { echo "FAIL: missing member $m"; exit 1; }
@@ -244,7 +244,7 @@ if extra:
 print(f"[verify] checksums ok: {len(entries)}/{len(entries)} files match META-INF/checksums.json")
 PY
 
-if echo "$LIST" | grep -q '^META-INF/signature.json$'; then
+if grep -qx 'META-INF/signature.json' <<<"$LIST"; then
   for m in META-INF/signature.json META-INF/checksums.json META-INF/developer.crt; do
     grep -qx "$m" <<<"$LIST" || { echo "FAIL: signed package missing $m"; exit 1; }
   done
@@ -260,5 +260,5 @@ else
   [ "$MODE" != "--require-signature" ] || { echo "FAIL: signature required but package is unsigned"; exit 1; }
   echo "[verify] unsigned package (local/CI only)"
 fi
-echo "$LIST" | grep -q '^LICENSE$' || echo "WARN: LICENSE missing at top level"
+grep -qx 'LICENSE' <<<"$LIST" || echo "WARN: LICENSE missing at top level"
 echo "[verify] ok"

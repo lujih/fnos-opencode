@@ -3,6 +3,7 @@
 # 用法: bash tests/scripts/verify-fpk-tamper.test.sh [--full] [signed.fpk]
 #   默认使用 sign-build/ 中最新的 signed 包；--full 额外做 app.tgz 内网关篡改（较慢，约数分钟）。
 # 注意：只在临时目录复制/重打包，不修改真实签名包。
+# shellcheck disable=SC2012,SC2046  # 固定命名的 FPK 列表与 tar 成员展开
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 FULL=0

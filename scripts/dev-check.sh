@@ -10,6 +10,14 @@ echo '== shell syntax =='
 for f in "$APP"/cmd/* "$ROOT"/scripts/*.sh "$ROOT"/sign-build/*.sh "$ROOT"/tests/scripts/*.sh; do
   if bash -n "$f" 2>/dev/null; then echo "OK   $(basename "$f")"; else echo "FAIL $f"; FAIL=1; fi
 done
+echo '== shellcheck =='
+if ! command -v shellcheck >/dev/null 2>&1; then
+  echo 'SKIP shellcheck (not installed)'
+elif OUT="$(shellcheck --severity=warning -f gcc "$APP"/cmd/* "$ROOT"/scripts/*.sh "$ROOT"/sign-build/*.sh "$ROOT"/tests/scripts/*.sh "$ROOT"/tests/lifecycle/*.sh 2>&1)"; then
+  echo 'OK   shellcheck (warnings+)'
+else
+  echo 'FAIL shellcheck'; echo "$OUT" | tail -20; FAIL=1
+fi
 echo '== JSON =='
 python3 - "$APP" <<'PY' || FAIL=1
 import json,sys,glob,os

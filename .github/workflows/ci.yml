@@ -28,10 +28,10 @@ jobs:
   static-checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "24"
       - name: Static checks (shell / JSON / manifest / i18n placeholders / docs links)
@@ -66,17 +66,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "24"
 
       - name: Restore fnpack
         id: fnpack-cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/fnpack-bin/fnpack
           key: fnpack-${{ runner.os }}-amd64-${{ env.FNPACK_VERSION }}-${{ env.FNPACK_SHA256 }}
@@ -99,7 +99,7 @@ jobs:
 
       # 只缓存与当前 baseline 完全匹配的上游归档；版本变化时 cache miss，避免旧归档。
       - name: Restore upstream archives
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .cache
           key: upstream-${{ runner.os }}-${{ hashFiles('docs/upstream-baseline.json') }}
@@ -149,7 +149,7 @@ jobs:
           ( cd artifacts && sha256sum *.fpk > SHA256SUMS.txt && cat SHA256SUMS.txt )
 
       - name: Upload FPK artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: opencode-fnos-${{ steps.upstream.outputs.version }}-${{ github.sha }}
           path: artifacts/

@@ -6,7 +6,7 @@ log_msg(){ echo "$(date '+%F %T') [config] $*" >> "${LOG_DIR}/install.log"; }
 # 端口由应用自动管理：保存设置时只保留已有值，不被向导默认值覆盖
 PV=""
 if [ -r "${TRIM_PKGETC}/settings.env" ]; then
-  # shellcheck disable=SC1090
+  # shellcheck disable=SC1090,SC1091
   . "${TRIM_PKGETC}/settings.env"
   PV="${UPSTREAM_PORT:-}"
 fi

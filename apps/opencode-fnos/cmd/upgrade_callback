@@ -22,7 +22,7 @@ CMD_DIR="$(cd "$(dirname "$0")" && pwd)"; chmod +x "${CMD_DIR}/"* 2>/dev/null ||
 # 升级时保留已有端口（端口由应用自动管理，不再由向导覆盖）
 PV=""
 if [ -r "${TRIM_PKGETC}/settings.env" ]; then
-  # shellcheck disable=SC1090
+  # shellcheck disable=SC1090,SC1091
   . "${TRIM_PKGETC}/settings.env"
   PV="${UPSTREAM_PORT:-}"
 fi

@@ -39,7 +39,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ inputs.tag || github.ref }}
           persist-credentials: false
@@ -62,7 +62,7 @@ jobs:
           git rev-parse -q --verify "refs/tags/$TAG^{commit}" >/dev/null || { echo "FAIL: tag $TAG is not available in the checkout"; exit 1; }
           [ "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$(git rev-parse HEAD)" ] || { echo "FAIL: tag $TAG does not point to the checked-out commit"; exit 1; }
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "24"
 
@@ -73,7 +73,7 @@ jobs:
 
       - name: Restore fnpack
         id: fnpack-cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/fnpack-bin/fnpack
           key: fnpack-${{ runner.os }}-amd64-${{ env.FNPACK_VERSION }}-${{ env.FNPACK_SHA256 }}
