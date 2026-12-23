@@ -38,7 +38,7 @@
 - **B1 产物一致性（2026-12-23）**：unsigned 2.6.7 由 HEAD 重建（后被 B3 的 `2.6.7-1` 取代）；`verify-fpk` 新增包内文件与仓库源码 SHA256 比对（顶层 21 + app.tgz 11）；
 - **B2 供应链加固（2026-12-23）**：fnpack SHA256 固定并在执行前校验；checkout 不持久化凭据、release 权限收敛并加并发；`stage-app` 拒绝危险 DEST；缓存下载成功后才替换；`.gitignore` 补密钥模式并允许跟踪 `dist/README.md`。Actions 按 SHA 固定待网络核对；
 - **B4 低风险修复（2026-12-23）**：安装预检同时检查目标卷与数据卷；升级写 settings.env 失败会记录并退出；就绪探测改用 node 读取密码文件（不出现在 argv）；上游版本号精确比较；内嵌组件补齐 MIT 全文；图标嵌入 sRGB。R-26（maintainer 名称）待决策，R-32 待真机；
-- **B5 测试基础设施（2026-12-23）**：新增 `tests/docs/consistency.test.mjs`（版本/哈希/链接/锚点一致性）与 `tests/lifecycle/lifecycle.test.sh`（14 项），均由 `dev-check.sh` 强制执行；e2e CDP 脚本与 shellcheck 待补；
+- **B5 测试基础设施（2026-12-23）**：新增 `tests/docs/consistency.test.mjs`（版本/哈希/链接/锚点一致性）、`tests/lifecycle/lifecycle.test.sh`（14 项）与 `tests/e2e/ui-settings-sync.mjs`（无头 Chromium 双 origin），均由 `dev-check.sh` 按条件执行；shellcheck 待补；
 - Chromium 1255（Chrome 159）+ CDP 双 origin（隔离网关 + 2.6.7 x86）：
   - A（`127.0.0.1`）64 个应用请求、B（`localhost`）56 个应用请求，均无 4xx/5xx、0 console 错误；A 仅 1 个主动中止的 `fetch`（`ERR_ABORTED`）；
   - Service Worker 注册、安装并 `activated`，控制两个客户端；

@@ -426,6 +426,7 @@
 | x86 unsigned | `dist/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk`，**132,056,968 B**，SHA256 `176fbc9ae47cedca84568984c4f50284786b3ffe6a1264dad4f279e4bf37101b`；`verify-fpk` 通过（含源码比对） |
 | arm unsigned | `dist/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk`，**131,231,390 B**，SHA256 `9600d12c697b19f967408ca8bbacb77e100bddbd23c0a9dc172ac3508cbbef9c`；`verify-fpk` 通过（含源码比对） |
 | 可复现构建 | 两次构建 app.tgz 内容完全一致，但 fnpack 以构建时刻写 tar mtime（132,149,137 vs 132,149,139 B）→ **不可复现**；已固定 `builtAt`/`SOURCE_DATE_EPOCH` 并声明，signed 产物必须归档 |
+| e2e（Chromium 1255） | `tests/e2e/ui-settings-sync.mjs`：隔离网关 + mock 上游 + 双 origin；A（`127.0.0.1`）写入设置并落盘 NAS 快照（uid 1000），B（`localhost`）`applied=true` 且恢复 `settings.v3` 与自定义键；两页无异常/无 4xx（仅浏览器自动请求的 favicon 404） |
 | 签名 | `2.6.7-1` signed 待 Root 私钥；当前可提交 signed 仍为 2.6.7（`a89c4ee1…`/`f5c57dda…`） |
 | 真机 | 2.6.7-1 待安装验收（x86）；ARM 仍无设备 |
 
