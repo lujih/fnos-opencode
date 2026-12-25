@@ -109,6 +109,12 @@ if OUT="$(bash "$ROOT/tests/lifecycle/lifecycle.test.sh" 2>&1)"; then
 else
   echo 'FAIL lifecycle regression'; echo "$OUT" | tail -20; FAIL=1
 fi
+echo '== fix-stuck regression =='
+if OUT="$(bash "$ROOT/tests/scripts/fix-stuck.test.sh" 2>&1)"; then
+  echo 'OK   fix-stuck-subagents regression (DB 残留 running 修复/幂等/结构不符中止)'
+else
+  echo 'FAIL fix-stuck regression'; echo "$OUT" | tail -20; FAIL=1
+fi
 echo '== docs consistency =='
 if ! command -v node >/dev/null 2>&1; then
   echo 'SKIP docs consistency (node not found)'
