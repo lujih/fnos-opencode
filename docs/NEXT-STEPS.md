@@ -11,7 +11,7 @@
 ## 0. 立即（P0）
 
 1. ✅ **签名 2.6.7-1（x86 + arm）已完成（2026-12-23 18:58）**：`sign-build/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-signed.fpk`（`892d4624…`）与 `sign-build/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-signed.fpk`（`db3015d6…`），均已 `verify-fpk.sh --require-signature` 通过并离机备份。按当前决定 Release 只提供 unsigned 测试包。
-2. **x86 真机验收 2.6.7**：2.6.7 已于 2026-12-23 安装并运行（保留数据），待逐项复验：
+2. **x86 真机验收 2.6.7-1**：2.6.7-1 已于 2026-12-23 20:37 安装并运行（保留数据；包内哈希已核对与仓库一致），待逐项复验：
    - 终端/消息发送（2.6.6-2 的 403 修复）仍正常；此前 Web UI panic 不再出现；
    - **浏览器兼容**：Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（不再要求 JSPI）；旧手机浏览器/华为浏览器重试；
    - 同源反向代理/SSO 会话过期后不再卡“Connect to a server”；Web 粘贴可用；

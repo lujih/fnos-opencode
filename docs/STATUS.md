@@ -15,7 +15,7 @@
 | 最新 signed | **2.6.7-1 x86 + arm 已由维护者签发**（`sign-build/`，不入 git；x86 132,061,137 B `892d4624…`、arm 131,233,101 B `db3015d6…`，均通过 `verify-fpk --require-signature`，并已离机备份）。历史 2.6.5/2.6.6/2.6.7 signed 保留。 |
 | CI 自动打包 | `.github/workflows/ci.yml`：push/PR 自动静态检查 + 构建 x86/arm FPK（有签名 secrets 且为 main push 时签名）并上传 artifact；tag `v2.6.7-1` 由 `release.yml` 发布 Release（tag 必须等于 manifest 完整版本；按当前决定只保留 unsigned 测试包，不配置签名 secrets）。2.6.6-1/-2 为本地修复构建，不发布。推送因 github.com 不可达/无凭据受阻。 |
 | 包结构 | `server/opencode`（2.6.7，对应架构）+ `server/gateway-proxy.mjs` + `server/UPSTREAM-INFO.json` + `server/BASELINE`；无 `server/ui`；manifest `platform=x86`/`arm` |
-| 已安装（本机） | 真机 x86 已安装并运行 **2.6.7**（2026-12-23 13:33；网关与上游均以包用户运行，仅监听 127.0.0.1）；**2.6.7-1 待安装验收**；2.6.6-2 的“终端无法打开”修复已由用户确认；功能验收待完成；ARM 包可构建但仍无 ARM 真机验证 |
+| 已安装（本机） | 真机 x86 已安装并运行 **2.6.7-1**（2026-12-23 20:37 上线；已装清单 `version=2.6.7-1`、`maintainer=Anomaly`、`distributor=Fncode`，包内网关与 cmd/main 哈希与仓库一致；网关与上游均以包用户运行，仅监听 127.0.0.1）；日常会话在用，功能验收清单未逐项完成；ARM 包可构建但仍无 ARM 真机验证 |
 | 诊断日志 | 默认关闭，仅 `OPENCODE_FNOS_DIAG=1` 时写入 `/tmp/opencode-fnos-request-diag.log`（0644、脱敏、2 MB 轮转） |
 
 ## 2. 本轮上游变化（2.6.6-2 → 2.6.7）
@@ -49,7 +49,7 @@
 
 - **浏览器最低要求**：Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（上游 2.6.4+）；旧浏览器可能提示不支持；不再要求 JSPI；
 - **ARM64 运行未验证**：arm 包在 x86 构建机仅完成归档/二进制 SHA256、ELF AArch64 与 FPK 结构校验，需 ARM 设备安装运行验证；
-- **真机 x86 已运行 2.6.7**（2026-12-23 安装），但功能验收清单尚未逐项完成；
+- **真机 x86 已运行 2.6.7-1**（2026-12-23 20:37 安装，经包内哈希核对与仓库一致），但功能验收清单尚未逐项完成；
 - **子代理“无法停止”残留状态（上游行为，已于 2026-12-25 修复验证）**：根因是状态持久化与内存执行不一致——`job.status` 与 `session_part` 工具状态是落盘记录，真正的执行回路只在服务进程内存；重启销毁内存但不回写记录，UI 按记录渲染“运行中”（时长按旧时间戳续算），停止按钮只中断内存回路故无效。处置：Root 终端运行 `scripts/fix-stuck-subagents.sh`（先备份整库、停服、再把残留置终态；已带模拟 DB 回归测试）；
 - **2.6.7 已签名但未发布**：signed 包在本地 `sign-build/`；GitHub Release 最新为 v2.6.5-1；
 - **多浏览器未实测**：仅有 Chromium 1255；Chrome/Edge、Firefox、Safari 的最低版本来自上游说明；

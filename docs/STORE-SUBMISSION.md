@@ -1,6 +1,6 @@
 # 上架提交材料包（v2.6.7-1 已签名，待真机复验；v2.6.5-1 内容为历史模板）
 
-> **2.6.7-1 状态（2026-12-23）**：**2.6.7-1 已由维护者签名**（x86 132,061,137 B `892d4624…`、arm 131,233,101 B `db3015d6…`，均通过 `verify-fpk --require-signature`）；x86 真机当前安装/运行的是 2.6.7，且**功能验收清单未完成**，因此尚不可提交。安装 2.6.7-1 完成验收后再更新截图与表单。
+> **2.6.7-1 状态（2026-12-23）**：**2.6.7-1 已由维护者签名**（x86 132,061,137 B `892d4624…`、arm 131,233,101 B `db3015d6…`，均通过 `verify-fpk --require-signature`）；x86 真机已安装运行 2.6.7-1（2026-12-23 20:37，包内哈希核对），但**功能验收清单未逐项完成**，因此尚不可提交。完成验收后再更新截图与表单；真机截图中的授权目录页与应用详情页仍需在设备上拍摄。
 
 > 历史：v1.0.0 已通过审核；2.6.5-1 曾按本文件下方模板提交（只提交 x86，arm 无真机不提交）。2.6.7 的签名包与校验值见 §1。
 > 关联：[PRIVACY.md](PRIVACY.md)、[SECURITY.md](SECURITY.md)、[AUTHORIZED-DIRECTORIES.md](AUTHORIZED-DIRECTORIES.md)、[SETTINGS-PERSISTENCE.md](SETTINGS-PERSISTENCE.md)、[UPSTREAM-INTEGRITY.md](UPSTREAM-INTEGRITY.md)、[VALIDATION.md](VALIDATION.md)
@@ -15,7 +15,7 @@
 | 显示名 | `Fncode for OpenCode` |
 | 开发者（上游） | `Anomaly`（anomalyco/opencode） — https://github.com/anomalyco/opencode |
 | 发布者（打包） | `Fncode`（lujih/fnos-opencode） — https://github.com/lujih/fnos-opencode |
-| 本次版本 | 可提交签名包 **2.6.7-1**（适配层安全加固，基于上游 OpenCode 2.6.7）；真机待安装验收 |
+| 本次版本 | 可提交签名包 **2.6.7-1**（适配层安全加固，基于上游 OpenCode 2.6.7）；真机已安装运行，功能验收待逐项勾选 |
 | 平台 | 本轮仅提交 **x86**；arm 已有签名包并完成交叉校验，但无 ARM 真机，不提交 |
 | 运行基线 | OpenCode **2.6.7**（x86 归档 `528ca8f3…` / 二进制 `e92f7128…`；arm64 归档 `0dfa90d9…` / 二进制 `1eeba81d…`；均与官方 GitHub 资产 digest 一致） |
 | **签字包（本次提交）** | `sign-build/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-signed.fpk`：**132,061,137 B**，SHA256 `892d4624e80fa56cf05a7833012941c17384136753bdb5eb1c2b9eaf42029d20`（通过 `verify-fpk --require-signature`）；arm 签名包 131,233,101 B `db3015d6…` 本轮不提交。本次 Release 按决定只提供 unsigned 测试包 |
