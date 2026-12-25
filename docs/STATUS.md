@@ -50,6 +50,7 @@
 - **浏览器最低要求**：Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（上游 2.6.4+）；旧浏览器可能提示不支持；不再要求 JSPI；
 - **ARM64 运行未验证**：arm 包在 x86 构建机仅完成归档/二进制 SHA256、ELF AArch64 与 FPK 结构校验，需 ARM 设备安装运行验证；
 - **真机 x86 已运行 2.6.7**（2026-12-23 安装），但功能验收清单尚未逐项完成；
+- **子代理“无法停止”残留状态（上游行为）**：上游重启后会从数据库重新显示旧的 `running` 工具调用（时长按旧时间戳续算），UI 停止与重启应用都不会清除。用 Root 终端运行 `scripts/fix-stuck-subagents.sh`（先备份整库、停服、再把残留标记为 error；已带模拟 DB 回归测试）；
 - **2.6.7 已签名但未发布**：signed 包在本地 `sign-build/`；GitHub Release 最新为 v2.6.5-1；
 - **多浏览器未实测**：仅有 Chromium 1255；Chrome/Edge、Firefox、Safari 的最低版本来自上游说明；
 - 上游 2.6.7 的侧栏/设置项变化可能带来新的 localStorage 键（`opencode.global.dat:*` 仍在同步白名单范围内）；首次跨地址迁移仍按旧版 dirty 规则，先在原地址打开 2–3 秒再换地址；
