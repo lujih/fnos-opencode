@@ -1,6 +1,6 @@
 # 上架提交材料包（v2.6.7-2 已签名并真机验证，可提交；v2.6.5-1 内容为历史模板）
 
-> **2.6.7-2 状态（2026-12-26）**：**2.6.7-2 已由 Root 签名并安装真机验证**；用户确认真机终端/消息发送、媒体面板、Service Worker、授权目录、中文文件名、应用中心/向导文案正常，**设置跨地址同步已修复、重启自启动正常**。2.6.7-1 的设置同步回归已修复（网关测试 21/21、mock/真实上游 e2e 通过）。旧版本由构建/签名脚本自动清理，不再备份。真机截图中的授权目录页与应用详情页仍需在设备上拍摄。
+> **2.6.7-2 状态（2026-12-26）**：**2.6.7-2 已由 Root 签名并安装真机验证**；用户确认真机终端/消息发送、媒体面板、Service Worker、授权目录、中文文件名、应用中心/向导文案正常，**设置跨地址同步已修复、重启自启动正常**。2.6.7-1 的设置同步回归已修复（网关测试 21/21、mock/真实上游 e2e 通过）。旧版本由构建/签名脚本自动清理，不再备份。GitHub Release [`v2.6.7-2`](https://github.com/lujih/fnos-opencode/releases/tag/v2.6.7-2) 已发布（仅 unsigned 测试包）。真机截图中的授权目录页与应用详情页仍需在设备上拍摄。
 
 > 历史：v1.0.0 已通过审核；2.6.5-1 曾按本文件下方模板提交（只提交 x86，arm 无真机不提交）。2.6.7-1 设置同步回归已由 2.6.7-2 取代；2.6.7-2 的包与校验值见 §1。
 > 关联：[PRIVACY.md](PRIVACY.md)、[SECURITY.md](SECURITY.md)、[AUTHORIZED-DIRECTORIES.md](AUTHORIZED-DIRECTORIES.md)、[SETTINGS-PERSISTENCE.md](SETTINGS-PERSISTENCE.md)、[UPSTREAM-INTEGRITY.md](UPSTREAM-INTEGRITY.md)、[VALIDATION.md](VALIDATION.md)

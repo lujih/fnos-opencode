@@ -40,9 +40,9 @@
 
 ## 3. 开源仓库同步（维护者）
 
-- [ ] 提交本机 2.6.7 改动并推送到 `https://github.com/lujih/fnos-opencode`（需 GitHub 凭据；当前 github.com 不可达/无凭据，已阻塞）；
-- [ ] 创建 tag `v2.6.7` 触发 GitHub Release；workflow 已按 baseline 动态拉取/构建，x86+arm 均会处理；Release Notes 标注旧版本 superseded；
-- [ ] 检查 GitHub Secrets（`FNPACK_DEVELOPER_KEY`/`FNPACK_DEVELOPER_CERT`）；无 secrets 时只产出 unsigned（仅测试）；
+- [x] 提交本机 2.6.7-2 改动并推送到 `https://github.com/lujih/fnos-opencode`（`main` = `6786ad4`，含 CI 修复）；
+- [x] 创建 tag `v2.6.7-2` 并触发 GitHub Release；CI/Release 均成功，Release 资产为 x86/arm unsigned + `SHA256SUMS.txt`（CI 资产与本地产物哈希不同，Release 以附件校验和为准）；
+- [x] GitHub Secrets 未配置签名私钥；Release 仅产出 unsigned（仅测试）；signed 包留本地 `sign-build/`；
 - [x] 旧版本自动清理（构建清理旧 unsigned、签名清理旧 signed，不再归档/备份）；`.cache/` 归档可按需保留（不入 git）。
 
 ## 4. 商店材料

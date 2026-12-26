@@ -13,7 +13,7 @@
 | 平台 | **x86** 与 **arm**（`os_min_version=1.2.1202`，依赖 `nodejs_v24`；分架构独立 FPK） |
 | 当前 unsigned | `dist/opencode-fnos-x86-v2.6.7-2-oc-2.6.7-unsigned.fpk`：**132,057,765 B**，SHA256 `8db814742f05792b7e5b456330c674d22b88c76e3d13b948289aecd25b7717a8`<br>`dist/opencode-fnos-arm-v2.6.7-2-oc-2.6.7-unsigned.fpk`：**131,228,217 B**，SHA256 `51acaac06698eec7eb79fe6422d359651477fc2df626b1eda81e8e2ded9b1e28` |
 | 最新 signed | **2.6.7-2 x86 + arm 已由维护者签发并真机安装验证**（`sign-build/`，不入 git；x86 132,061,342 B `cf47877e…`、arm 131,234,696 B `47fdf2a0…`，均通过 `verify-fpk --require-signature`）；旧版本 signed/unsigned 由构建/签名脚本自动清理，只保留当前版本，不再备份旧版本。 |
-| CI 自动打包 | `.github/workflows/ci.yml`：push/PR 自动静态检查 + 构建 x86/arm FPK（有签名 secrets 且为 main push 时签名）并上传 artifact；tag `v2.6.7-2` 由 `release.yml` 发布 Release（tag 必须等于 manifest 完整版本；按当前决定只保留 unsigned 测试包，不配置签名 secrets）。2.6.6-1/-2 为本地修复构建，不发布。推送因 github.com 不可达/无凭据受阻。 |
+| CI 自动打包 | `.github/workflows/ci.yml`：push/PR 自动静态检查 + 构建 x86/arm FPK（有签名 secrets 且为 main push 时签名）并上传 artifact；tag `v2.6.7-2` 已由 `release.yml` 发布 [`v2.6.7-2`](https://github.com/lujih/fnos-opencode/releases/tag/v2.6.7-2) Release（仅 unsigned x86/arm + `SHA256SUMS.txt`，不配置签名 secrets；CI 构建与本地产物哈希不同）。 |
 | 包结构 | `server/opencode`（2.6.7，对应架构）+ `server/gateway-proxy.mjs` + `server/UPSTREAM-INFO.json` + `server/BASELINE`；无 `server/ui`；manifest `platform=x86`/`arm` |
 | 已安装（本机） | 真机 x86 已安装并运行 **2.6.7-2**（2026-12-26 16:22 上线；已装清单 `version=2.6.7-2`，包内网关哈希与仓库一致；网关与上游均以包用户运行，仅监听 127.0.0.1）；用户真机确认终端/消息、媒体、Service Worker、授权目录、中文文件名、应用中心/向导文案正常；**设置跨地址同步已修复、重启自启动正常**；ARM 包可构建但仍无 ARM 真机验证 |
 | 诊断日志 | 默认关闭，仅 `OPENCODE_FNOS_DIAG=1` 时写入 `/tmp/opencode-fnos-request-diag.log`（0644、脱敏、2 MB 轮转） |
@@ -52,7 +52,7 @@
 - **ARM64 运行未验证**：arm 包在 x86 构建机仅完成归档/二进制 SHA256、ELF AArch64 与 FPK 结构校验，需 ARM 设备安装运行验证；
 - **真机 x86 已运行 2.6.7-2**（2026-12-26 16:22 安装，经包内哈希核对与仓库一致）；用户确认设置跨地址同步已修复、重启自启动正常，终端/消息、媒体、Service Worker、授权目录、中文文件名、应用中心/向导文案正常；模型对话与浏览器最低版本矩阵未逐项确认；
 - **子代理“无法停止”残留状态（上游行为，已于 2026-12-25 修复验证）**：根因是状态持久化与内存执行不一致——`job.status` 与 `session_part` 工具状态是落盘记录，真正的执行回路只在服务进程内存；重启销毁内存但不回写记录，UI 按记录渲染“运行中”（时长按旧时间戳续算），停止按钮只中断内存回路故无效。处置：Root 终端运行 `scripts/fix-stuck-subagents.sh`（先备份整库、停服、再把残留置终态；已带模拟 DB 回归测试）；
-- **旧版本保留策略（2026-12-26 起）**：不再备份/归档旧版本；`build-fpk.sh` 自动清理 `dist` 旧 unsigned，`sign.sh` 自动清理 `sign-build` 旧 signed；只保留当前 `2.6.7-2`；GitHub Release 最新为 v2.6.5-1；
+- **旧版本保留策略（2026-12-26 起）**：不再备份/归档旧版本；`build-fpk.sh` 自动清理 `dist` 旧 unsigned，`sign.sh` 自动清理 `sign-build` 旧 signed；只保留当前 `2.6.7-2`；GitHub Release 最新为 `v2.6.7-2`（仅 unsigned）；
 - **多浏览器未实测**：仅有 Chromium 1255；Chrome/Edge、Firefox、Safari 的最低版本来自上游说明；
 - 上游 2.6.7 的侧栏/设置项变化可能带来新的 localStorage 键（`opencode.global.dat:*` 仍在同步白名单范围内）；首次跨地址迁移仍按旧版 dirty 规则，先在原地址打开 2–3 秒再换地址；
 - 继续默认启用上游实验性 `session_asset`（会话媒体索引）；
@@ -61,11 +61,11 @@
 
 ## 5. 待办（按顺序）
 
-1. ✅ 2.6.7 signed 包已生成（x86 `a89c4ee1…`、arm `f5c57dda…`）；
-2. x86 真机 **2.6.7 已安装运行**，待完成功能验收：UI、设置跨地址同步、会话媒体、同源反代会话过期修复、Service Worker 与终端/消息发送；
-3. ARM 真机安装 arm 包并复验（无设备前不得提交商店）；
-4. 开发者中心上传 x86 的 v2.6.7 签名包 → 解析 → 提交审核（[STORE-SUBMISSION.md](STORE-SUBMISSION.md)）；
-5. 推送代码与 `v2.6.7` GitHub Release（x86+arm 资源；旧版本标注 superseded）；
-6. 上线后补充真机（x86 + ARM）验证记录。
+1. ✅ 2.6.7-2 signed 包已生成并真机验证（x86 `cf47877e…`、arm `47fdf2a0…`）；
+2. ✅ x86 真机 2.6.7-2 已安装运行：设置跨地址同步、重启自启动、终端/消息、媒体、Service Worker、授权目录、中文文件名、应用中心/向导文案正常；
+3. ⏳ 开发者中心上传 x86 的 v2.6.7-2 签名包 → 解析 → 提交审核（[STORE-SUBMISSION.md](STORE-SUBMISSION.md)）；
+4. ⏳ ARM 真机安装 arm 包并复验（无设备前不得提交商店）；
+5. ✅ 代码已推送 `main`；`v2.6.7-2` tag 与 GitHub Release 已发布（仅 unsigned x86/arm + SHA256SUMS）；
+6. ⏳ 上线后补充真机（x86 + ARM）验证记录。
 
-> 历史：v1.0.20 及更早见 git 历史；2.0.0 → 2.1.0（OpenCode 2.6.3 + x86/ARM64）→ 2.2.0（OpenCode 2.6.5 过渡构建）→ 2.6.5 → 2.6.5-1（适配层安全/生命周期修复）→ 2.6.6（同步 OpenCode 2.6.6）→ 2.6.6-1/-2（网关诊断与 POST 同源修复）→ **2.6.7（同步 OpenCode 2.6.7）**。
+> 历史：v1.0.20 及更早见 git 历史；2.0.0 → 2.1.0（OpenCode 2.6.3 + x86/ARM64）→ 2.2.0（OpenCode 2.6.5 过渡构建）→ 2.6.5 → 2.6.5-1 → 2.6.6 → 2.6.6-1/-2 → 2.6.7 → 2.6.7-1 → **2.6.7-2（当前）**。

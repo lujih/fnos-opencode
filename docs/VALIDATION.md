@@ -464,6 +464,7 @@
 | arm signed | `sign-build/opencode-fnos-arm-v2.6.7-2-oc-2.6.7-signed.fpk`，**131,234,696 B**，SHA256 `47fdf2a0d01a398d32f242a38fdccf58758bed82a7eda7a21f4a467b5a494e18`；同上通过 |
 | 真机（2.6.7-2，2026-12-26） | 已安装运行（16:22 上线；包内网关哈希与仓库一致）；用户确认**设置跨地址同步已修复、重启自启动正常**；终端可打开并输入、会话消息可发送、媒体面板可加载、Service Worker 正常、授权目录可读写、中文文件名正常、应用中心与向导文案正常 |
 | 旧版本清理 | 2026-12-26 起不再备份/归档旧版本；`build-fpk.sh` 自动清理旧 unsigned、`sign.sh` 自动清理旧 signed（`scripts/prune-old-versions.sh`，回归 13/13）；当前仅保留 2.6.7-2 signed/unsigned |
+| GitHub Release | [`v2.6.7-2`](https://github.com/lujih/fnos-opencode/releases/tag/v2.6.7-2) 已发布：x86/arm unsigned + `SHA256SUMS.txt`（由 tag `v2.6.7-2` / `6786ad4` 触发；仅 unsigned，无 signed） |
 
 ### 20.4 未完成 / 限制
 

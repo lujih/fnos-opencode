@@ -107,7 +107,7 @@
 | 浏览器 | 上游 2.6.4+ Web UI 使用标准 async WebAssembly：**Chrome/Edge 114+、Firefox 112+、Safari 17.4+（iOS 17.4+）**；不再要求 JSPI |
 | 当前 unsigned 产物 | `dist/opencode-fnos-x86-v2.6.7-2-oc-2.6.7-unsigned.fpk`（132,057,765 B，SHA256 `8db814742f05792b7e5b456330c674d22b88c76e3d13b948289aecd25b7717a8`）<br>`dist/opencode-fnos-arm-v2.6.7-2-oc-2.6.7-unsigned.fpk`（131,228,217 B，SHA256 `51acaac06698eec7eb79fe6422d359651477fc2df626b1eda81e8e2ded9b1e28`） |
 | 当前 signed 产物 | `sign-build/opencode-fnos-x86-v2.6.7-2-oc-2.6.7-signed.fpk`（132,061,342 B，SHA256 `cf47877ec54c846022c71d546e73c2f317f07dfc53af5c9a23304ee29978a50d`）<br>`sign-build/opencode-fnos-arm-v2.6.7-2-oc-2.6.7-signed.fpk`（131,234,696 B，SHA256 `47fdf2a0d01a398d32f242a38fdccf58758bed82a7eda7a21f4a467b5a494e18`）；已签名、真机安装验证（设置同步/重启自启动正常）；旧版本由构建/签名自动清理，不再备份 |
-| GitHub Release | 最新已发布为 `v2.6.5-1`（x86 + arm unsigned 测试包）；**`v2.6.7-2` 尚未发布**。按当前决定不配置签名 secrets、不上传 signed；可安装的 signed 包由维护者在本地签发（`sign-build/`，不入 git） |
+| GitHub Release | 最新已发布为 [`v2.6.7-2`](https://github.com/lujih/fnos-opencode/releases/tag/v2.6.7-2)（x86 + arm unsigned 测试包 + `SHA256SUMS.txt`；CI 构建与本地 `dist` 因不可复现哈希不同，以 Release 附件校验和为准；不含 signed） |
 | fnOS 应用中心 | 1.0.0 已审核；2.0.x/2.1.0 真机问题均已修复；**2.6.7-2 为当前构建**（已签名并真机验证，待提交）；商店只提交已真机验证的架构（ARM 待 ARM 设备）；材料见 [STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) |
 
 > 签名包仅由维护者用 fnOS 开发者证书生成；仓库不包含私钥。没有签名 secrets 时 Release 自动回退为 unsigned 包（仅用于开发/测试；上架应用中心需 signed 包）。
@@ -123,7 +123,7 @@
 
 ### 从 GitHub Releases 手动安装
 
-- 下载最新 Release 中**与你设备架构匹配**的 `*.fpk`（`x86` 或 `arm`；`signed` 仅用于应用中心/本地签发，Release 只提供 `unsigned` 测试包）。当前最新 Release 为 `v2.6.5-1`（仅 unsigned 测试包）；`v2.6.7` 已完成本地构建与签名、尚未发布。可安装的 signed 包需由维护者签发或从应用中心获取；
+- 下载最新 Release 中**与你设备架构匹配**的 `*.fpk`（`x86` 或 `arm`；`signed` 仅用于应用中心/本地签发，Release 只提供 `unsigned` 测试包）。当前最新 Release 为 `v2.6.7-2`（仅 unsigned 测试包 + SHA256SUMS；signed 包需本地签发）。可安装的 signed 包需由维护者签发或从应用中心获取；
 - 应用中心 → 手动安装 → 选择 FPK；首次安装请先确认已安装 `nodejs_v24` 运行时；
 - **升级提示**：2.6.1 起 Web UI 为上游内置 Rune 界面（无旧静态 UI）；升级后首次打开会由上游自动迁移 2.5.1 的界面设置/标签页状态；
 - **遇到 “OpenCode ran into a problem / range … index out of range for slice…”（Web UI panic）请升级 2.6.7**：该问题属于上游 Rune 运行时崩溃，2.6.3 已包含修复（2.6.7 继续保留）；详见 [VALIDATION.md](docs/VALIDATION.md) §11。
