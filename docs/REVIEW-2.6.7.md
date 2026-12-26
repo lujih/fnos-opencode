@@ -1,5 +1,7 @@
 # v2.6.7 全面审查报告
 
+> **审查记录（历史）**：本报告为 2026-12-23 审查时点结论；所列问题已在 2.6.7-1/2.6.7-2 中逐项修复。当前状态见 [STATUS.md](STATUS.md) 与 [VALIDATION.md](VALIDATION.md) §20。
+
 > 审查日期：2026-12-23 · 审查对象：`/vol1/@appshare/fn-deepseek-harness/workspace/fn-opencode/fnos-opencode`
 > 代码版本：`2.6.7` / 上游 OpenCode `2.6.7`（x86 + ARM64 分架构）；代码自 `c1190a8` 起未变，文档含 `d7e2523` 修正
 > 规范基准：飞牛开发者文档全文 `llms-full.txt`（5644 行，只读副本）；上游基准：OpenCode v2.6.7 官方二进制、GitHub Release 元数据与 [opencode.ai/docs](https://opencode.ai/docs/)
@@ -81,7 +83,7 @@
 
 ## 4. 文档与测试维护
 
-本次审查同时修正了已确认的文档问题（提交 `d7e2523`）：2.6.7 签名/真机状态、STORE-SUBMISSION 的版本与审核说明（现 490 字符含换行，严格 ≤500）、FAQ 锚点、Chromium 版本、发布策略、图标路径、隐私声明时效、测试数量归属，并把 `ADAPTER-REVIEW` §7–§14 标为历史。
+本次审查同时修正了已确认的文档问题（提交 `d7e2523`）：2.6.7 签名/真机状态、STORE-SUBMISSION 的版本与审核说明（现 490 字符含换行，严格 ≤500）、FAQ 锚点、Chromium 版本、发布策略、图标路径、隐私声明时效、测试数量归属，并把 `ADAPTER-REVIEW` §7–§14 标为历史（过期审查文档已于 2026-12-26 清理）。
 
 仍建议：
 - 增加“文档一致性测试”：manifest/baseline/i18n changelog/CHANGELOG/包内元数据版本与哈希前缀自动比对；

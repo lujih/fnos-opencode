@@ -1,5 +1,7 @@
 # v2.6.7 审查问题汇总与后续修复计划
 
+> **执行记录（2026-12-26）**：B0–B5 已完成；2.6.7-2 已签名并真机验证。B6 的商店提交、ARM 真机与 GitHub Release 仍需外部条件；当前状态见 [STATUS.md](STATUS.md) 与 [VALIDATION.md](VALIDATION.md) §20。
+
 > 状态：**计划中（2026-12-23）** · 基线：应用/FPK `2.6.7` = 上游 OpenCode `2.6.7`（x86 + ARM64 分架构）
 > 来源：[REVIEW-2.6.7.md](REVIEW-2.6.7.md)（P0 × 0、P1 × 2、P2 × 14、P3 × 16）
 > 关联：[NEXT-STEPS.md](NEXT-STEPS.md)、[STORE-SUBMISSION.md](STORE-SUBMISSION.md)、[UPSTREAM-INTEGRITY.md](UPSTREAM-INTEGRITY.md)、[VALIDATION.md](VALIDATION.md)
