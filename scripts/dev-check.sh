@@ -133,4 +133,11 @@ elif OUT="$(node "$ROOT/tests/e2e/ui-settings-sync.mjs" 2>&1)"; then
 else
   echo 'FAIL e2e ui settings sync'; echo "$OUT" | tail -30; FAIL=1
 fi
+if command -v node >/dev/null 2>&1 && [ -n "${CHROME:-}" ] && [ -x "$CHROME" ]; then
+  if OUT="$(node "$ROOT/tests/e2e/ui-settings-sync-real.mjs" 2>&1)"; then
+    echo "OK   e2e real-upstream settings sync ($(echo "$OUT" | grep -c '^ok' ) checks)"
+  else
+    echo 'FAIL e2e real-upstream settings sync'; echo "$OUT" | tail -30; FAIL=1
+  fi
+fi
 exit $FAIL

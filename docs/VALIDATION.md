@@ -1,6 +1,6 @@
-# 验证记录（v2.6.7-1 适配修复 / OpenCode 2.6.7，2026-12-23）
+# 验证记录（v2.6.7-2 设置同步修复 / OpenCode 2.6.7，2026-12-26）
 
-> 环境：fnOS 1.2.1202 x86（构建/测试）；Node 24；OpenCode 官方 2.6.7 二进制（x86 + arm64）；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。§3–§10 为 2.0.x/OpenCode 2.6.1 阶段的历史记录；§11 为 2.1.0/2.6.3；§12 为 2.2.0/2.6.5 过渡构建；§13 为 2.6.5；§14 为 2.6.5-1；§15 为 2.6.6；§16 为 2.6.6-1 诊断构建；§17 为 2.6.6-2 修复构建；§18 为 v2.6.7，**当前 v2.6.7-1 见 §19**；§1 为当前上游基线，§2 为 2.6.7 的门禁记录。
+> 环境：fnOS 1.2.1202 x86（构建/测试）；Node 24；OpenCode 官方 2.6.7 二进制（x86 + arm64）；本地联调使用隔离临时目录（`env -i` + 显式临时 `GATEWAY_SOCKET`）。§3–§10 为 2.0.x/OpenCode 2.6.1 阶段的历史记录；§11 为 2.1.0/2.6.3；§12 为 2.2.0/2.6.5 过渡构建；§13 为 2.6.5；§14 为 2.6.5-1；§15 为 2.6.6；§16 为 2.6.6-1 诊断构建；§17 为 2.6.6-2 修复构建；§18 为 v2.6.7，§19 为 v2.6.7-1，**当前 v2.6.7-2 见 §20**；§1 为当前上游基线，§2 为 2.6.7 的门禁记录。
 > 浏览器：Chromium 1255（Chrome for Testing 159），headless；经网关 `/app/opencode-fnos/` 访问。注：2.6.4+ 上游已改用标准 async WebAssembly、不再要求 JSPI；当前文档中 2.6.1 历史的 JSPI 说明仅用于当时验证。
 
 ## 1. 上游基线与官方校验（2.6.7，x86 + arm64）
@@ -410,7 +410,7 @@
 
 > UI 测试网关使用 `GATEWAY_DEV_BYPASS_ADMIN=1`：CDP 的 `Network.setExtraHTTPHeaders` 不作用于 Service Worker 脚本请求，而真实 fnOS 前置网关会为所有请求注入 `X-Trim-*` 身份头。浏览器仍以 `127.0.0.1` / `localhost` 双 origin 访问同一网关。首页 favicon 404 为上游未提供的资源，非适配层问题。
 
-## 19. v2.6.7-1：B0–B3 审查修复（2026-12-23，当前）
+## 19. v2.6.7-1：B0–B3 审查修复（2026-12-23）
 
 ### 19.1 范围
 
@@ -433,9 +433,37 @@
 | 真机 | x86 已安装运行 **2.6.7-1**（2026-12-23 20:37；已装清单与包内哈希核对一致），功能清单待逐项勾选；ARM 仍无设备 |
 | 真机异常修复 | 2026-12-25：webnovel 会话中两个子代理（49h/16h）重启后仍显示运行中；只读诊断确认 `job` 表 2 行 `running` 与 `session_part` 残留状态，执行 `fix-stuck-subagents.sh`（整库备份/停服/置终态）后用户确认已停止，进程 15:11 重启、无挂死子进程，会话与项目文件未动 |
 
-### 18.4 未完成 / 限制
+### 19.3 未完成 / 限制
 
 - **ARM 真机**：无 ARM 设备，arm 包只做哈希、ELF AArch64、FPK 校验；不得据此提交 ARM 商店包。
 - **真机 x86 2.6.7-1**：已安装并运行（2026-12-23 20:37，包内哈希核对），功能验收清单待逐项完成；此前 2.6.7（13:33）亦曾安装运行，2.6.6-2 的终端修复已由用户确认。
 - **2.6.7 发布**：signed 包已生成并通过校验（`sign-build/`），GitHub Release 尚未发布 `v2.6.7`。
 - **多浏览器**：只在 Chromium 1255 上验证；Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+ 的最低版本来自上游说明，未逐一实测。
+
+## 20. v2.6.7-2：修复设置跨地址同步回归（2026-12-26，当前）
+
+### 20.1 根因
+
+用户真机确认 2.6.7-1 的“设置跨地址同步”失效。真实上游 OpenCode 2.6.7 的 HTML 带 `<meta name="referrer" content="no-referrer">`（已用隔离上游二进制实测响应头与 HTML 确认），因此页面内 `fetch` 发出的适配层写请求**不带 Referer**；2.6.7-1 的 `isAdapterRequestFromApp` 要求 Referer 必须属于 `/app/opencode-fnos`，导致所有 `PUT /app/opencode-fnos/__gateway/ui-settings` 被 403 拒绝，NAS 快照从未写入。用镜像真实 HTML（含 no-referrer meta）的 mock 上游 + Chromium e2e 复现，网关日志连续出现 `ui-settings write without app referer rejected {"referer":null,"adapter":"ui-sync"}`。
+
+### 20.2 修复
+
+- 适配层写端点（`ui-settings`、`restart`）改为校验注入脚本必带的 `x-fnos-adapter` 自定义头（`ui-sync` / `ui-restart`）；若请求带 Referer，仍要求其路径属于本前缀，带他应用 Referer 仍拒绝。
+- 网关测试新增：无 Referer 接受、缺 `x-fnos-adapter` 头拒绝、带他应用 Referer 拒绝；e2e mock 上游加入 no-referrer meta 防止回归。
+- 包内代码变化 → 版本升至 `2.6.7-2`；双架构 unsigned 重建并校验。
+
+### 20.3 验证
+
+| 项 | 结果 |
+| --- | --- |
+| 网关集成测试 | `node --test tests/gateway/*.test.mjs`：**21/21 通过** |
+| e2e（Chromium 1255） | 镜像上游 no-referrer 的 `tests/e2e/ui-settings-sync.mjs` 通过；使用真实上游 2.6.7 二进制的 `tests/e2e/ui-settings-sync-real.mjs` 也通过（A 保存快照、B `applied=true` 并恢复 `settings.v3` 与自定义键，页面无错误） |
+| x86 unsigned | `dist/opencode-fnos-x86-v2.6.7-2-oc-2.6.7-unsigned.fpk`，**132,057,765 B**，SHA256 `8db814742f05792b7e5b456330c674d22b88c76e3d13b948289aecd25b7717a8`；`verify-fpk` 通过（含源码比对） |
+| arm unsigned | `dist/opencode-fnos-arm-v2.6.7-2-oc-2.6.7-unsigned.fpk`，**131,228,217 B**，SHA256 `51acaac06698eec7eb79fe6422d359651477fc2df626b1eda81e8e2ded9b1e28`；`verify-fpk` 通过（含源码比对） |
+| 签名 | **2.6.7-2 signed 待 Root 私钥**；2.6.7-1 signed 存在该回归，不建议上架 |
+| 真机（2.6.7-1，用户确认 2026-12-26） | 终端可打开并输入、会话消息可发送、媒体面板可加载、Service Worker 正常、授权目录可读写、中文文件名正常、应用中心与向导文案正常；**设置跨地址同步失效**（已由本版本修复，待安装 2.6.7-2 复验） |
+
+### 20.4 未完成 / 限制
+
+- 2.6.7-2 尚未签名，尚未安装到真机复验设置同步；CLI/浏览器兼容最低版本矩阵与模型对话未逐项确认。
+- 跨应用同源 CSRF 的残余风险仍存在：上游 no-referrer 使 Referer 不可依赖，`x-fnos-adapter` 头可被同源其他应用脚本伪造；已记录为已知限制。

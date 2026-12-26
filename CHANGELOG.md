@@ -3,6 +3,15 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；上游基线为 OpenCode **2.6.7**（应用版本号与上游同步）。
 完整技术细节见 `docs/` 与 git 历史；历史逐版本验证记录已合并到 [docs/VALIDATION.md](docs/VALIDATION.md)。
 
+## [2.6.7-2] - 2026-12-26
+
+### Fixed
+- **设置跨地址同步失效**：上游 2.6.7 HTML 带 `<meta name="referrer" content="no-referrer">`，浏览器发起的适配层写请求不带 Referer；2.6.7-1 的 Referer 校验因此拒绝所有设置同步写入。改为校验注入脚本必带的 `x-fnos-adapter` 自定义头；若请求带有 Referer，仍要求其路径属于本应用。
+- 补充模拟上游 no-referrer 的浏览器 e2e 回归，并在网关测试中新增无 Referer 接受、缺 adapter 头拒绝、带他应用 Referer 拒绝的用例。
+
+### Changed
+- 包内代码变化，版本升至 `2.6.7-2`（上游仍为 OpenCode 2.6.7）。
+
 ## [2.6.7-1] - 2026-12-23
 
 ### Security

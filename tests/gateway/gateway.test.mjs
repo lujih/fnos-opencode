@@ -332,11 +332,29 @@ test("concurrent settings writes do not lose keys", async () => {
 test("settings writes require a user id (no shared default snapshot)", async () => {
   const r = await request(`${PREFIX}/__gateway/ui-settings`, {
     method: "PUT",
-    headers: { "x-trim-isadmin": "true", "content-type": "application/json", "sec-fetch-site": "same-origin", referer: appReferer() },
+    headers: { "x-trim-isadmin": "true", "content-type": "application/json", "sec-fetch-site": "same-origin", "x-fnos-adapter": "ui-sync", referer: appReferer() },
     body: JSON.stringify({ values: { "settings.v3": "{}" } }),
   })
   assert.equal(r.status, 400)
   assert.equal(fs.existsSync(path.join(tmp, "var", "settings", "ui-default.json")), false)
+})
+
+test("adapter writes without the x-fnos-adapter header are rejected", async () => {
+  const r = await request(`${PREFIX}/__gateway/ui-settings`, {
+    method: "PUT",
+    headers: { ...admin, "content-type": "application/json", "sec-fetch-site": "same-origin" },
+    body: JSON.stringify({ values: { "settings.v3": "{}" } }),
+  })
+  assert.equal(r.status, 403)
+})
+
+test("adapter writes without Referer are accepted (upstream meta no-referrer)", async () => {
+  const r = await request(`${PREFIX}/__gateway/ui-settings`, {
+    method: "PUT",
+    headers: { ...admin, "content-type": "application/json", "sec-fetch-site": "same-origin", "x-fnos-adapter": "ui-sync" },
+    body: JSON.stringify({ values: { "settings.v3": '{"theme":"light"}' } }),
+  })
+  assert.equal(r.status, 200)
 })
 
 test("adapter writes from another app's page are rejected", async () => {
@@ -357,6 +375,7 @@ test("oversized settings body gets 413 and closes the connection", async () => {
     "X-Trim-Userid: 1000",
     "Content-Type: application/json",
     "Sec-Fetch-Site: same-origin",
+    "X-Fnos-Adapter: ui-sync",
     `Referer: http://127.0.0.1:${gwPort}${PREFIX}/`,
     `Content-Length: ${big.length}`,
     "Connection: keep-alive",

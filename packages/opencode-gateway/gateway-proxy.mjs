@@ -533,14 +533,17 @@ function isSameOriginRequest(req) {
 }
 
 /**
- * fnOS apps share one origin, so same-origin checks cannot tell another app's
- * page apart. The injected adapter script always runs from a page under PREFIX,
- * so adapter-only write endpoints additionally require a Referer under PREFIX
- * (a page can suppress Referer, but then the request is rejected).
+ * Adapter-only write endpoints (settings sync / restart) must carry the custom
+ * header set by the injected script. Cross-origin pages cannot send it without
+ * a CORS preflight (which the gateway never grants).
+ * The upstream HTML sets <meta name="referrer" content="no-referrer">, so a
+ * real browser fetch carries no Referer at all; only when a Referer is present
+ * do we also require it to belong to this app's PREFIX.
  */
-function isAdapterRequestFromApp(req) {
+function isAdapterRequest(req, expected) {
+  if (headerValue(req, "x-fnos-adapter") !== expected) return false
   const referer = headerValue(req, "referer")
-  if (!referer) return false
+  if (!referer) return true
   try {
     const r = new URL(referer)
     return r.pathname === PREFIX || r.pathname.startsWith(PREFIX + "/")
@@ -980,8 +983,8 @@ function handleLocalRoute(req, res, rel) {
       log("WARN", "cross-origin ui-settings rejected", { origin: headerValue(req, "origin"), host: headerValue(req, "host"), site: headerValue(req, "sec-fetch-site"), adapter: headerValue(req, "x-fnos-adapter") })
       return sendJson(res, 403, { error: "forbidden", message: "跨站请求被拒绝。" })
     }
-    if (!isAdapterRequestFromApp(req)) {
-      log("WARN", "ui-settings write without app referer rejected", { referer: headerValue(req, "referer"), adapter: headerValue(req, "x-fnos-adapter") })
+    if (!isAdapterRequest(req, "ui-sync")) {
+      log("WARN", "ui-settings write without adapter header or from another app rejected", { referer: headerValue(req, "referer"), adapter: headerValue(req, "x-fnos-adapter") })
       return sendJson(res, 403, { error: "forbidden", message: "请求来源不是本应用页面。" })
     }
     const uid = settingsUid(req)
@@ -1086,8 +1089,8 @@ function handleLocalRoute(req, res, rel) {
       log("WARN", "cross-origin restart rejected", { origin: headerValue(req, "origin"), host: headerValue(req, "host"), site: headerValue(req, "sec-fetch-site"), adapter: headerValue(req, "x-fnos-adapter") })
       return sendJson(res, 403, { error: "forbidden", message: "跨站请求被拒绝。" })
     }
-    if (!isAdapterRequestFromApp(req)) {
-      log("WARN", "restart without app referer rejected", { referer: headerValue(req, "referer"), adapter: headerValue(req, "x-fnos-adapter") })
+    if (!isAdapterRequest(req, "ui-restart")) {
+      log("WARN", "restart without adapter header or from another app rejected", { referer: headerValue(req, "referer"), adapter: headerValue(req, "x-fnos-adapter") })
       return sendJson(res, 403, { error: "forbidden", message: "请求来源不是本应用页面。" })
     }
     log("INFO", "restart requested by admin")

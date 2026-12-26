@@ -144,7 +144,8 @@ async function main() {
     }
     if (String(req.headers.accept || "").includes("text/html")) {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" })
-      res.end("<!doctype html><html><head><title>e2e</title></head><body>e2e upstream</body></html>")
+      // 与真实上游 2.6.7 一致：HTML 内带 meta referrer=no-referrer，页面 fetch 不带 Referer。
+      res.end('<!doctype html><html><head><meta name="referrer" content="no-referrer"><title>e2e</title></head><body>e2e upstream</body></html>')
       return
     }
     res.writeHead(200, { "content-type": "application/json" })

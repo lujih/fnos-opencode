@@ -14,7 +14,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/fnOS-Native-1677FF" alt="fnOS Native">
   <img src="https://img.shields.io/badge/OpenCode-2.6.7-000000" alt="OpenCode 2.6.7">
-  <img src="https://img.shields.io/badge/FPK-2.6.7--1-2F6FED" alt="FPK 2.6.7-1">
+  <img src="https://img.shields.io/badge/FPK-2.6.7--2-2F6FED" alt="FPK 2.6.7-2">
   <img src="https://img.shields.io/badge/Node.js-24%2B-339933?logo=node.js&logoColor=white" alt="Node.js 24+">
   <img src="https://img.shields.io/badge/Platform-x86%20%7C%20ARM64-555555" alt="x86 | ARM64">
 </p>
@@ -31,7 +31,7 @@
 
 - OpenCode 以 `opencode serve` 后台运行，仅监听 `127.0.0.1`，由 fnOS 统一网关 `/app/opencode-fnos` 暴露 Web UI 与 API；
 - **自 OpenCode 2.6.1 起，上游 Web UI（Rune，Wasm）内置于上游二进制并由 `opencode serve` 直接提供**；本项目网关按前缀反代 UI 与 API，**不再构建/打包静态 UI**，包体显著缩小；
-- **应用版本与上游对齐（上游 2.6.7 / 应用 2.6.7-1）**：应用版本以 2.6.7 为上游基线；纯上游同步用 `X.Y.Z`，仅适配层修复才加 `-N` 后缀。开发者（上游）为 Anomaly（[anomalyco/opencode](https://github.com/anomalyco/opencode)），发布者为 Fncode（本仓库 [lujih/fnos-opencode](https://github.com/lujih/fnos-opencode)）。
+- **应用版本与上游对齐（上游 2.6.7 / 应用 2.6.7-2）**：应用版本以 2.6.7 为上游基线；纯上游同步用 `X.Y.Z`，仅适配层修复才加 `-N` 后缀。开发者（上游）为 Anomaly（[anomalyco/opencode](https://github.com/anomalyco/opencode)），发布者为 Fncode（本仓库 [lujih/fnos-opencode](https://github.com/lujih/fnos-opencode)）。
 - **同步上游 OpenCode 2.6.7**：2.6.4 起 Web UI 支持标准 async WebAssembly，浏览器最低要求为 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（不再要求 JSPI）。2.6.7 带来启动与前端包加载性能优化（预加载核心脚本、按需加载菜单/面板/对话框/设置）、更小的 Web/Desktop 包体（压缩脚本、WOFF2 字体、精简语言包与主题）、插件与终端修复，以及上游 UI 引擎修复。2.6.3 起的上游原生同源凭据（#72149）、Rune 运行时越界崩溃修复（#72160/#72165）继续保留，旧凭据 shim 已移除；
 - **x86 与 ARM64 双架构**：同一套源码按架构分别打包（`platform=x86` / `platform=arm`），各自只携带对应上游二进制；
 - **不动上游一行代码**：上游源码、二进制、数据库、UI 文件保持原样；只做 fnOS 生命周期、统一网关、设置同步与运行时配置适配（见 [上游一致性](docs/UPSTREAM-INTEGRITY.md)）；
@@ -97,18 +97,18 @@
 | --- | --- |
 | 开发者（上游） | [OpenCode](https://github.com/anomalyco/opencode)（`maintainer = Anomaly`，`maintainer_url = https://github.com/anomalyco/opencode`） |
 | 发布者（打包） | [lujih/fnos-opencode](https://github.com/lujih/fnos-opencode)（`distributor = Fncode`，`distributor_url = https://github.com/lujih/fnos-opencode`） |
-| FPK 版本 | **2.6.7-1**（适配层安全加固；上游 OpenCode 2.6.7） |
-| 版本号策略 | 应用/FPK 版本号以 `manifest version` 为准，基线段必须等于上游 OpenCode 版本（当前 `2.6.7-1`，基线 2.6.7；`dev-check.sh`/`verify-fpk.sh` 强制）。纯上游同步用 `X.Y.Z`，仅适配层修复时用 `X.Y.Z-N`。 |
+| FPK 版本 | **2.6.7-2**（设置同步回归修复；上游 OpenCode 2.6.7） |
+| 版本号策略 | 应用/FPK 版本号以 `manifest version` 为准，基线段必须等于上游 OpenCode 版本（当前 `2.6.7-2`，基线 2.6.7；`dev-check.sh`/`verify-fpk.sh` 强制）。纯上游同步用 `X.Y.Z`，仅适配层修复时用 `X.Y.Z-N`。 |
 | 上游基线 | OpenCode **2.6.7**（[Release](https://github.com/anomalyco/opencode/releases/tag/v2.6.7)，2026-12-22T10:06:34Z） |
 | 上游 x86 | 归档 `opencode-linux-x64.tar.gz`（129,773,307 B，SHA256 `528ca8f31e1260ac12e3a1898227637fec5254fd0286f0b56dbe740b8ba87217`）；二进制 271,288,496 B，SHA256 `e92f7128630d206bd32ae5a8e9adfed106b1c97082ffdc591e742ae6a396d34f`，v2.6.7 |
 | 上游 ARM64 | 归档 `opencode-linux-arm64.tar.gz`（127,608,651 B，SHA256 `0dfa90d9c80b232d017b6d14432306e47ed491eb9e99efdf2a8c2b4e261ee184`）；二进制 264,752,120 B，SHA256 `1eeba81d810fff55f6cfbbacbeb566ee8b39c542b21650137000879294643634`（ELF AArch64） |
 | 平台 | **x86** 与 **arm**（`os_min_version=1.2.1202`；按设备架构分别安装对应 FPK） |
 | 依赖 | `nodejs_v24`（网关）；git/python 为可选自适应，不声明依赖 |
 | 浏览器 | 上游 2.6.4+ Web UI 使用标准 async WebAssembly：**Chrome/Edge 114+、Firefox 112+、Safari 17.4+（iOS 17.4+）**；不再要求 JSPI |
-| 当前 unsigned 产物 | `dist/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-unsigned.fpk`（132,057,329 B，SHA256 `1c116947eafde802eeae243f7b06b11677f6819b5b7a0682b2b65a80501273a0`）<br>`dist/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-unsigned.fpk`（131,231,622 B，SHA256 `bb40831ad7c78b509d5dcae9f384cc2eaad27b6c5f7e5da28e6e2a3f3605e07e`） |
-| 当前 signed 产物 | `sign-build/opencode-fnos-x86-v2.6.7-1-oc-2.6.7-signed.fpk`（132,061,137 B，SHA256 `892d4624e80fa56cf05a7833012941c17384136753bdb5eb1c2b9eaf42029d20`）<br>`sign-build/opencode-fnos-arm-v2.6.7-1-oc-2.6.7-signed.fpk`（131,233,101 B，SHA256 `db3015d6341486e61fe730ea41a7d2b9a673c95f99940e3d45ef3abf0f531a81`）；本地签发，不入 git，已通过 `verify-fpk --require-signature` |
-| GitHub Release | 最新已发布为 `v2.6.5-1`（x86 + arm unsigned 测试包）；**`v2.6.7` 尚未发布**。按当前决定不配置签名 secrets、不上传 signed；可安装的 signed 包由维护者在本地签发（`sign-build/`，不入 git） |
-| fnOS 应用中心 | 1.0.0 已审核；2.0.x/2.1.0 真机问题均已修复；**2.6.7 为当前同步构建**（尚未提交）；商店只提交已真机验证的架构（ARM 待 ARM 设备）；材料见 [STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) |
+| 当前 unsigned 产物 | `dist/opencode-fnos-x86-v2.6.7-2-oc-2.6.7-unsigned.fpk`（132,057,765 B，SHA256 `8db814742f05792b7e5b456330c674d22b88c76e3d13b948289aecd25b7717a8`）<br>`dist/opencode-fnos-arm-v2.6.7-2-oc-2.6.7-unsigned.fpk`（131,228,217 B，SHA256 `51acaac06698eec7eb79fe6422d359651477fc2df626b1eda81e8e2ded9b1e28`） |
+| 当前 signed 产物 | **2.6.7-2 尚未签名（需 Root 私钥）**；已签名的 `2.6.7-1`（x86 `892d4624…`、arm `db3015d6…`）曾安装真机验证，但存在设置跨地址同步回归，不建议上架/继续使用；签署 2.6.7-2 后替换 |
+| GitHub Release | 最新已发布为 `v2.6.5-1`（x86 + arm unsigned 测试包）；**`v2.6.7-2` 尚未发布**。按当前决定不配置签名 secrets、不上传 signed；可安装的 signed 包由维护者在本地签发（`sign-build/`，不入 git） |
+| fnOS 应用中心 | 1.0.0 已审核；2.0.x/2.1.0 真机问题均已修复；**2.6.7-2 为当前构建**（待签名/真机复验，尚未提交）；商店只提交已真机验证的架构（ARM 待 ARM 设备）；材料见 [STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) |
 
 > 签名包仅由维护者用 fnOS 开发者证书生成；仓库不包含私钥。没有签名 secrets 时 Release 自动回退为 unsigned 包（仅用于开发/测试；上架应用中心需 signed 包）。
 
@@ -149,23 +149,23 @@
 ./scripts/build-fpk.sh --arch all        # 或 --arch x86 / --arch arm
 
 # 3) 校验产物
-./scripts/verify-fpk.sh dist/opencode-fnos-x86-v2.6.7-oc-2.6.7-unsigned.fpk
-./scripts/verify-fpk.sh dist/opencode-fnos-arm-v2.6.7-oc-2.6.7-unsigned.fpk
+./scripts/verify-fpk.sh dist/opencode-fnos-x86-v2.6.7-2-oc-2.6.7-unsigned.fpk
+./scripts/verify-fpk.sh dist/opencode-fnos-arm-v2.6.7-2-oc-2.6.7-unsigned.fpk
 ```
 
-**GitHub Actions 自动打包**：`.github/workflows/ci.yml` 在每次 push / PR（或手动 `workflow_dispatch`）自动完成静态检查、下载并校验 x86/arm64 上游二进制、构建 x86 与 arm 两个 FPK；若仓库配置了签名 secrets 且为 main 分支 push，还会自动签名。产物（signed 或 unsigned）与 `SHA256SUMS.txt` 作为 Actions artifact 保存 30 天，可在 Run 页面下载。推送 `v<version>` tag（如 `v2.6.7`）时，`.github/workflows/release.yml` 会再次构建并把产物上传到 GitHub Release。
+**GitHub Actions 自动打包**：`.github/workflows/ci.yml` 在每次 push / PR（或手动 `workflow_dispatch`）自动完成静态检查、下载并校验 x86/arm64 上游二进制、构建 x86 与 arm 两个 FPK；若仓库配置了签名 secrets 且为 main 分支 push，还会自动签名。产物（signed 或 unsigned）与 `SHA256SUMS.txt` 作为 Actions artifact 保存 30 天，可在 Run 页面下载。推送 `v<version>` tag（如 `v2.6.7-2`）时，`.github/workflows/release.yml` 会再次构建并把产物上传到 GitHub Release。
 
 **签名**（Root / 持有开发者私钥的维护者）：
 
 ```bash
 bash sign-build/sign.sh                  # 默认 /root/developer.key + sign-build/developer.crt，签 x86 与 arm
 # 也可: bash sign-build/sign.sh /path/to/developer.key all /path/to/developer.crt
-# 产出: sign-build/opencode-fnos-x86-v2.6.7-oc-2.6.7-signed.fpk
-#       sign-build/opencode-fnos-arm-v2.6.7-oc-2.6.7-signed.fpk
+# 产出: sign-build/opencode-fnos-x86-v2.6.7-2-oc-2.6.7-signed.fpk
+#       sign-build/opencode-fnos-arm-v2.6.7-2-oc-2.6.7-signed.fpk
 ```
 
 > 旧的 `sign-build/apps/` 签名输入缓存与 `sign-build/apps` 引导流程已在 2.1.0 移除；`build-fpk.sh` 与 `sign.sh` 都通过 `scripts/stage-app.sh` 临时 staging 生成各架构输入。
-> **2.6.7（上游同步）**：同步 OpenCode 2.6.7（x86/ARM64）；适配层无需功能改动（保留 2.6.6-2 的网关 POST 同源判定修复）；浏览器要求沿用 2.6.4 起的 Chrome/Edge 114+、Firefox 112+、Safari/iOS 17.4+（免 JSPI）。
+> **2.6.7-2（适配层修复）**：修复 2.6.7-1 设置跨地址同步回归（上游 no-referrer 下改用 `x-fnos-adapter` 头校验）；保留 2.6.7 上游同步与 2.6.6-2 的网关 POST 同源判定修复。
 > **2.6.5-1（适配层修复）**：网关同源/CSRF 与 WebSocket、并发重启、PID/启动清理、卸载数据、路径/头/日志、许可证入包、13 项集成测试；浏览器要求不变（2.6.4 起免 JSPI）。
 > **2.6.5（版本对齐）**：应用/FPK 版本号改为与上游 OpenCode 同步（2.6.5）；manifest 开发者链接指向上游、发布者指向本仓库；同步 OpenCode 2.6.5（浏览器要求放宽、同源反代会话过期修复、Web 粘贴等）；2.2.0 为同一上游 2.6.5 的过渡构建，由 2.6.5 包替代。
 > **2.1.0 → 2.2.0（过渡构建）**：首次同步 2.6.5，使用独立打包版本号 2.2.0；随后统一版本号策略为应用版本 = 上游版本。
@@ -241,7 +241,7 @@ bash sign-build/sign.sh                  # 默认 /root/developer.key + sign-bui
 - 设置自动同步覆盖 `opencode.global.dat:*` 等全局 UI 偏好，**不含**按访问源哈希隔离的窗口/标签页状态（`opencode.window.*`、`opencode.tabs.live.*`）、草稿（IndexedDB）、`prompt-history.v1`、`server` 等；这些仍遵循上游的按 origin/设备行为；
 - 设置跨地址同步首次迁移时，请先在要保留设置的原地址打开应用并等待 2–3 秒，再打开另一个地址；旧版遗留的本地 dirty 标记会被较新的 NAS 快照覆盖；
 - 2.0.3 起默认启用上游实验性会话资产索引（`experimental.session_asset`），会为会话中出现的图片/视频/音频/文档建立本地索引；如不需要可反馈；
-- 2.6.7 的 x86 包已在本地通过模拟 fnOS 网关/Chromium 1255 验证（2.6.7 UI、双 origin 设置同步、Service Worker、Cookie/头处理）；14 项网关集成测试通过；ARM64 包仅完成哈希、ELF 架构与 FPK 完整性校验，无 ARM 真机，商店不提交 ARM；
+- 2.6.7-2 的 x86 包已在本地通过模拟 fnOS 网关/真实上游 Chromium 1255 验证（2.6.7 UI、双 origin 设置同步、Service Worker、Cookie/头处理）；21 项网关集成测试通过；ARM64 包仅完成哈希、ELF 架构与 FPK 完整性校验，无 ARM 真机，商店不提交 ARM；
 - 授权目录为整目录授权；AI 读取内容会发送给你配置的模型服务商；
 - fnOS 卸载后可能残留旧目录 ACL（平台行为，见 [BUGREPORT-FNOS-ACL.md](docs/BUGREPORT-FNOS-ACL.md)）。
 
