@@ -460,10 +460,12 @@
 | e2e（Chromium 1255） | 镜像上游 no-referrer 的 `tests/e2e/ui-settings-sync.mjs` 通过；使用真实上游 2.6.7 二进制的 `tests/e2e/ui-settings-sync-real.mjs` 也通过（A 保存快照、B `applied=true` 并恢复 `settings.v3` 与自定义键，页面无错误） |
 | x86 unsigned | `dist/opencode-fnos-x86-v2.6.7-2-oc-2.6.7-unsigned.fpk`，**132,057,765 B**，SHA256 `8db814742f05792b7e5b456330c674d22b88c76e3d13b948289aecd25b7717a8`；`verify-fpk` 通过（含源码比对） |
 | arm unsigned | `dist/opencode-fnos-arm-v2.6.7-2-oc-2.6.7-unsigned.fpk`，**131,228,217 B**，SHA256 `51acaac06698eec7eb79fe6422d359651477fc2df626b1eda81e8e2ded9b1e28`；`verify-fpk` 通过（含源码比对） |
-| 签名 | **2.6.7-2 signed 待 Root 私钥**；2.6.7-1 signed 存在该回归，不建议上架 |
-| 真机（2.6.7-1，用户确认 2026-12-26） | 终端可打开并输入、会话消息可发送、媒体面板可加载、Service Worker 正常、授权目录可读写、中文文件名正常、应用中心与向导文案正常；**设置跨地址同步失效**（已由本版本修复，待安装 2.6.7-2 复验） |
+| x86 signed | `sign-build/opencode-fnos-x86-v2.6.7-2-oc-2.6.7-signed.fpk`，**132,061,342 B**，SHA256 `cf47877ec54c846022c71d546e73c2f317f07dfc53af5c9a23304ee29978a50d`；`verify-fpk --require-signature` 通过（checksums 22/22、manifest md5、证书匹配） |
+| arm signed | `sign-build/opencode-fnos-arm-v2.6.7-2-oc-2.6.7-signed.fpk`，**131,234,696 B**，SHA256 `47fdf2a0d01a398d32f242a38fdccf58758bed82a7eda7a21f4a467b5a494e18`；同上通过 |
+| 真机（2.6.7-2，2026-12-26） | 已安装运行（16:22 上线；包内网关哈希与仓库一致）；用户确认**设置跨地址同步已修复、重启自启动正常**；终端可打开并输入、会话消息可发送、媒体面板可加载、Service Worker 正常、授权目录可读写、中文文件名正常、应用中心与向导文案正常 |
+| 旧版本清理 | 2026-12-26 起不再备份/归档旧版本；`build-fpk.sh` 自动清理旧 unsigned、`sign.sh` 自动清理旧 signed（`scripts/prune-old-versions.sh`，回归 13/13）；当前仅保留 2.6.7-2 signed/unsigned |
 
 ### 20.4 未完成 / 限制
 
-- 2.6.7-2 尚未签名，尚未安装到真机复验设置同步；CLI/浏览器兼容最低版本矩阵与模型对话未逐项确认。
+- 模型对话、CLI/浏览器兼容最低版本矩阵、升级后端口/数据保留未逐项确认。
 - 跨应用同源 CSRF 的残余风险仍存在：上游 no-referrer 使 Referer 不可依赖，`x-fnos-adapter` 头可被同源其他应用脚本伪造；已记录为已知限制。

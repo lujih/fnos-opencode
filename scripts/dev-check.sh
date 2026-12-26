@@ -99,7 +99,7 @@ grep -q 'opencode-fnos.Application' "$APP/app/ui/config" && echo 'OK   entry id'
 grep -q 'opencode-fnos.Application' "$APP/manifest" && echo 'OK   desktop_applaunchname' || { echo 'FAIL desktop_applaunchname'; FAIL=1; }
 echo '== script regression =='
 if OUT="$(bash "$ROOT/tests/scripts/clean.test.sh" 2>&1)"; then
-  echo 'OK   clean.sh regression (signed 保护/版本校验/归档)'
+  echo 'OK   clean.sh regression (signed 保护/版本校验/删除)'
 else
   echo 'FAIL clean.sh regression'; echo "$OUT" | tail -20; FAIL=1
 fi
@@ -114,6 +114,11 @@ if OUT="$(bash "$ROOT/tests/scripts/fix-stuck.test.sh" 2>&1)"; then
   echo 'OK   fix-stuck-subagents regression (DB 残留 running 修复/幂等/结构不符中止)'
 else
   echo 'FAIL fix-stuck regression'; echo "$OUT" | tail -20; FAIL=1
+fi
+if OUT="$(bash "$ROOT/tests/scripts/prune-old.test.sh" 2>&1)"; then
+  echo 'OK   prune-old regression (旧版本自动清理/缺版本中止)'
+else
+  echo 'FAIL prune-old regression'; echo "$OUT" | tail -20; FAIL=1
 fi
 echo '== docs consistency =='
 if ! command -v node >/dev/null 2>&1; then

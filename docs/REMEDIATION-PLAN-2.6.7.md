@@ -18,8 +18,8 @@
 
 **立即行动**：
 
-1. ✅ **R-01 已修（2026-12-23）**：`clean.sh` 默认不删除任何 signed 包；`--prune-signed` 才归档旧包，版本信息缺失/基线不一致时直接失败。
-2. ✅ **`sign-build/*.fpk` 与 `sign-build/SHA256SUMS.txt` 已备份到设备外**（2026-12-23）：`/vol02/1000-1-756af1fe/opencode-fnos-backup`，8 个包逐个 SHA256 复核一致（私钥仅在 `/root/developer.key`）。
+1. ✅ **R-01 已修（2026-12-23）**：`clean.sh` 默认不删除任何 signed 包；`--prune-signed` 删除旧 signed（2026-12-26 起不再归档/备份），版本信息缺失/基线不一致时直接失败。
+2. ✅ **旧版本保留策略（2026-12-26 调整）**：不再备份/归档旧版本；`build-fpk.sh` 成功后自动清理旧 unsigned、`sign.sh` 成功后自动清理旧 signed（`scripts/prune-old-versions.sh`），只保留当前版本（2.6.7-2）。
 3. ✅ **R-02 已修**：`verify-fpk.sh` 现在逐成员校验 `checksums.json`、断言 `manifest.checksum == md5(app.tgz)` 并核对证书；RSA 签名本身仍由 fnOS 应用中心解析验证（本地不声称已验证）。
 
 ## 1. 问题汇总
@@ -90,7 +90,7 @@
 
 1. **R-01 `clean.sh` 保护**
    - 默认只清理临时文件与非当前版本的 **unsigned** 包；signed 包永不默认删除。
-   - 新增 `--prune-signed`（需交互输入或 `--yes` 二次确认），删除前先移动到 `sign-build/archive/`。
+   - 新增 `--prune-signed`（需交互输入或 `--yes` 二次确认）；2026-12-26 政策调整后直接删除旧 signed（不再移动到 `sign-build/archive/`）。
    - `VER` 为空、`UP` 为空或 baseline 不一致时直接失败。
    - 保留 `--all`（只删可重建的 `app/server` 二进制）。
    - **验收**：在临时目录复制真实文件名后运行，signed 全保留；缺 version 行时 `rc!=0` 且无删除；`--prune-signed --yes` 只删除指定版本。
@@ -107,11 +107,11 @@
 
 **完成记录（2026-12-23）**：
 
-- R-01：`clean.sh` 默认模式在真实文件名沙箱中保留全部 6 个 signed 包、只删旧 unsigned；缺 `version` 行或 baseline 不一致时 `rc=1` 且不删除任何包；`--prune-signed --yes` 只把非当前版本的 4 个 signed 包移入 `sign-build/archive/`（含独立 `SHA256SUMS.txt`）；非交互无 `--yes` 时 `rc=2` 且不删除。
+- R-01：`clean.sh` 默认模式在真实文件名沙箱中保留全部 6 个 signed 包、只删旧 unsigned；缺 `version` 行或 baseline 不一致时 `rc=1` 且不删除任何包；2026-12-23 的 `--prune-signed --yes` 当时将旧 signed 移入 `sign-build/archive/`，**2026-12-26 政策调整后改为直接删除（不归档/备份）**，并新增 `scripts/prune-old-versions.sh` 供 build/sign 自动调用；非交互无 `--yes` 时 `rc=2` 且不删除。
 - R-02：`verify-fpk.sh` 新增逐成员 SHA256（22/22）、`manifest.checksum == md5(app.tgz)`、证书 DER SHA256 与 `signature.json.certificate_sha256` 一致；未篡改 signed 包通过，篡改 `cmd/config_init`、夹带未覆盖成员、篡改 `app.tgz` 内 `server/gateway-proxy.mjs` 的包均被拒绝。RSA 签名本身无法本地验证（`fnpack 1.3.3` 无验签命令），输出明确说明由应用中心解析。
 - R-14：`build-fpk.sh`/`sign.sh` 结束自动以裸文件名重写并 `sha256sum -c` 自检各自的 `SHA256SUMS.txt`。
 - 回归测试：`tests/scripts/clean.test.sh`（13/13）与 `tests/scripts/verify-fpk-tamper.test.sh`（篡改包回归，`--full` 含网关篡改）。
-- 离机备份：8 个 signed 包（2.6.5/2.6.6/2.6.7/2.6.7-1 × x86/arm）+ `SHA256SUMS.txt` 已复制到 `/vol02/1000-1-756af1fe/opencode-fnos-backup`，远端逐个 SHA256 复核与本地一致。
+- 离机备份：2026-12-23 曾将 8 个 signed 包复制到云存储并复核；**2026-12-26 起不再备份/归档旧版本，旧包已删除，仅保留当前 2.6.7-2**。
 
 ### B1 产物一致性与发布门禁（P1/P2）
 
@@ -243,11 +243,11 @@
 | --- | --- | --- | --- |
 | `2.6.7` | 上游同步；signed x86/arm 已生成；x86 真机已安装 | — | 历史（已被 2.6.7-1 取代） |
 | `2.6.7-1` | B3/B4 的适配层修复 | B0/B1 完成且确需改包 | 已签名（2026-12-23；**设置跨地址同步回归，不提交**） |
-| `2.6.7-2` | 修复 2.6.7-1 设置同步回归（adapter 头校验） | 真机发现回归 | unsigned 已构建（2026-12-26）；待 Root 签名与真机复验（当前） |
+| `2.6.7-2` | 修复 2.6.7-1 设置同步回归（adapter 头校验） | 真机发现回归 | **已签名并真机验证（2026-12-26），当前；设置同步/重启自启动正常** |
 | `2.6.7-3+` | 后续适配修复 | 按需 | 视情况 |
 | `2.6.8` | 下一次上游同步 | 上游发布且 B0/B2 关键项已收敛 | 计划 |
 
-**规则**：仅文档/仓库脚本/CI 变化**不需要**升 FPK 版本；任何包内文件变化都必须升 `-N` 并重新签名。签名后必须归档 signed 包与 `SHA256SUMS.txt`。
+**规则**：仅文档/仓库脚本/CI 变化**不需要**升 FPK 版本；任何包内文件变化都必须升 `-N` 并重新签名。构建/签名成功后自动清理旧版本，只保留当前版本，不再备份/归档旧版本。
 
 ## 4. 全局验收标准（Definition of Done）
 
@@ -260,10 +260,10 @@
 - [x] 篡改包测试失败（R-02 回归）
 - [x] `clean.sh` 干跑不删除 signed 包（R-01 回归）
 - [x] `dist`/`sign-build` 的 `SHA256SUMS.txt` 与磁盘一致
-- [ ] x86 真机完成安装/升级/卸载/网关/终端/设置同步/媒体验收
+- [x] x86 真机完成安装/升级/网关/终端/设置同步/媒体验收（2026-12-26 用户确认；卸载未独立确认）
 - [ ] ARM 包在 ARM 真机验证（仅提交 ARM 时）
 - [x] 文档中的版本/哈希/真机状态与磁盘一致（真机状态行待设备验收后更新）
-- [x] signed 包与校验和已离机备份
+- [x] 当前版本 signed 包与校验和保留在本地 `sign-build/`；旧版本自动清理、不再备份
 
 ## 5. 建议执行顺序与工作量
 
@@ -280,7 +280,7 @@
 
 ## 6. 风险与待决策
 
-- **不可再生资产**：历史 signed 包只能在 Root 私钥下重签；任何清理都必须先备份。
+- **旧版本策略（2026-12-26 决定）**：不再保留/备份旧版本；`build-fpk.sh`/`sign.sh` 自动清理旧版本，只保留当前版本。旧版本被删后如需获取只能重签或重新构建。
 - **私钥访问**：签名/重签需维护者 Root 环境；本计划不触碰私钥。
 - **推送阻塞**：github.com 当前不可达且无凭据；不影响本地构建与商店提交，但影响 Release。
 - **ARM 设备**：无设备时只能交叉校验，不能提交 ARM 商店包。
@@ -288,7 +288,7 @@
 - **密码轮换**：重启即变，可能影响正在运行的会话/客户端；需测试。
 - **可复现构建**：若 fnpack 无确定性选项，只能声明不可复现并归档 provenance。
 - **商店限制**：包体上限、审核口径仍需开发者中心确认。
-- **未决**：是否保留历史 signed 包全部版本；是否删除 `dist` 旧回滚包。
+- **已决（2026-12-26）**：不保留旧版本 signed/unsigned，不备份旧版本；当前仅保留 2.6.7-2。
 
 ## 7. 任务清单（可勾选）
 
@@ -298,7 +298,7 @@
 - [x] R-02 `verify-fpk` 校验 checksums/manifest md5
 - [x] R-02 篡改包回归测试
 - [x] R-14 build/sign 自动更新 SHA256SUMS
-- [x] 离机备份现有 signed 包与 SHA256SUMS
+- [x] 旧版本不再备份；构建/签名自动清理旧版本（2.6.7-2 后生效）
 
 ### B1
 - [x] R-03 重建 unsigned 2.6.7 并更新文档哈希

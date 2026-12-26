@@ -77,7 +77,7 @@ git push origin v2.6.7
 ## 5. 发布后
 
 - 核对 GitHub Release 附件与 SHA256SUMS；核对应用中心版本；
-- 旧包清理：`./scripts/clean.sh`（默认保留全部 signed 包，只清理旧 unsigned；如需归档旧 signed 用 `./scripts/clean.sh --prune-signed`）；
+- 旧包清理：`build-fpk.sh`/`sign.sh` 成功后会通过 `scripts/prune-old-versions.sh` 自动清理旧版本（不再归档/备份旧版本）；也可手动 `./scripts/clean.sh`（默认保留 signed，`--prune-signed --yes` 删除旧 signed）；
 - 在 `docs/STATUS.md`/`docs/NEXT-STEPS.md` 更新状态；
 - 若用户反馈回归，优先按 [SUPPORT.md](../SUPPORT.md) 收集 diagnostics/日志（勿收集 API Key/个人路径）。
 

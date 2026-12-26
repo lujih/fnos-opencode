@@ -70,6 +70,9 @@ for ARCH in $ARCH_LIST; do
   echo "SIGNED_PACKAGE=$OUT"
 done
 
+# 签名成功后自动清理旧版本 signed 包（不再备份/归档旧版本）
+bash "$REPO/scripts/prune-old-versions.sh" --signed || fail "清理旧版本 signed 包失败"
+
 # 校验和随签名自动更新（裸文件名），并立即自检
 ( cd "$HERE" && sha256sum -- *.fpk > SHA256SUMS.txt && sha256sum -c --quiet SHA256SUMS.txt ) || fail "更新 sign-build/SHA256SUMS.txt 失败"
 echo "== 已更新 sign-build/SHA256SUMS.txt =="

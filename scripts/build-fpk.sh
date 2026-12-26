@@ -59,6 +59,9 @@ for ARCH in $ARCH_LIST; do
   echo "[build] done: dist/$NAME"
 done
 
+# 构建成功后自动清理旧版本 unsigned 包（不再备份/归档旧版本）
+"$ROOT/scripts/prune-old-versions.sh" --unsigned
+
 # 校验和随构建自动更新（裸文件名），并立即自检
 ( cd "$ROOT/dist" && sha256sum -- *.fpk > SHA256SUMS.txt && sha256sum -c --quiet SHA256SUMS.txt )
 echo "[build] updated dist/SHA256SUMS.txt"

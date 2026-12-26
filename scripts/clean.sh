@@ -1,7 +1,7 @@
 #!/bin/bash
 # 安全清理：
 #   默认              只清理 sign-build 的临时文件与 dist 中非当前版本的 unsigned 包；signed 包一律保留。
-#   --prune-signed    把非当前版本的 signed 包移入 sign-build/archive/（需交互确认；非交互环境用 --yes）。
+#   --prune-signed    删除非当前版本的 signed 包（不归档/备份；需交互确认；非交互环境用 --yes）。
 #   --all             额外删除仓库内可重建的 app/server 二进制/生成物（可用 fetch-upstream.sh 重新获取）。
 # 用法: ./scripts/clean.sh [--prune-signed [--yes]] [--all]
 set -euo pipefail
@@ -9,8 +9,6 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/apps/opencode-fnos"
 MANIFEST="$APP/manifest"
 BASELINE_FILE="$APP/app/server/BASELINE"
-ARCHIVE="$ROOT/sign-build/archive"
-
 usage() { sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; }
 
 # --- 删除前必须确认版本信息，任何一项不明确都拒绝清理 ---
@@ -59,22 +57,19 @@ for f in "$ROOT"/sign-build/.opencode-fnos.fpk-*; do
 done
 if [ ${#PRUNE_LIST[@]} -gt 0 ]; then
   if [ "$PRUNE_SIGNED" = 0 ]; then
-    echo "[clean] protected signed packages (kept; use --prune-signed to archive):"
+    echo "[clean] protected signed packages (kept; use --prune-signed to delete):"
     printf '  %s\n' "${PRUNE_LIST[@]##*/}"
   else
     if [ "$YES" = 0 ]; then
       [ -t 0 ] || { echo "FAIL: --prune-signed 在非交互环境需要 --yes（拒绝清理）" >&2; exit 2; }
-      echo "[clean] 将移入 sign-build/archive/："
+      echo "[clean] 将删除（不归档）："
       printf '  %s\n' "${PRUNE_LIST[@]##*/}"
       read -r -p "确认？[y/N] " ans || ans=""
       case "$ans" in y|Y|yes|YES) ;; *) echo "[clean] 已取消"; exit 1 ;; esac
     fi
-    mkdir -p "$ARCHIVE"
     for f in "${PRUNE_LIST[@]}"; do
-      dest="$ARCHIVE/$(basename "$f")"
-      [ ! -e "$dest" ] || { echo "FAIL: 归档目标已存在：$dest（拒绝覆盖）" >&2; exit 1; }
-      echo "[clean] archive sign-build/$(basename "$f")"
-      mv -- "$f" "$ARCHIVE/"
+      echo "[clean] rm sign-build/$(basename "$f")"
+      rm -f -- "$f"
     done
   fi
 fi
@@ -113,5 +108,4 @@ write_sums() {
 }
 write_sums "$ROOT/dist"
 write_sums "$ROOT/sign-build"
-write_sums "$ARCHIVE"
 echo "[clean] done"

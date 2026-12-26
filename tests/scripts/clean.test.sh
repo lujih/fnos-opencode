@@ -1,5 +1,5 @@
 #!/bin/bash
-# R-01 回归测试：clean.sh 不得默认删除 signed 包；版本信息缺失必须失败；--prune-signed 只归档非当前版本。
+# R-01 回归测试：clean.sh 不得默认删除 signed 包；版本信息缺失必须失败；--prune-signed 只删除非当前版本。
 # 用法: bash tests/scripts/clean.test.sh
 # shellcheck disable=SC2012,SC2016,SC2034  # 固定命名产物；eval 断言延迟展开；RC 由 eval 使用
 set -euo pipefail
@@ -40,12 +40,12 @@ RC=0; bash "$T/b/scripts/clean.sh" >/dev/null 2>&1 || RC=$?
 t "缺 version 时失败" '[ "$RC" -ne 0 ]'
 t "缺 version 时不删除" '[ "$(count "$T/b/dist")" = 3 ] && [ "$(count "$T/b/sign-build")" = 4 ]'
 
-# C) --prune-signed --yes：非当前 signed 移入 archive，当前版本保留
+# C) --prune-signed --yes：非当前 signed 被删除（不归档），当前版本保留
 sandbox "$T/c"
 bash "$T/c/scripts/clean.sh" --prune-signed --yes >/dev/null
 t "--prune-signed 保留当前 signed" '[ "$(count "$T/c/sign-build")" = 2 ]'
-t "--prune-signed 归档非当前 signed" '[ "$(count "$T/c/sign-build/archive")" = 2 ]'
-t "archive 校验和可自检" '( cd "$T/c/sign-build/archive" && sha256sum -c --quiet SHA256SUMS.txt )'
+t "--prune-signed 删除非当前 signed" '[ ! -e "$T/c/sign-build/opencode-fnos-x86-v2.6.5-oc-2.6.5-signed.fpk" ] && [ ! -e "$T/c/sign-build/opencode-fnos-arm-v2.6.6-oc-2.6.6-signed.fpk" ]'
+t "清理后校验和可自检" '( cd "$T/c/sign-build" && sha256sum -c --quiet SHA256SUMS.txt )'
 
 # D) --prune-signed 非交互且无 --yes：失败且不删除任何包
 sandbox "$T/d"

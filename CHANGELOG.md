@@ -11,6 +11,11 @@
 
 ### Changed
 - 包内代码变化，版本升至 `2.6.7-2`（上游仍为 OpenCode 2.6.7）。
+- 旧版本保留策略调整：不再备份/归档旧版本；`build-fpk.sh` 自动清理旧 unsigned，`sign.sh` 自动清理旧 signed（`scripts/prune-old-versions.sh`）。
+
+### Verification
+- Root 已签发 2.6.7-2（x86 `cf47877e…`、arm `47fdf2a0…`），两者 `verify-fpk --require-signature` 通过。
+- 真机安装 2.6.7-2（2026-12-26 16:22 上线）：用户确认设置跨地址同步恢复、重启自启动正常；此前确认的终端/消息、媒体面板、Service Worker、授权目录、中文文件名、应用中心/向导文案正常。
 
 ## [2.6.7-1] - 2026-12-23
 

@@ -106,9 +106,9 @@
 | 依赖 | `nodejs_v24`（网关）；git/python 为可选自适应，不声明依赖 |
 | 浏览器 | 上游 2.6.4+ Web UI 使用标准 async WebAssembly：**Chrome/Edge 114+、Firefox 112+、Safari 17.4+（iOS 17.4+）**；不再要求 JSPI |
 | 当前 unsigned 产物 | `dist/opencode-fnos-x86-v2.6.7-2-oc-2.6.7-unsigned.fpk`（132,057,765 B，SHA256 `8db814742f05792b7e5b456330c674d22b88c76e3d13b948289aecd25b7717a8`）<br>`dist/opencode-fnos-arm-v2.6.7-2-oc-2.6.7-unsigned.fpk`（131,228,217 B，SHA256 `51acaac06698eec7eb79fe6422d359651477fc2df626b1eda81e8e2ded9b1e28`） |
-| 当前 signed 产物 | **2.6.7-2 尚未签名（需 Root 私钥）**；已签名的 `2.6.7-1`（x86 `892d4624…`、arm `db3015d6…`）曾安装真机验证，但存在设置跨地址同步回归，不建议上架/继续使用；签署 2.6.7-2 后替换 |
+| 当前 signed 产物 | `sign-build/opencode-fnos-x86-v2.6.7-2-oc-2.6.7-signed.fpk`（132,061,342 B，SHA256 `cf47877ec54c846022c71d546e73c2f317f07dfc53af5c9a23304ee29978a50d`）<br>`sign-build/opencode-fnos-arm-v2.6.7-2-oc-2.6.7-signed.fpk`（131,234,696 B，SHA256 `47fdf2a0d01a398d32f242a38fdccf58758bed82a7eda7a21f4a467b5a494e18`）；已签名、真机安装验证（设置同步/重启自启动正常）；旧版本由构建/签名自动清理，不再备份 |
 | GitHub Release | 最新已发布为 `v2.6.5-1`（x86 + arm unsigned 测试包）；**`v2.6.7-2` 尚未发布**。按当前决定不配置签名 secrets、不上传 signed；可安装的 signed 包由维护者在本地签发（`sign-build/`，不入 git） |
-| fnOS 应用中心 | 1.0.0 已审核；2.0.x/2.1.0 真机问题均已修复；**2.6.7-2 为当前构建**（待签名/真机复验，尚未提交）；商店只提交已真机验证的架构（ARM 待 ARM 设备）；材料见 [STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) |
+| fnOS 应用中心 | 1.0.0 已审核；2.0.x/2.1.0 真机问题均已修复；**2.6.7-2 为当前构建**（已签名并真机验证，待提交）；商店只提交已真机验证的架构（ARM 待 ARM 设备）；材料见 [STORE-SUBMISSION.md](docs/STORE-SUBMISSION.md) |
 
 > 签名包仅由维护者用 fnOS 开发者证书生成；仓库不包含私钥。没有签名 secrets 时 Release 自动回退为 unsigned 包（仅用于开发/测试；上架应用中心需 signed 包）。
 
